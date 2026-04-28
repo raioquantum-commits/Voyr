@@ -3,43 +3,7 @@
 import React, { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../auth/context";
-
-function Icon({ name, className = "" }: { name: string; className?: string }) {
-  const common = {
-    className,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    xmlns: "http://www.w3.org/2000/svg",
-    stroke: "currentColor",
-    strokeWidth: 2,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true as const,
-  };
-
-  const paths: Record<string, React.ReactNode> = {
-    plane: (
-      <>
-        <path d="M22 2 11 13" />
-        <path d="m22 2-7 20-4-9-9-4 20-7Z" />
-      </>
-    ),
-    mail: (
-      <>
-        <rect x="2" y="4" width="20" height="16" rx="2" />
-        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-      </>
-    ),
-    arrowRight: (
-      <>
-        <path d="M5 12h14" />
-        <path d="m12 5 7 7-7 7" />
-      </>
-    ),
-  };
-
-  return <svg {...common}>{paths[name] || null}</svg>;
-}
+import { PiPaperPlaneRightFill, PiEnvelopeSimpleFill, PiArrowRightBold } from "react-icons/pi";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -81,7 +45,7 @@ export default function LoginPage() {
         {/* Logo */}
         <div className="mb-10 flex items-center justify-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-lg shadow-violet-200">
-            <Icon name="plane" className="h-6 w-6 -rotate-45" />
+            <PiPaperPlaneRightFill className="h-6 w-6" />
           </div>
           <div>
             <div className="text-2xl font-bold tracking-tight text-slate-950">Tripora</div>
@@ -102,7 +66,7 @@ export default function LoginPage() {
             </label>
             <div className="relative mt-2">
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-                <Icon name="mail" className="h-5 w-5 text-slate-400" />
+                <PiEnvelopeSimpleFill className="h-5 w-5 text-slate-400" />
               </div>
               <input
                 id="email"
@@ -135,7 +99,7 @@ export default function LoginPage() {
                 </span>
               ) : (
                 <>
-                  Continue <Icon name="arrowRight" className="h-4 w-4" />
+                  Continue <PiArrowRightBold className="h-4 w-4" />
                 </>
               )}
             </button>

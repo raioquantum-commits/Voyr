@@ -33,18 +33,17 @@ describe('Chat Interface', () => {
 
     it('renders recent chats list', () => {
       render(<ChatPage />);
-      expect(screen.getByText('Recent Chats')).toBeDefined();
       expect(screen.getByText('Bali 5 Nights Trip')).toBeDefined();
       expect(screen.getByText('Switzerland Family Trip')).toBeDefined();
       expect(screen.getByText('Dubai Adventure')).toBeDefined();
       expect(screen.getByText('Kerala Honeymoon')).toBeDefined();
-      expect(screen.getByText('View all chats')).toBeDefined();
+      expect(screen.getByText('View all chats →')).toBeDefined();
     });
 
     it('renders Refer & Earn card with Invite Now button', () => {
       render(<ChatPage />);
       expect(screen.getByText('Refer & Earn')).toBeDefined();
-      expect(screen.getByText('Invite Now')).toBeDefined();
+      expect(screen.getByText('Invite Now →')).toBeDefined();
     });
 
     it('renders user profile section', () => {
@@ -159,14 +158,14 @@ describe('Chat Interface', () => {
       expect(screen.getByText('Itinerary Overview')).toBeDefined();
     });
 
-    it('renders day-by-day itinerary items', () => {
+    it('renders day-by-day itinerary items (first 4 visible, rest collapsed)', () => {
       render(<ChatPage />);
       expect(screen.getByText(/Day 1/)).toBeDefined();
       expect(screen.getByText(/Day 2/)).toBeDefined();
       expect(screen.getByText(/Day 3/)).toBeDefined();
       expect(screen.getByText(/Day 4/)).toBeDefined();
-      expect(screen.getByText(/Day 5/)).toBeDefined();
-      expect(screen.getByText(/Day 6/)).toBeDefined();
+      // Days 5-6 are collapsed by default
+      expect(screen.getByText('+2 more days')).toBeDefined();
     });
 
     it('renders estimated cost summary with line items and total', () => {

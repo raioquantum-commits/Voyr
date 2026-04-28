@@ -3,43 +3,7 @@
 import React, { Suspense, useState, useRef, useEffect, FormEvent, KeyboardEvent, ClipboardEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../auth/context";
-
-function Icon({ name, className = "" }: { name: string; className?: string }) {
-  const common = {
-    className,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    xmlns: "http://www.w3.org/2000/svg",
-    stroke: "currentColor",
-    strokeWidth: 2,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true as const,
-  };
-
-  const paths: Record<string, React.ReactNode> = {
-    plane: (
-      <>
-        <path d="M22 2 11 13" />
-        <path d="m22 2-7 20-4-9-9-4 20-7Z" />
-      </>
-    ),
-    arrowLeft: (
-      <>
-        <path d="M19 12H5" />
-        <path d="m12 19-7-7 7-7" />
-      </>
-    ),
-    shield: (
-      <>
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-        <path d="m9 12 2 2 4-4" />
-      </>
-    ),
-  };
-
-  return <svg {...common}>{paths[name] || null}</svg>;
-}
+import { PiPaperPlaneRightFill, PiArrowLeftBold, PiShieldCheckFill } from "react-icons/pi";
 
 function VerifyContent() {
   const router = useRouter();
@@ -156,7 +120,7 @@ function VerifyContent() {
         {/* Logo */}
         <div className="mb-10 flex items-center justify-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-lg shadow-violet-200">
-            <Icon name="plane" className="h-6 w-6 -rotate-45" />
+            <PiPaperPlaneRightFill className="h-6 w-6" />
           </div>
           <div>
             <div className="text-2xl font-bold tracking-tight text-slate-950">Tripora</div>
@@ -171,12 +135,12 @@ function VerifyContent() {
             className="mb-6 flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-700"
             aria-label="Back to login"
           >
-            <Icon name="arrowLeft" className="h-4 w-4" /> Back
+            <PiArrowLeftBold className="h-4 w-4" /> Back
           </button>
 
           <div className="mb-2 flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-100 text-violet-600">
-              <Icon name="shield" className="h-5 w-5" />
+              <PiShieldCheckFill className="h-5 w-5" />
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-950">Verify your email</h1>
           </div>
