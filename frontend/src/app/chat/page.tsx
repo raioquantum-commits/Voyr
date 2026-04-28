@@ -95,13 +95,12 @@ const defaultCosts: CostItem[] = [
 // ─── Sidebar Component ───────────────────────────────────────────────────────
 
 function Sidebar() {
-  const [activeNav, setActiveNav] = useState("Chat");
-  const nav: [string, string][] = [
-    ["chat", "Chat"],
-    ["suitcase", "My Trips"],
-    ["calendar", "Bookings"],
-    ["bookmark", "Saved"],
-    ["bell", "Notifications"],
+  const nav: [string, string, string][] = [
+    ["chat", "Chat", "/chat"],
+    ["suitcase", "My Trips", "/trips"],
+    ["calendar", "Bookings", "/bookings"],
+    ["bookmark", "Saved", "/saved"],
+    ["bell", "Notifications", "/notifications"],
   ];
 
   const handleNewTrip = () => {
@@ -128,18 +127,18 @@ function Sidebar() {
       </button>
 
       <nav className="space-y-1">
-        {nav.map(([icon, label]) => (
-          <button
+        {nav.map(([icon, label, href]) => (
+          <a
             key={label}
-            onClick={() => setActiveNav(label)}
-            className={`flex w-full items-center gap-4 rounded-xl px-3 py-3 text-left text-[14px] font-semibold transition-colors ${activeNav === label ? "bg-violet-100 text-violet-600" : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"}`}
+            href={href}
+            className={`flex w-full items-center gap-4 rounded-xl px-3 py-3 text-left text-[14px] font-semibold transition-colors ${label === "Chat" ? "bg-violet-100 text-violet-600" : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"}`}
           >
             {navIcons[icon]}
             <span className="flex-1">{label}</span>
             {label === "Notifications" && (
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-violet-600 text-[10px] font-bold text-white">2</span>
             )}
-          </button>
+          </a>
         ))}
       </nav>
 
