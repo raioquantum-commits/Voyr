@@ -2,13 +2,6 @@
 
 import React, { useState, useRef, useCallback } from "react";
 import {
-  PiPaperPlaneRightFill,
-  PiPlusBold,
-  PiChatCircleDotsFill,
-  PiBriefcaseFill,
-  PiCalendarBlankFill,
-  PiBookmarkSimpleFill,
-  PiBellFill,
   PiMagicWandFill,
   PiPencilSimpleFill,
   PiShareFatFill,
@@ -16,13 +9,13 @@ import {
   PiShieldCheckFill,
   PiUsersFill,
   PiCheckCircleFill,
-  PiArrowRightBold,
   PiPaperclipBold,
   PiMicrophoneFill,
-  PiGiftFill,
-  PiCaretDownBold,
+  PiPaperPlaneRightFill,
+  PiCalendarBlankFill,
   PiCaretRightBold,
 } from "react-icons/pi";
+import AppShell from "../components/AppShell";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -56,24 +49,7 @@ interface CostItem {
   value: string;
 }
 
-// ─── Sidebar nav icon mapping ────────────────────────────────────────────────
-
-const navIcons: Record<string, React.ReactNode> = {
-  chat: <PiChatCircleDotsFill className="h-5 w-5" />,
-  suitcase: <PiBriefcaseFill className="h-5 w-5" />,
-  calendar: <PiCalendarBlankFill className="h-5 w-5" />,
-  bookmark: <PiBookmarkSimpleFill className="h-5 w-5" />,
-  bell: <PiBellFill className="h-5 w-5" />,
-};
-
 // ─── Static Data ─────────────────────────────────────────────────────────────
-
-const recentChats = [
-  { title: "Bali 5 Nights Trip", time: "Just now", img: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=80&q=80" },
-  { title: "Switzerland Family Trip", time: "2 hours ago", img: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=80&q=80" },
-  { title: "Dubai Adventure", time: "Yesterday", img: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=80&q=80" },
-  { title: "Kerala Honeymoon", time: "2 days ago", img: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=80&q=80" },
-];
 
 const defaultItinerary: ItineraryDay[] = [
   { day: "Day 1 • Arrival in Bali", text: "Airport pickup, hotel check-in, beach relaxation", img: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=160&q=80" },
@@ -91,104 +67,6 @@ const defaultCosts: CostItem[] = [
   { label: "Transfers", value: "₹6,800" },
   { label: "Meals", value: "₹10,000" },
 ];
-
-// ─── Sidebar Component ───────────────────────────────────────────────────────
-
-function Sidebar() {
-  const nav: [string, string, string][] = [
-    ["chat", "Chat", "/chat"],
-    ["suitcase", "My Trips", "/trips"],
-    ["calendar", "Bookings", "/bookings"],
-    ["bookmark", "Saved", "/saved"],
-    ["bell", "Notifications", "/notifications"],
-  ];
-
-  const handleNewTrip = () => {
-    window.location.reload();
-  };
-
-  return (
-    <aside className="flex h-screen w-[300px] shrink-0 flex-col border-r border-slate-200 bg-white px-7 py-7">
-      <div className="mb-10 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-lg shadow-violet-200">
-          <PiPaperPlaneRightFill className="h-5 w-5" />
-        </div>
-        <div>
-          <div className="text-2xl font-bold leading-none text-slate-950">Tripora</div>
-          <div className="mt-1 text-xs font-medium text-slate-500">AI Travel Planner</div>
-        </div>
-      </div>
-
-      <button
-        onClick={handleNewTrip}
-        className="mb-4 flex w-full items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-violet-700 transition-colors"
-      >
-        <PiPlusBold className="h-4 w-4" /> New Trip
-      </button>
-
-      <nav className="space-y-1">
-        {nav.map(([icon, label, href]) => (
-          <a
-            key={label}
-            href={href}
-            className={`flex w-full items-center gap-4 rounded-xl px-3 py-3 text-left text-[14px] font-semibold transition-colors ${label === "Chat" ? "bg-violet-100 text-violet-600" : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"}`}
-          >
-            {navIcons[icon]}
-            <span className="flex-1">{label}</span>
-            {label === "Notifications" && (
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-violet-600 text-[10px] font-bold text-white">2</span>
-            )}
-          </a>
-        ))}
-      </nav>
-
-      <div className="my-6 border-t border-slate-200" />
-      <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Recent Chats</div>
-      <div className="space-y-3">
-        {recentChats.map((chat) => (
-          <button key={chat.title} className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left hover:bg-slate-50 transition-colors">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={chat.img} alt="" className="h-10 w-10 rounded-lg object-cover" />
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-slate-800">{chat.title}</div>
-              <div className="mt-0.5 text-xs text-slate-400">{chat.time}</div>
-            </div>
-          </button>
-        ))}
-      </div>
-      <button className="mt-3 text-xs font-bold text-violet-600 hover:text-violet-700 transition-colors">View all chats →</button>
-
-      <div className="mt-6 rounded-xl border border-violet-200 bg-violet-50 p-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-sm font-bold text-slate-900">Refer &amp; Earn</div>
-            <p className="mt-1 text-xs leading-4 text-slate-600">Invite friends and earn rewards!</p>
-            <button className="mt-2 text-xs font-bold text-violet-600 hover:text-violet-700 transition-colors">Invite Now →</button>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500 text-white">
-            <PiGiftFill className="h-6 w-6" />
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-auto border-t border-slate-200 pt-5">
-        <div className="flex items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=80&q=80"
-            alt="Ananya Sharma"
-            className="h-10 w-10 rounded-full object-cover"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-bold text-slate-900">Ananya Sharma</div>
-            <div className="mt-0.5 text-xs font-semibold text-violet-600">Premium Member</div>
-          </div>
-          <button className="text-slate-400 hover:text-slate-600 transition-colors"><PiCaretDownBold className="h-4 w-4" /></button>
-        </div>
-      </div>
-    </aside>
-  );
-}
 
 // ─── Header Component ────────────────────────────────────────────────────────
 
@@ -780,9 +658,8 @@ export default function ChatPage() {
   );
 
   return (
-    <div className="h-screen w-full overflow-hidden bg-white font-sans text-slate-950">
+    <AppShell activePage="Chat">
       <div className="flex h-full">
-        <Sidebar />
         <ChatArea
           messages={messages}
           isLoading={isLoading}
@@ -792,6 +669,6 @@ export default function ChatPage() {
         />
         <RightPanel itinerary={itinerary} costs={costs} total={total} />
       </div>
-    </div>
+    </AppShell>
   );
 }

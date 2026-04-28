@@ -36,14 +36,12 @@ describe('Chat Interface', () => {
       expect(screen.getByText('Bali 5 Nights Trip')).toBeDefined();
       expect(screen.getByText('Switzerland Family Trip')).toBeDefined();
       expect(screen.getByText('Dubai Adventure')).toBeDefined();
-      expect(screen.getByText('Kerala Honeymoon')).toBeDefined();
-      expect(screen.getByText('View all chats →')).toBeDefined();
     });
 
     it('renders Refer & Earn card with Invite Now button', () => {
       render(<ChatPage />);
       expect(screen.getByText('Refer & Earn')).toBeDefined();
-      expect(screen.getByText('Invite Now →')).toBeDefined();
+      expect(screen.getByText(/Invite Now/)).toBeDefined();
     });
 
     it('renders user profile section', () => {

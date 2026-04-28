@@ -134,9 +134,9 @@ export default function Home() {
             <a className="hover:text-violet-600" href="#support">Support</a>
           </nav>
           <div className="flex items-center gap-3">
-            <button className="hidden items-center gap-2 text-sm font-medium text-slate-700 md:flex">
-              <PiGlobeFill className="h-4 w-4" /> INR <PiCaretDownBold className="h-4 w-4" />
-            </button>
+            <span className="hidden items-center gap-1.5 text-sm font-medium text-slate-500 md:flex">
+              <PiGlobeFill className="h-4 w-4" /> INR
+            </span>
             <a href="/login" className="rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Log in</a>
             <a href="/login" className="rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-200 hover:bg-violet-700">Sign up</a>
           </div>
@@ -175,7 +175,7 @@ export default function Home() {
                 <button className="flex items-center gap-2 border-b-2 border-violet-600 px-4 py-5 text-sm font-bold text-violet-600">
                   <PiMagicWandFill className="h-4 w-4" /> Create with AI
                 </button>
-                <button className="px-8 py-5 text-sm font-semibold text-slate-600 hover:text-slate-950">Build Your Own</button>
+                <a href="/chat" className="px-8 py-5 text-sm font-semibold text-slate-600 hover:text-slate-950 transition-colors">Build Your Own</a>
               </div>
 
               <div className="grid gap-5 px-6 py-7 lg:grid-cols-[1.2fr_1fr_1fr_1fr_auto]">
@@ -292,8 +292,8 @@ export default function Home() {
         <section className="mx-auto max-w-7xl px-6 py-8 lg:px-10">
           <div className="grid items-center gap-8 rounded-2xl bg-slate-50 px-9 py-8 shadow-sm md:grid-cols-[1.2fr_repeat(5,1fr)]">
             <p className="text-sm font-medium leading-6 text-slate-600">Trusted by 10,000+ travelers and powered by industry-leading partners</p>
-            {["Razorpay", "stripe", "aws", "CLOUDFLARE", "Resend"].map((logo) => (
-              <div key={logo} className="text-center text-2xl font-extrabold tracking-tight text-slate-600">{logo}</div>
+            {["Razorpay", "Stripe", "AWS", "Cloudflare", "Resend"].map((logo) => (
+              <div key={logo} className="text-center text-lg font-bold tracking-tight text-slate-400">{logo}</div>
             ))}
           </div>
         </section>
@@ -301,9 +301,11 @@ export default function Home() {
         {/* CTA Section */}
         <section className="mx-auto max-w-7xl px-6 pb-16 pt-8 lg:px-10">
           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-9 py-10 text-white shadow-2xl shadow-violet-200 md:px-12">
-            <div className="absolute bottom-0 left-1/2 hidden -translate-x-1/2 opacity-90 md:block">
-              <div className="flex items-center gap-5 text-7xl">
-                <span>🧳</span><span className="text-5xl">👒</span><span className="text-4xl">📷</span>
+            <div className="absolute bottom-0 left-1/2 hidden -translate-x-1/2 opacity-10 md:block">
+              <div className="flex items-center gap-5 text-7xl text-white">
+                <PiPaperPlaneRightFill className="h-16 w-16" />
+                <PiMagicWandFill className="h-12 w-12" />
+                <PiMapPinFill className="h-10 w-10" />
               </div>
             </div>
             <div className="grid items-center gap-8 md:grid-cols-2">
@@ -321,6 +323,53 @@ export default function Home() {
           </div>
         </section>
       </main>
+
+      {/* Footer */}
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
+          <div className="grid gap-8 md:grid-cols-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 text-white">
+                  <PiPaperPlaneRightFill className="h-4 w-4" />
+                </div>
+                <span className="text-lg font-bold text-slate-900">Tripora</span>
+              </div>
+              <p className="mt-3 text-sm leading-6 text-slate-500">AI-powered travel planning that creates personalized itineraries tailored to your style.</p>
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Product</h4>
+              <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
+                <li><a href="/chat" className="hover:text-violet-600 transition-colors">AI Planner</a></li>
+                <li><a href="#destinations" className="hover:text-violet-600 transition-colors">Destinations</a></li>
+                <li><a href="#" className="hover:text-violet-600 transition-colors">Pricing</a></li>
+                <li><a href="#" className="hover:text-violet-600 transition-colors">For Business</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Company</h4>
+              <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
+                <li><a href="#" className="hover:text-violet-600 transition-colors">About Us</a></li>
+                <li><a href="#" className="hover:text-violet-600 transition-colors">Careers</a></li>
+                <li><a href="#" className="hover:text-violet-600 transition-colors">Blog</a></li>
+                <li><a href="#" className="hover:text-violet-600 transition-colors">Contact</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Legal</h4>
+              <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
+                <li><a href="#" className="hover:text-violet-600 transition-colors">Privacy Policy</a></li>
+                <li><a href="#" className="hover:text-violet-600 transition-colors">Terms of Service</a></li>
+                <li><a href="#" className="hover:text-violet-600 transition-colors">Refund Policy</a></li>
+              </ul>
+            </div>
+          </div>
+          <div className="mt-10 border-t border-slate-100 pt-6 flex items-center justify-between text-xs text-slate-400">
+            <span>&copy; 2026 Tripora. All rights reserved.</span>
+            <span>Made with AI in India</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

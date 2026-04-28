@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { PiCalendarCheckFill, PiCheckCircleFill, PiClockFill, PiXCircleFill, PiReceiptFill } from "react-icons/pi";
+import { PiCalendarCheckFill, PiReceiptFill } from "react-icons/pi";
 import AppShell from "../components/AppShell";
 
 const bookings = [
@@ -11,17 +11,17 @@ const bookings = [
     date: "Mar 15 – Mar 21, 2026",
     amount: "₹1,49,600",
     status: "Confirmed",
-    statusIcon: <PiCheckCircleFill className="h-3.5 w-3.5" />,
-    statusColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    dotColor: "bg-emerald-500",
+    statusColor: "text-emerald-700",
   },
   {
     id: "BK-20260405-002",
     trip: "Dubai Adventure",
     date: "Apr 5 – Apr 10, 2026",
     amount: "₹2,20,000",
-    status: "Pending Confirmation",
-    statusIcon: <PiClockFill className="h-3.5 w-3.5" />,
-    statusColor: "bg-amber-50 text-amber-700 border-amber-200",
+    status: "Pending",
+    dotColor: "bg-amber-500",
+    statusColor: "text-amber-700",
   },
   {
     id: "BK-20251220-003",
@@ -29,8 +29,8 @@ const bookings = [
     date: "Dec 20 – Dec 26, 2025",
     amount: "₹88,400",
     status: "Completed",
-    statusIcon: <PiCheckCircleFill className="h-3.5 w-3.5" />,
-    statusColor: "bg-slate-50 text-slate-500 border-slate-200",
+    dotColor: "bg-slate-400",
+    statusColor: "text-slate-500",
   },
   {
     id: "BK-20251105-004",
@@ -38,8 +38,8 @@ const bookings = [
     date: "Nov 5 – Nov 8, 2025",
     amount: "₹32,000",
     status: "Cancelled",
-    statusIcon: <PiXCircleFill className="h-3.5 w-3.5" />,
-    statusColor: "bg-red-50 text-red-600 border-red-200",
+    dotColor: "bg-red-500",
+    statusColor: "text-red-600",
   },
 ];
 
@@ -74,8 +74,9 @@ export default function BookingsPage() {
                   <td className="px-6 py-4 text-slate-500">{b.date}</td>
                   <td className="px-6 py-4 font-semibold text-slate-800">{b.amount}</td>
                   <td className="px-6 py-4">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${b.statusColor}`}>
-                      {b.statusIcon} {b.status}
+                    <span className={`inline-flex items-center gap-2 text-xs font-semibold ${b.statusColor}`}>
+                      <span className={`h-2 w-2 rounded-full ${b.dotColor}`} />
+                      {b.status}
                     </span>
                   </td>
                   <td className="px-6 py-4">

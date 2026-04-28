@@ -43,13 +43,13 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="mb-10 flex items-center justify-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-lg shadow-violet-200">
-            <PiPaperPlaneRightFill className="h-6 w-6" />
+        <div className="mb-8 flex items-center justify-center gap-2.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-md shadow-violet-200">
+            <PiPaperPlaneRightFill className="h-5 w-5" />
           </div>
           <div>
-            <div className="text-2xl font-bold tracking-tight text-slate-950">Tripora</div>
-            <div className="text-xs font-medium text-slate-500">Travel Beyond Limits</div>
+            <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
+            <div className="text-[10px] font-medium text-slate-400">AI Travel Planner</div>
           </div>
         </div>
 
@@ -106,9 +106,9 @@ export default function LoginPage() {
           </form>
 
           <p className="mt-6 text-center text-sm text-slate-500">
-            Don&apos;t have an account?{" "}
+            New to Tripora?{" "}
             <a href="/login" className="font-semibold text-violet-600 hover:text-violet-700">
-              Sign up
+              Create an account
             </a>
           </p>
         </div>
