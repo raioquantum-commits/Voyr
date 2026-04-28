@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { PiBellFill, PiCheckCircleFill, PiInfoFill, PiWarningFill, PiGiftFill, PiPaperPlaneRightFill } from "react-icons/pi";
+import { PiBellFill, PiCheckCircleFill, PiInfoFill, PiWarningFill, PiGiftFill } from "react-icons/pi";
+import AppShell from "../components/AppShell";
 
 interface Notification {
   id: string;
@@ -48,7 +49,7 @@ const initialNotifications: Notification[] = [
   {
     id: "5",
     title: "Documents Ready",
-    body: "Your travel documents for Kerala Honeymoon are ready for download — invoice, itinerary, and vouchers.",
+    body: "Your travel documents for Kerala Honeymoon are ready for download.",
     time: "3 days ago",
     read: true,
     type: "success",
@@ -72,7 +73,6 @@ const typeConfig = {
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState(initialNotifications);
-
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const markAllRead = () => {
@@ -84,20 +84,8 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white px-8 py-6">
-        <div className="mx-auto max-w-3xl flex items-center justify-between">
-          <a href="/chat" className="flex items-center gap-2">
-            <PiPaperPlaneRightFill className="h-5 w-5 text-violet-600" />
-            <span className="text-lg font-bold text-slate-900">Tripora</span>
-          </a>
-          <a href="/chat" className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 transition-colors">
-            + New Trip
-          </a>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-3xl px-8 py-10">
+    <AppShell activePage="Notifications">
+      <div className="mx-auto max-w-3xl px-10 py-10">
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h1 className="flex items-center gap-3 text-2xl font-bold text-slate-900">
@@ -142,7 +130,7 @@ export default function NotificationsPage() {
             );
           })}
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { PiCalendarCheckFill, PiCheckCircleFill, PiClockFill, PiXCircleFill, PiPaperPlaneRightFill, PiReceiptFill } from "react-icons/pi";
+import { PiCalendarCheckFill, PiCheckCircleFill, PiClockFill, PiXCircleFill, PiReceiptFill } from "react-icons/pi";
+import AppShell from "../components/AppShell";
 
 const bookings = [
   {
@@ -10,7 +11,7 @@ const bookings = [
     date: "Mar 15 – Mar 21, 2026",
     amount: "₹1,49,600",
     status: "Confirmed",
-    statusIcon: <PiCheckCircleFill className="h-4 w-4" />,
+    statusIcon: <PiCheckCircleFill className="h-3.5 w-3.5" />,
     statusColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
   {
@@ -19,7 +20,7 @@ const bookings = [
     date: "Apr 5 – Apr 10, 2026",
     amount: "₹2,20,000",
     status: "Pending Confirmation",
-    statusIcon: <PiClockFill className="h-4 w-4" />,
+    statusIcon: <PiClockFill className="h-3.5 w-3.5" />,
     statusColor: "bg-amber-50 text-amber-700 border-amber-200",
   },
   {
@@ -28,7 +29,7 @@ const bookings = [
     date: "Dec 20 – Dec 26, 2025",
     amount: "₹88,400",
     status: "Completed",
-    statusIcon: <PiCheckCircleFill className="h-4 w-4" />,
+    statusIcon: <PiCheckCircleFill className="h-3.5 w-3.5" />,
     statusColor: "bg-slate-50 text-slate-500 border-slate-200",
   },
   {
@@ -37,27 +38,15 @@ const bookings = [
     date: "Nov 5 – Nov 8, 2025",
     amount: "₹32,000",
     status: "Cancelled",
-    statusIcon: <PiXCircleFill className="h-4 w-4" />,
+    statusIcon: <PiXCircleFill className="h-3.5 w-3.5" />,
     statusColor: "bg-red-50 text-red-600 border-red-200",
   },
 ];
 
 export default function BookingsPage() {
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white px-8 py-6">
-        <div className="mx-auto max-w-5xl flex items-center justify-between">
-          <a href="/chat" className="flex items-center gap-2">
-            <PiPaperPlaneRightFill className="h-5 w-5 text-violet-600" />
-            <span className="text-lg font-bold text-slate-900">Tripora</span>
-          </a>
-          <a href="/chat" className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 transition-colors">
-            + New Trip
-          </a>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-8 py-10">
+    <AppShell activePage="Bookings">
+      <div className="px-10 py-10">
         <div className="mb-8">
           <h1 className="flex items-center gap-3 text-2xl font-bold text-slate-900">
             <PiCalendarCheckFill className="h-7 w-7 text-violet-600" /> Bookings
@@ -68,24 +57,24 @@ export default function BookingsPage() {
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50">
-                <th className="px-6 py-4 font-semibold text-slate-500">Booking ID</th>
-                <th className="px-6 py-4 font-semibold text-slate-500">Trip</th>
-                <th className="px-6 py-4 font-semibold text-slate-500">Dates</th>
-                <th className="px-6 py-4 font-semibold text-slate-500">Amount</th>
-                <th className="px-6 py-4 font-semibold text-slate-500">Status</th>
-                <th className="px-6 py-4 font-semibold text-slate-500"></th>
+              <tr className="border-b border-slate-100 bg-slate-50/80">
+                <th className="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-400">Booking ID</th>
+                <th className="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-400">Trip</th>
+                <th className="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-400">Dates</th>
+                <th className="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-400">Amount</th>
+                <th className="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-400">Status</th>
+                <th className="px-6 py-3.5"></th>
               </tr>
             </thead>
             <tbody>
               {bookings.map((b) => (
-                <tr key={b.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors">
-                  <td className="px-6 py-4 font-mono text-xs text-slate-500">{b.id}</td>
-                  <td className="px-6 py-4 font-semibold text-slate-900">{b.trip}</td>
-                  <td className="px-6 py-4 text-slate-600">{b.date}</td>
-                  <td className="px-6 py-4 font-semibold text-slate-900">{b.amount}</td>
+                <tr key={b.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/50 transition-colors">
+                  <td className="px-6 py-4 font-mono text-xs text-slate-400">{b.id}</td>
+                  <td className="px-6 py-4 font-semibold text-slate-800">{b.trip}</td>
+                  <td className="px-6 py-4 text-slate-500">{b.date}</td>
+                  <td className="px-6 py-4 font-semibold text-slate-800">{b.amount}</td>
                   <td className="px-6 py-4">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${b.statusColor}`}>
+                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${b.statusColor}`}>
                       {b.statusIcon} {b.status}
                     </span>
                   </td>
@@ -99,7 +88,7 @@ export default function BookingsPage() {
             </tbody>
           </table>
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

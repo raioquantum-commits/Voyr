@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { PiSuitcaseRollingFill, PiMapPinFill, PiCalendarBlankFill, PiUsersFill, PiArrowRightBold, PiPaperPlaneRightFill } from "react-icons/pi";
+import { PiSuitcaseRollingFill, PiMapPinFill, PiCalendarBlankFill, PiUsersFill, PiArrowRightBold } from "react-icons/pi";
+import AppShell from "../components/AppShell";
 
 const trips = [
   {
@@ -41,24 +42,8 @@ const trips = [
 
 export default function TripsPage() {
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white px-8 py-6">
-        <div className="mx-auto max-w-5xl">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <a href="/chat" className="flex items-center gap-2 text-slate-500 hover:text-slate-700">
-                <PiPaperPlaneRightFill className="h-5 w-5 text-violet-600" />
-                <span className="text-lg font-bold text-slate-900">Tripora</span>
-              </a>
-            </div>
-            <a href="/chat" className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 transition-colors">
-              + New Trip
-            </a>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-8 py-10">
+    <AppShell activePage="My Trips">
+      <div className="px-10 py-10">
         <div className="mb-8">
           <h1 className="flex items-center gap-3 text-2xl font-bold text-slate-900">
             <PiSuitcaseRollingFill className="h-7 w-7 text-violet-600" /> My Trips
@@ -66,7 +51,7 @@ export default function TripsPage() {
           <p className="mt-2 text-sm text-slate-500">All your planned and upcoming trips in one place.</p>
         </div>
 
-        <div className="grid gap-6">
+        <div className="grid gap-5">
           {trips.map((trip) => (
             <a
               key={trip.id}
@@ -74,14 +59,14 @@ export default function TripsPage() {
               className="group flex overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-shadow"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={trip.image} alt={trip.destination} className="h-44 w-56 object-cover" />
-              <div className="flex flex-1 items-center justify-between px-6 py-5">
+              <img src={trip.image} alt={trip.destination} className="h-40 w-52 object-cover" />
+              <div className="flex flex-1 items-center justify-between px-6 py-4">
                 <div>
                   <div className="flex items-center gap-3">
                     <h2 className="text-lg font-bold text-slate-900">{trip.title}</h2>
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${trip.statusColor}`}>{trip.status}</span>
                   </div>
-                  <div className="mt-3 flex items-center gap-5 text-sm text-slate-500">
+                  <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-slate-500">
                     <span className="flex items-center gap-1.5"><PiMapPinFill className="h-4 w-4" /> {trip.destination}</span>
                     <span className="flex items-center gap-1.5"><PiCalendarBlankFill className="h-4 w-4" /> {trip.dates}</span>
                     <span className="flex items-center gap-1.5"><PiUsersFill className="h-4 w-4" /> {trip.travelers}</span>
@@ -93,7 +78,7 @@ export default function TripsPage() {
             </a>
           ))}
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

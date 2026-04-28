@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { PiBookmarkSimpleFill, PiHeartFill, PiMapPinFill, PiPaperPlaneRightFill } from "react-icons/pi";
+import { PiBookmarkSimpleFill, PiHeartFill, PiMapPinFill } from "react-icons/pi";
+import AppShell from "../components/AppShell";
 
 const savedItems = [
   {
@@ -56,20 +57,8 @@ const savedItems = [
 
 export default function SavedPage() {
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white px-8 py-6">
-        <div className="mx-auto max-w-5xl flex items-center justify-between">
-          <a href="/chat" className="flex items-center gap-2">
-            <PiPaperPlaneRightFill className="h-5 w-5 text-violet-600" />
-            <span className="text-lg font-bold text-slate-900">Tripora</span>
-          </a>
-          <a href="/chat" className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 transition-colors">
-            + New Trip
-          </a>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-8 py-10">
+    <AppShell activePage="Saved">
+      <div className="px-10 py-10">
         <div className="mb-8">
           <h1 className="flex items-center gap-3 text-2xl font-bold text-slate-900">
             <PiBookmarkSimpleFill className="h-7 w-7 text-violet-600" /> Saved
@@ -77,16 +66,16 @@ export default function SavedPage() {
           <p className="mt-2 text-sm text-slate-500">Hotels, activities, and experiences you&apos;ve bookmarked.</p>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {savedItems.map((item) => (
             <div key={item.id} className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-shadow">
               <div className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.image} alt={item.title} className="h-44 w-full object-cover" />
+                <img src={item.image} alt={item.title} className="h-40 w-full object-cover" />
                 <button className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-red-500 shadow-sm hover:bg-white transition-colors">
                   <PiHeartFill className="h-4 w-4" />
                 </button>
-                <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-slate-700 shadow-sm">{item.type}</span>
+                <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 shadow-sm">{item.type}</span>
               </div>
               <div className="p-4">
                 <h3 className="font-semibold text-slate-900">{item.title}</h3>
@@ -101,7 +90,7 @@ export default function SavedPage() {
             </div>
           ))}
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
