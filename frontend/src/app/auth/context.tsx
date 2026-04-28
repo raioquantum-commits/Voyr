@@ -1,0 +1,143 @@
+"use client";
+
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+
+interface AuthState {
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  user: { email: string } | null;
+}
+
+interface AuthContextValue extends AuthState {
+  login: (email: string) => Promise<void>;
+  verifyOtp: (email: string, otp: string) => Promise<void>;
+  refreshAccessToken: () => Promise<void>;
+  logout: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
+const ACCESS_TOKEN_KEY = "tripora_access_token";
+const REFRESH_TOKEN_KEY = "tripora_refresh_token";
+const USER_KEY = "tripora_user";
+
+function getStoredTokens() {
+  if (typeof window === "undefined") return { accessToken: null, refreshToken: null };
+  return {
+    accessToken: localStorage.getItem(ACCESS_TOKEN_KEY),
+    refreshToken: localStorage.getItem(REFRESH_TOKEN_KEY),
+  };
+}
+
+function storeTokens(accessToken: string, refreshToken: string) {
+  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+}
+
+function clearTokens() {
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
+function getStoredUser(): { email: string } | null {
+  if (typeof window === "undefined") return null;
+  const raw = localStorage.getItem(USER_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function storeUser(user: { email: string }) {
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<AuthState>({
+    isAuthenticated: false,
+    isLoading: true,
+    user: null,
+  });
+
+  useEffect(() => {
+    const { accessToken } = getStoredTokens();
+    const user = getStoredUser();
+    if (accessToken && user) {
+      setState({ isAuthenticated: true, isLoading: false, user });
+    } else {
+      setState({ isAuthenticated: false, isLoading: false, user: null });
+    }
+  }, []);
+
+  const login = useCallback(async (email: string) => {
+    const res = await fetch(`${API_BASE_URL}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.message || "Failed to send OTP");
+    }
+  }, []);
+
+  const verifyOtp = useCallback(async (email: string, otp: string) => {
+    const res = await fetch(`${API_BASE_URL}/auth/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, otp }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.message || "Invalid or expired OTP");
+    }
+    const { access_token, refresh_token } = await res.json();
+    storeTokens(access_token, refresh_token);
+    storeUser({ email });
+    setState({ isAuthenticated: true, isLoading: false, user: { email } });
+  }, []);
+
+  const refreshAccessToken = useCallback(async () => {
+    const { refreshToken } = getStoredTokens();
+    if (!refreshToken) {
+      clearTokens();
+      setState({ isAuthenticated: false, isLoading: false, user: null });
+      throw new Error("No refresh token available");
+    }
+    const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+    if (!res.ok) {
+      clearTokens();
+      setState({ isAuthenticated: false, isLoading: false, user: null });
+      throw new Error("Session expired. Please log in again.");
+    }
+    const { access_token } = await res.json();
+    localStorage.setItem(ACCESS_TOKEN_KEY, access_token);
+  }, []);
+
+  const logout = useCallback(() => {
+    clearTokens();
+    setState({ isAuthenticated: false, isLoading: false, user: null });
+  }, []);
+
+  return (
+    <AuthContext.Provider value={{ ...state, login, verifyOtp, refreshAccessToken, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return ctx;
+}

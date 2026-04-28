@@ -1,0 +1,23 @@
+{
+  "name": "tripora",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend",
+    "gateway"
+  ],
+  "scripts": {
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:gateway": "npm run dev --workspace=gateway",
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces",
+    "lint": "npm run lint --workspaces"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "aria-query": "^5.3.2"
+  }
+}

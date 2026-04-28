@@ -1,0 +1,27 @@
+name = "tripora-gateway"
+main = "src/index.ts"
+compatibility_date = "2024-12-30"
+
+# ─── Environment Variables ───────────────────────────────────────────────────
+[vars]
+BACKEND_ORIGIN = "http://localhost:3001"
+JWT_SECRET = "dev-secret-change-in-production"
+
+# ─── Production Environment ──────────────────────────────────────────────────
+[env.production]
+name = "tripora-gateway-production"
+routes = [
+  { pattern = "api.tripora.com/*", zone_name = "tripora.com" }
+]
+
+[env.production.vars]
+BACKEND_ORIGIN = "https://backend.tripora.com"
+# JWT_SECRET should be set via `wrangler secret put JWT_SECRET --env production`
+
+# ─── Staging Environment ─────────────────────────────────────────────────────
+[env.staging]
+name = "tripora-gateway-staging"
+
+[env.staging.vars]
+BACKEND_ORIGIN = "https://backend-staging.tripora.com"
+# JWT_SECRET should be set via `wrangler secret put JWT_SECRET --env staging`

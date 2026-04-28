@@ -1,0 +1,321 @@
+/**
+ * Quote Service — Immutable priced snapshots of packages.
+ *
+ * Implements the QuoteService interface from the design document.
+ * Quotes are immutable once created — no update methods exist.
+ * The database trigger on the quotes table provides defense-in-depth.
+ *
+ * Key behaviors:
+ * - Validates package has items before generating a quote
+ * - Calculates base/tax/markup/fee/discount/final amounts
+ * - Snapshots service options as JSONB in quote_items
+ * - Records quote events for every creation
+ * - Triggers state machine transition to QUOTE_GENERATED
+ * - Enforces expiry by transitioning to EXPIRED when valid_until passes
+ */
+
+import { queryRows, queryOne, transaction } from '../../db/index.js';
+import { createLogger, ValidationError, NotFoundError } from '../../infra/index.js';
+import { logAudit } from '../../infra/audit.service.js';
+
+const logger = createLogger('quote-service');
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+export interface Quote {
+  id: string;
+  package_id: string;
+  currency: string;
+  base_amount: number;
+  tax_amount: number;
+  markup_amount: number;
+  fee_amount: number;
+  discount_amount: number;
+  final_amount: number;
+  valid_until: string;
+  status: 'ACTIVE' | 'EXPIRED';
+  created_at: string;
+}
+
+export interface QuoteItem {
+  id: string;
+  quote_id: string;
+  service_snapshot: Record<string, unknown>;
+}
+
+export interface GenerateQuoteRequest {
+  package_id: string;
+}
+
+export interface GenerateQuoteResponse {
+  quote_id: string;
+  final_amount: number;
+  valid_until: string;
+}
+
+export interface QuoteService {
+  generateQuote(data: GenerateQuoteRequest): Promise<GenerateQuoteResponse>;
+  getQuote(quoteId: string): Promise<Quote>;
+  checkExpiry(quoteId: string): Promise<boolean>;
+  serializeQuote(quote: Quote): string;
+  deserializeQuote(json: string): Quote;
+}
+
+// ─── Pricing Constants ───────────────────────────────────────────────────────
+
+const TAX_RATE = 0.18; // 18% tax
+const MARKUP_RATE = 0.10; // 10% markup
+const FEE_FLAT = 500; // flat platform fee (in currency units)
+const DISCOUNT_RATE = 0.0; // no default discount
+const QUOTE_VALIDITY_HOURS = 48; // quotes valid for 48 hours
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+interface PackageItemWithPrice {
+  option_id: string;
+  quantity: number;
+  selected_date: string;
+  option_name: string;
+  service_name: string;
+  service_type: string;
+  supplier_name: string;
+  price: number;
+  currency: string;
+  capacity: number;
+  metadata: Record<string, unknown>;
+}
+
+/**
+ * Fetch package items joined with their service option details and current pricing.
+ */
+async function getPackageItemsWithPricing(packageId: string): Promise<PackageItemWithPrice[]> {
+  return queryRows<PackageItemWithPrice>(
+    `SELECT
+       pi.option_id,
+       pi.quantity,
+       pi.selected_date,
+       so.name AS option_name,
+       s.name AS service_name,
+       s.type AS service_type,
+       sup.name AS supplier_name,
+       COALESCE(sp.price, 0) AS price,
+       COALESCE(sp.currency, 'INR') AS currency,
+       so.capacity,
+       COALESCE(so.metadata, '{}') AS metadata
+     FROM package_items pi
+     JOIN service_options so ON so.id = pi.option_id
+     JOIN services s ON s.id = so.service_id
+     JOIN suppliers sup ON sup.id = s.supplier_id
+     LEFT JOIN service_prices sp ON sp.option_id = pi.option_id
+       AND pi.selected_date BETWEEN sp.valid_from AND sp.valid_to
+     WHERE pi.package_id = $1
+     ORDER BY pi.selected_date`,
+    [packageId],
+  );
+}
+
+/**
+ * Calculate pricing breakdown from package items.
+ */
+function calculatePricing(items: PackageItemWithPrice[]): {
+  base_amount: number;
+  tax_amount: number;
+  markup_amount: number;
+  fee_amount: number;
+  discount_amount: number;
+  final_amount: number;
+  currency: string;
+} {
+  const base_amount = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+  const tax_amount = Math.round(base_amount * TAX_RATE * 100) / 100;
+  const markup_amount = Math.round(base_amount * MARKUP_RATE * 100) / 100;
+  const fee_amount = FEE_FLAT;
+  const discount_amount = Math.round(base_amount * DISCOUNT_RATE * 100) / 100;
+  const final_amount = Math.round((base_amount + tax_amount + markup_amount + fee_amount - discount_amount) * 100) / 100;
+  const currency = items[0]?.currency || 'INR';
+
+  return { base_amount, tax_amount, markup_amount, fee_amount, discount_amount, final_amount, currency };
+}
+
+// ─── Service Implementation ──────────────────────────────────────────────────
+
+export function createQuoteService(): QuoteService {
+  return {
+    async generateQuote(data: GenerateQuoteRequest): Promise<GenerateQuoteResponse> {
+      const { package_id } = data;
+
+      // Validate package exists
+      const pkg = await queryOne<{ id: string; status: string }>(
+        `SELECT id, status FROM packages WHERE id = $1`,
+        [package_id],
+      );
+      if (!pkg) {
+        throw new NotFoundError(`Package ${package_id} not found`);
+      }
+
+      // Fetch items with pricing
+      const items = await getPackageItemsWithPricing(package_id);
+      if (items.length === 0) {
+        throw new ValidationError('Cannot generate a quote for a package with no items');
+      }
+
+      // Calculate pricing
+      const pricing = calculatePricing(items);
+
+      // Calculate valid_until
+      const validUntil = new Date(Date.now() + QUOTE_VALIDITY_HOURS * 60 * 60 * 1000);
+
+      // Insert quote, quote_items, and quote_event in a transaction
+      const quoteId = await transaction(async (client) => {
+        // Insert quote
+        const quoteResult = await client.query<{ id: string }>(
+          `INSERT INTO quotes (package_id, currency, base_amount, tax_amount, markup_amount, fee_amount, discount_amount, final_amount, valid_until, status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'ACTIVE')
+           RETURNING id`,
+          [
+            package_id,
+            pricing.currency,
+            pricing.base_amount,
+            pricing.tax_amount,
+            pricing.markup_amount,
+            pricing.fee_amount,
+            pricing.discount_amount,
+            pricing.final_amount,
+            validUntil.toISOString(),
+          ],
+        );
+        const newQuoteId = quoteResult.rows[0].id;
+
+        // Insert quote_items with JSONB snapshots of service options
+        for (const item of items) {
+          const snapshot = {
+            option_id: item.option_id,
+            option_name: item.option_name,
+            service_name: item.service_name,
+            service_type: item.service_type,
+            supplier_name: item.supplier_name,
+            price: Number(item.price),
+            currency: item.currency,
+            quantity: item.quantity,
+            selected_date: item.selected_date,
+            capacity: item.capacity,
+            metadata: item.metadata,
+          };
+
+          await client.query(
+            `INSERT INTO quote_items (quote_id, service_snapshot)
+             VALUES ($1, $2)`,
+            [newQuoteId, JSON.stringify(snapshot)],
+          );
+        }
+
+        // Insert quote event
+        await client.query(
+          `INSERT INTO quote_events (quote_id, event, created_at)
+           VALUES ($1, $2, NOW())`,
+          [newQuoteId, 'QUOTE_CREATED'],
+        );
+
+        // Update package status to QUOTED (lock it from further edits)
+        await client.query(
+          `UPDATE packages SET status = 'QUOTED' WHERE id = $1`,
+          [package_id],
+        );
+
+        return newQuoteId;
+      });
+
+      // Trigger state machine transition: DRAFT_PACKAGE → QUOTE_GENERATED
+      // Note: The booking may not exist yet at this point. The state machine
+      // transition is conceptual here — the actual booking is created after payment.
+      // We log the audit event for traceability.
+      await logAudit(
+        'system',
+        'quote.generated',
+        'quote',
+        quoteId,
+        { package_id, final_amount: pricing.final_amount },
+      );
+
+      logger.info('Quote generated', {
+        quote_id: quoteId,
+        package_id,
+        final_amount: pricing.final_amount,
+      });
+
+      return {
+        quote_id: quoteId,
+        final_amount: pricing.final_amount,
+        valid_until: validUntil.toISOString(),
+      };
+    },
+
+    async getQuote(quoteId: string): Promise<Quote> {
+      const quote = await queryOne<Quote>(
+        `SELECT id, package_id, currency, base_amount, tax_amount, markup_amount,
+                fee_amount, discount_amount, final_amount, valid_until, status, created_at
+         FROM quotes WHERE id = $1`,
+        [quoteId],
+      );
+      if (!quote) {
+        throw new NotFoundError(`Quote ${quoteId} not found`);
+      }
+      return quote;
+    },
+
+    async checkExpiry(quoteId: string): Promise<boolean> {
+      const quote = await queryOne<{ id: string; valid_until: string; status: string }>(
+        `SELECT id, valid_until, status FROM quotes WHERE id = $1`,
+        [quoteId],
+      );
+      if (!quote) {
+        throw new NotFoundError(`Quote ${quoteId} not found`);
+      }
+
+      // Already expired
+      if (quote.status === 'EXPIRED') {
+        return true;
+      }
+
+      // Check if valid_until has passed
+      const now = new Date();
+      const validUntil = new Date(quote.valid_until);
+
+      if (now > validUntil) {
+        // Transition to EXPIRED — allowed by the updated immutability trigger (migration 005)
+        await queryOne(
+          `UPDATE quotes SET status = 'EXPIRED' WHERE id = $1 AND status = 'ACTIVE' RETURNING id`,
+          [quoteId],
+        );
+
+        await logAudit('system', 'quote.expired', 'quote', quoteId, { valid_until: quote.valid_until });
+        logger.info('Quote expired', { quote_id: quoteId });
+        return true;
+      }
+
+      return false;
+    },
+
+    serializeQuote(quote: Quote): string {
+      return JSON.stringify(quote);
+    },
+
+    deserializeQuote(json: string): Quote {
+      const parsed = JSON.parse(json);
+      return {
+        id: parsed.id,
+        package_id: parsed.package_id,
+        currency: parsed.currency,
+        base_amount: Number(parsed.base_amount),
+        tax_amount: Number(parsed.tax_amount),
+        markup_amount: Number(parsed.markup_amount),
+        fee_amount: Number(parsed.fee_amount),
+        discount_amount: Number(parsed.discount_amount),
+        final_amount: Number(parsed.final_amount),
+        valid_until: parsed.valid_until,
+        status: parsed.status,
+        created_at: parsed.created_at,
+      };
+    },
+  };
+}

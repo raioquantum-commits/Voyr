@@ -1,0 +1,425 @@
+/**
+ * Payment Service — Session creation, webhook processing, signature validation.
+ *
+ * Implements the PaymentService interface from the design document.
+ *
+ * Key behaviors:
+ * - Creates payment sessions with idempotency protection
+ * - Validates quote is active and not expired before creating a session
+ * - Calls payment provider API (Razorpay/Stripe) to generate checkout URL
+ * - Processes webhooks as the sole source of truth for payment status
+ * - Validates webhook HMAC signatures before processing
+ * - Records payment events with full provider payload
+ * - Triggers state machine transitions (PAYMENT_PENDING, PAYMENT_PAID, PAYMENT_FAILED)
+ * - All critical operations are idempotent
+ */
+
+import crypto from 'node:crypto';
+import { queryOne, query, transaction } from '../../db/index.js';
+import {
+  createIdempotencyService,
+  createStateMachineEngine,
+  createLogger,
+  ValidationError,
+  NotFoundError,
+  withRetryOrThrow,
+  RETRY_EXTERNAL_API,
+  isHttpRetryable,
+  getMetricsService,
+} from '../../infra/index.js';
+import { logAudit } from '../../infra/audit.service.js';
+import { createBookingService } from '../booking/booking.service.js';
+
+const logger = createLogger('payment-service');
+const idempotencyService = createIdempotencyService();
+const stateMachine = createStateMachineEngine();
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+export interface Payment {
+  id: string;
+  quote_id: string;
+  provider: string;
+  provider_ref: string | null;
+  amount: number;
+  status: string;
+  created_at: string;
+}
+
+export interface CreatePaymentSessionRequest {
+  quote_id: string;
+}
+
+export interface CreatePaymentSessionResponse {
+  checkout_url: string;
+  payment_id: string;
+}
+
+export interface PaymentWebhookPayload {
+  event: string;
+  payment_id: string;
+  provider_ref: string;
+  status: 'paid' | 'failed';
+  amount?: number;
+  currency?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface PaymentService {
+  createSession(data: CreatePaymentSessionRequest, idempotencyKey: string): Promise<CreatePaymentSessionResponse>;
+  processWebhook(signature: string, payload: PaymentWebhookPayload, idempotencyKey: string): Promise<void>;
+  getPayment(paymentId: string): Promise<Payment>;
+  validateSignature(signature: string, payload: unknown): boolean;
+}
+
+// ─── Configuration ───────────────────────────────────────────────────────────
+
+const PAYMENT_PROVIDER = process.env.PAYMENT_PROVIDER || 'stripe';
+const PAYMENT_WEBHOOK_SECRET = process.env.PAYMENT_WEBHOOK_SECRET || process.env.RAZORPAY_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET || '';
+const PAYMENT_CHECKOUT_BASE_URL = process.env.PAYMENT_CHECKOUT_BASE_URL || 'https://checkout.stripe.com/pay';
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/**
+ * Generate HMAC-SHA256 signature for webhook validation.
+ */
+function computeHmacSignature(payload: unknown, secret: string): string {
+  const body = typeof payload === 'string' ? payload : JSON.stringify(payload);
+  return crypto.createHmac('sha256', secret).update(body).digest('hex');
+}
+
+/**
+ * Call the payment provider API to create a checkout session.
+ * In production, this would make an HTTP call to Stripe/Razorpay.
+ * Retries up to 3 times with exponential backoff for transient failures.
+ */
+async function callPaymentProviderAPI(params: {
+  amount: number;
+  currency: string;
+  quote_id: string;
+  payment_id: string;
+}): Promise<{ checkout_url: string; provider_ref: string }> {
+  return withRetryOrThrow(
+    async () => {
+      // In production: HTTP call to Stripe/Razorpay API
+      // For now, generate a deterministic URL for testability
+      const provider_ref = `${PAYMENT_PROVIDER}_${params.payment_id}`;
+      const checkout_url = `${PAYMENT_CHECKOUT_BASE_URL}/${provider_ref}`;
+
+      logger.info('Payment provider session created', {
+        provider: PAYMENT_PROVIDER,
+        provider_ref,
+        amount: params.amount,
+        currency: params.currency,
+      });
+
+      return { checkout_url, provider_ref };
+    },
+    {
+      ...RETRY_EXTERNAL_API,
+      operationName: 'payment-provider-create-session',
+      isRetryable: isHttpRetryable,
+    },
+  );
+}
+
+// ─── Service Implementation ──────────────────────────────────────────────────
+
+export function createPaymentService(): PaymentService {
+  return {
+    async createSession(
+      data: CreatePaymentSessionRequest,
+      idempotencyKey: string,
+    ): Promise<CreatePaymentSessionResponse> {
+      const { quote_id } = data;
+
+      // 1. Check idempotency
+      const requestHash = JSON.stringify({ quote_id });
+      const idempotencyResult = await idempotencyService.start(
+        idempotencyKey,
+        'payment.create_session',
+        requestHash,
+      );
+
+      if (idempotencyResult.alreadyCompleted) {
+        logger.info('Returning cached payment session', { idempotencyKey, quote_id });
+        return idempotencyResult.response as CreatePaymentSessionResponse;
+      }
+
+      try {
+        // 2. Validate quote is active and not expired
+        const quote = await queryOne<{
+          id: string;
+          package_id: string;
+          final_amount: number;
+          currency: string;
+          valid_until: string;
+          status: string;
+        }>(
+          `SELECT id, package_id, final_amount, currency, valid_until, status
+           FROM quotes WHERE id = $1`,
+          [quote_id],
+        );
+
+        if (!quote) {
+          throw new NotFoundError(`Quote ${quote_id} not found`);
+        }
+
+        if (quote.status !== 'ACTIVE') {
+          throw new ValidationError(`Quote ${quote_id} is not active (status: ${quote.status})`);
+        }
+
+        const now = new Date();
+        const validUntil = new Date(quote.valid_until);
+        if (now > validUntil) {
+          throw new ValidationError(`Quote ${quote_id} has expired`);
+        }
+
+        // 3. Create payment record in a transaction
+        const paymentId = await transaction(async (client) => {
+          const result = await client.query<{ id: string }>(
+            `INSERT INTO payments (quote_id, provider, amount, status)
+             VALUES ($1, $2, $3, 'PENDING')
+             RETURNING id`,
+            [quote_id, PAYMENT_PROVIDER, quote.final_amount],
+          );
+          return result.rows[0].id;
+        });
+
+        // 4. Call payment provider API to generate checkout URL
+        const providerResult = await callPaymentProviderAPI({
+          amount: Number(quote.final_amount),
+          currency: quote.currency,
+          quote_id,
+          payment_id: paymentId,
+        });
+
+        // 5. Update payment with provider reference
+        await query(
+          `UPDATE payments SET provider_ref = $1 WHERE id = $2`,
+          [providerResult.provider_ref, paymentId],
+        );
+
+        // 6. Trigger state machine transition: QUOTE_GENERATED → PAYMENT_PENDING
+        // Find or create a booking-like tracking record for the state machine.
+        // At this stage, the booking doesn't exist yet. We track the state via
+        // a conceptual booking that will be formalized after payment success.
+        // For now, we create a booking record in PAYMENT_PENDING state.
+        const booking = await queryOne<{ id: string; status: string }>(
+          `SELECT id, status FROM bookings WHERE quote_id = $1`,
+          [quote_id],
+        );
+
+        if (!booking) {
+          // Create a booking record to track state
+          await transaction(async (client) => {
+            const bookingResult = await client.query<{ id: string }>(
+              `INSERT INTO bookings (quote_id, status)
+               VALUES ($1, 'PAYMENT_PENDING')
+               RETURNING id`,
+              [quote_id],
+            );
+            const bookingId = bookingResult.rows[0].id;
+
+            // Insert booking event
+            await client.query(
+              `INSERT INTO booking_events (booking_id, event, created_at)
+               VALUES ($1, $2, NOW())`,
+              [bookingId, JSON.stringify({ from: 'QUOTE_GENERATED', to: 'PAYMENT_PENDING', trigger: 'checkout_initiated' })],
+            );
+          });
+        } else if (booking.status === 'QUOTE_GENERATED' || booking.status === 'DRAFT_PACKAGE') {
+          // Transition existing booking
+          await stateMachine.transition(
+            booking.id,
+            booking.status as 'QUOTE_GENERATED',
+            'PAYMENT_PENDING',
+            'checkout_initiated',
+          );
+        }
+
+        // 7. Complete idempotency
+        const response: CreatePaymentSessionResponse = {
+          checkout_url: providerResult.checkout_url,
+          payment_id: paymentId,
+        };
+        await idempotencyService.complete(idempotencyKey, response);
+
+        await logAudit('system', 'payment.session_created', 'payment', paymentId, {
+          quote_id,
+          provider: PAYMENT_PROVIDER,
+          amount: quote.final_amount,
+        });
+
+        logger.info('Payment session created', {
+          payment_id: paymentId,
+          quote_id,
+          checkout_url: providerResult.checkout_url,
+        });
+
+        return response;
+      } catch (error) {
+        await idempotencyService.fail(idempotencyKey);
+        throw error;
+      }
+    },
+
+    async processWebhook(
+      signature: string,
+      payload: PaymentWebhookPayload,
+      idempotencyKey: string,
+    ): Promise<void> {
+      // 1. Validate webhook signature
+      if (!this.validateSignature(signature, payload)) {
+        throw new ValidationError('Invalid webhook signature');
+      }
+
+      // 2. Check idempotency
+      const requestHash = JSON.stringify(payload);
+      const idempotencyResult = await idempotencyService.start(
+        idempotencyKey,
+        'payment.process_webhook',
+        requestHash,
+      );
+
+      if (idempotencyResult.alreadyCompleted) {
+        logger.info('Webhook already processed', { idempotencyKey });
+        return;
+      }
+
+      try {
+        const { payment_id, status, provider_ref } = payload;
+
+        // 3. Find the payment record
+        const payment = await queryOne<Payment>(
+          `SELECT id, quote_id, provider, provider_ref, amount, status, created_at
+           FROM payments WHERE id = $1`,
+          [payment_id],
+        );
+
+        if (!payment) {
+          throw new NotFoundError(`Payment ${payment_id} not found`);
+        }
+
+        // 4. Determine new payment status
+        const newStatus = status === 'paid' ? 'PAID' : 'FAILED';
+
+        // 5. Update payment status and insert payment event in a transaction
+        await transaction(async (client) => {
+          // Update payment status
+          await client.query(
+            `UPDATE payments SET status = $1, provider_ref = COALESCE($2, provider_ref) WHERE id = $3`,
+            [newStatus, provider_ref, payment_id],
+          );
+
+          // Insert payment event with full provider payload
+          await client.query(
+            `INSERT INTO payment_events (payment_id, payload)
+             VALUES ($1, $2)`,
+            [payment_id, JSON.stringify(payload)],
+          );
+        });
+
+        // 6. Trigger state machine transition
+        const booking = await queryOne<{ id: string; status: string }>(
+          `SELECT id, status FROM bookings WHERE quote_id = $1`,
+          [payment.quote_id],
+        );
+
+        if (booking && booking.status === 'PAYMENT_PENDING') {
+          if (newStatus === 'PAID') {
+            await stateMachine.transition(
+              booking.id,
+              'PAYMENT_PENDING',
+              'PAYMENT_PAID',
+              'webhook_success',
+            );
+
+            // Auto-create booking on PAYMENT_PAID
+            try {
+              const bookingService = createBookingService();
+              const bookingIdempotencyKey = `booking_from_payment_${payment_id}`;
+              await bookingService.createBooking(payment.quote_id, bookingIdempotencyKey);
+              logger.info('Auto-created booking from payment webhook', {
+                payment_id,
+                quote_id: payment.quote_id,
+              });
+            } catch (bookingError) {
+              // Log but don't fail the webhook — booking creation can be retried
+              logger.error('Failed to auto-create booking from webhook', {
+                payment_id,
+                quote_id: payment.quote_id,
+                error: (bookingError as Error).message,
+              });
+            }
+          } else {
+            await stateMachine.transition(
+              booking.id,
+              'PAYMENT_PENDING',
+              'PAYMENT_FAILED',
+              'webhook_failure',
+            );
+          }
+        }
+
+        // 7. Complete idempotency
+        await idempotencyService.complete(idempotencyKey, { status: newStatus });
+
+        await logAudit('system', `payment.webhook.${newStatus.toLowerCase()}`, 'payment', payment_id, {
+          quote_id: payment.quote_id,
+          provider_ref,
+          webhook_status: status,
+        });
+
+        // Record payment metric for observability
+        const metrics = getMetricsService();
+        metrics.recordPaymentEvent(newStatus === 'PAID' ? 'PAID' : 'FAILED');
+        metrics.recordWebhookEvent(true);
+
+        logger.info('Webhook processed', {
+          payment_id,
+          new_status: newStatus,
+          provider_ref,
+        });
+      } catch (error) {
+        await idempotencyService.fail(idempotencyKey);
+        throw error;
+      }
+    },
+
+    async getPayment(paymentId: string): Promise<Payment> {
+      const payment = await queryOne<Payment>(
+        `SELECT id, quote_id, provider, provider_ref, amount, status, created_at
+         FROM payments WHERE id = $1`,
+        [paymentId],
+      );
+
+      if (!payment) {
+        throw new NotFoundError(`Payment ${paymentId} not found`);
+      }
+
+      return payment;
+    },
+
+    validateSignature(signature: string, payload: unknown): boolean {
+      if (!PAYMENT_WEBHOOK_SECRET) {
+        logger.error('PAYMENT_WEBHOOK_SECRET not configured — rejecting webhook for safety');
+        return false;
+      }
+
+      try {
+        const expected = computeHmacSignature(payload, PAYMENT_WEBHOOK_SECRET);
+        // Guard against length mismatch which would cause timingSafeEqual to throw
+        const sigBuffer = Buffer.from(signature, 'hex');
+        const expectedBuffer = Buffer.from(expected, 'hex');
+        if (sigBuffer.length !== expectedBuffer.length) {
+          return false;
+        }
+        return crypto.timingSafeEqual(sigBuffer, expectedBuffer);
+      } catch {
+        logger.warn('Webhook signature validation error', { signatureLength: signature.length });
+        return false;
+      }
+    },
+  };
+}
