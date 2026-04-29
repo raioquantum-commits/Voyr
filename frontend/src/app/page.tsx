@@ -99,42 +99,170 @@ function TravelerPicker({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm text-slate-700 transition-all duration-200 hover:border-violet-300 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
+        className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm transition-all duration-200 hover:border-violet-300 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
       >
-        <span>{value} {value === 1 ? "Traveler" : "Travelers"}</span>
-        <PiUsersFill className="h-5 w-5 text-slate-400" />
+        <div className="flex items-center gap-3">
+          <PiUsersFill className="h-5 w-5 text-slate-400" />
+          <span className="text-slate-700">{value} {value === 1 ? "Traveler" : "Travelers"}</span>
+        </div>
+        <PiCaretDownBold className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-2 rounded-xl border border-slate-200 bg-white p-4 shadow-xl animate-scale-in">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-slate-700">Travelers</span>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => onChange(Math.max(1, value - 1))}
-                disabled={value <= 1}
-                className="btn-press flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 disabled:opacity-30"
-              >
-                <PiMinusBold className="h-3.5 w-3.5" />
-              </button>
-              <span className="w-6 text-center text-lg font-bold text-slate-900">{value}</span>
-              <button
-                type="button"
-                onClick={() => onChange(Math.min(20, value + 1))}
-                disabled={value >= 20}
-                className="btn-press flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 disabled:opacity-30"
-              >
-                <PiPlusBold className="h-3.5 w-3.5" />
-              </button>
+        <div className="absolute left-0 right-0 top-full z-20 mt-2 rounded-xl border border-slate-200 bg-white p-5 shadow-xl animate-scale-in">
+          <div className="space-y-4">
+            {/* Adults row */}
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-sm font-semibold text-slate-800">Adults</div>
+                <div className="text-xs text-slate-400">Age 13+</div>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onChange(Math.max(1, value - 1))}
+                  disabled={value <= 1}
+                  className="btn-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all duration-150 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-500"
+                >
+                  <PiMinusBold className="h-3.5 w-3.5" />
+                </button>
+                <span className="w-8 text-center text-base font-bold text-slate-900">{value}</span>
+                <button
+                  type="button"
+                  onClick={() => onChange(Math.min(20, value + 1))}
+                  disabled={value >= 20}
+                  className="btn-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all duration-150 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-500"
+                >
+                  <PiPlusBold className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="mt-3 w-full rounded-lg bg-violet-600 py-2 text-xs font-bold text-white transition-colors hover:bg-violet-700"
+            className="btn-press mt-4 w-full rounded-lg bg-violet-600 py-2.5 text-sm font-bold text-white shadow-sm shadow-violet-200 transition-all duration-200 hover:bg-violet-700"
           >
             Done
           </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Date Picker ─────────────────────────────────────────────────────────────
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function DatePicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const now = new Date();
+  const [viewYear, setViewYear] = useState(now.getFullYear());
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  const selectedMonth = value ? parseInt(value.split("-")[1], 10) - 1 : -1;
+  const selectedYear = value ? parseInt(value.split("-")[0], 10) : -1;
+
+  const handleSelect = (monthIdx: number) => {
+    const m = String(monthIdx + 1).padStart(2, "0");
+    onChange(`${viewYear}-${m}`);
+    setOpen(false);
+  };
+
+  const displayText = value
+    ? `${MONTHS[selectedMonth]} ${selectedYear}`
+    : "";
+
+  const isPast = (monthIdx: number) => {
+    if (viewYear > now.getFullYear()) return false;
+    if (viewYear < now.getFullYear()) return true;
+    return monthIdx < now.getMonth();
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm transition-all duration-200 hover:border-violet-300 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
+      >
+        <div className="flex items-center gap-3">
+          <PiCalendarBlankFill className="h-5 w-5 text-slate-400" />
+          <span className={value ? "text-slate-700" : "text-slate-400"}>
+            {displayText || "Select month"}
+          </span>
+        </div>
+        <PiCaretDownBold className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="absolute left-0 right-0 top-full z-20 mt-2 rounded-xl border border-slate-200 bg-white p-4 shadow-xl animate-scale-in">
+          {/* Year navigation */}
+          <div className="mb-3 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setViewYear((y) => Math.max(now.getFullYear(), y - 1))}
+              disabled={viewYear <= now.getFullYear()}
+              className="btn-press flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-30"
+            >
+              <PiCaretDownBold className="h-3.5 w-3.5 rotate-90" />
+            </button>
+            <span className="text-sm font-bold text-slate-800">{viewYear}</span>
+            <button
+              type="button"
+              onClick={() => setViewYear((y) => Math.min(now.getFullYear() + 2, y + 1))}
+              disabled={viewYear >= now.getFullYear() + 2}
+              className="btn-press flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-30"
+            >
+              <PiCaretDownBold className="h-3.5 w-3.5 -rotate-90" />
+            </button>
+          </div>
+          {/* Month grid */}
+          <div className="grid grid-cols-3 gap-1.5">
+            {MONTHS.map((m, idx) => {
+              const past = isPast(idx);
+              const selected = selectedYear === viewYear && selectedMonth === idx;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  disabled={past}
+                  onClick={() => handleSelect(idx)}
+                  className={`btn-press rounded-lg py-2 text-xs font-semibold transition-all duration-150 ${
+                    selected
+                      ? "bg-violet-600 text-white shadow-sm shadow-violet-200"
+                      : past
+                        ? "text-slate-300 cursor-not-allowed"
+                        : "text-slate-600 hover:bg-violet-50 hover:text-violet-700"
+                  }`}
+                >
+                  {m}
+                </button>
+              );
+            })}
+          </div>
+          {value && (
+            <button
+              type="button"
+              onClick={() => { onChange(""); setOpen(false); }}
+              className="mt-3 w-full text-center text-xs font-semibold text-slate-400 transition-colors hover:text-red-500"
+            >
+              Clear selection
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -220,7 +348,9 @@ function TripForm() {
     parts.push(`for ${travelers} ${travelers === 1 ? "person" : "people"}`);
 
     if (dates) {
-      parts.push(`around ${dates}`);
+      const [y, m] = dates.split("-");
+      const monthName = ["January","February","March","April","May","June","July","August","September","October","November","December"][parseInt(m, 10) - 1];
+      parts.push(`in ${monthName} ${y}`);
     }
 
     if (budget) {
@@ -267,22 +397,10 @@ function TripForm() {
           </label>
 
           {/* Dates */}
-          <label className="block">
+          <div>
             <span className="mb-3 block text-sm font-bold text-slate-700">When?</span>
-            <div className="relative">
-              <input
-                type="month"
-                value={dates}
-                onChange={(e) => setDates(e.target.value)}
-                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm text-slate-700 transition-all duration-200 hover:border-violet-300 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200 [&::-webkit-calendar-picker-indicator]:opacity-50"
-              />
-              {!dates && (
-                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-                  Select dates
-                </span>
-              )}
-            </div>
-          </label>
+            <DatePicker value={dates} onChange={setDates} />
+          </div>
 
           {/* Travelers */}
           <div>
