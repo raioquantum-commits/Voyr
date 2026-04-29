@@ -1,15 +1,13 @@
 /**
- * AI Gateway Service — Intent parsing, itinerary generation, content enrichment, recommendations.
- *
- * Implements the AIGatewayService interface from the design document.
+ * AI Gateway Service — Content enrichment and recommendations.
  *
  * Key behaviors:
  * - AI is assistive only — never used for pricing, availability, or booking confirmation
  * - Calls AI provider (OpenAI/Anthropic) for natural language understanding
- * - Extracts structured TripIntent from user messages
- * - Generates day-by-day itineraries with activities and highlights
  * - Enriches destination content with descriptions and images
  * - Provides personalized recommendations based on preferences
+ *
+ * Note: Streaming chat with tool calling is handled by ai-stream.service.ts
  */
 
 import { createLogger, ValidationError, withRetryOrThrow, RETRY_EXTERNAL_API, isHttpRetryable } from '../../infra/index.js';
@@ -21,41 +19,6 @@ const logger = createLogger('ai-gateway-service');
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
   content: string;
-}
-
-export interface TripIntent {
-  destination: string | null;
-  dates: { start: string; end: string } | null;
-  nights: number | null;
-  people: number | null;
-  budget: { min: number; max: number; currency: string } | null;
-  preferences: string[];
-  travel_style: string[];
-}
-
-export interface Activity {
-  name: string;
-  description: string;
-  duration_hours: number;
-  category: string;
-}
-
-export interface ItineraryDay {
-  day_number: number;
-  title: string;
-  description: string;
-  activities: Activity[];
-  image_url: string;
-}
-
-export interface Itinerary {
-  destination: string;
-  duration: { nights: number; days: number };
-  travelers: number;
-  highlights: string[];
-  estimated_budget: number;
-  trip_type: string[];
-  days: ItineraryDay[];
 }
 
 export interface ContentEnrichment {
