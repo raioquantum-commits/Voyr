@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   PiMagicWandFill,
   PiPencilSimpleFill,
@@ -835,6 +836,7 @@ function ChatArea({
 // ─── Main Page Component ─────────────────────────────────────────────────────
 
 export default function ChatPage() {
+  const searchParams = useSearchParams();
   const {
     messages,
     isStreaming,
@@ -850,6 +852,18 @@ export default function ChatPage() {
     startBooking,
     regenerateMessage,
   } = useStreamChat();
+
+  // Auto-send message from query param (from landing page form)
+  const autoSentRef = useRef(false);
+  useEffect(() => {
+    const prefillMessage = searchParams.get("message");
+    if (prefillMessage && !autoSentRef.current && !isStreaming) {
+      autoSentRef.current = true;
+      // Small delay to let the UI render first
+      const timer = setTimeout(() => sendMessage(prefillMessage), 300);
+      return () => clearTimeout(timer);
+    }
+  }, [searchParams, sendMessage, isStreaming]);
 
   // Derive trip state from messages (reactive right panel)
   const tripState = extractTripState(messages);
