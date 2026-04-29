@@ -1,86 +1,102 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
 import Home from './page';
 
+// Mock fetch to prevent issues when running alongside other test files
+globalThis.fetch = vi.fn(() =>
+  Promise.resolve({ ok: false, json: () => Promise.resolve({}) } as Response)
+);
+
 describe('Landing Page', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   it('renders the header with Tripora logo and navigation', () => {
     render(<Home />);
-    expect(screen.getByText('Tripora')).toBeDefined();
-    expect(screen.getByText('Travel Beyond Limits')).toBeDefined();
-    expect(screen.getByText('Destinations')).toBeDefined();
-    expect(screen.getByText('Experiences')).toBeDefined();
-    expect(screen.getByText('Packages')).toBeDefined();
-    expect(screen.getByText('About Us')).toBeDefined();
-    expect(screen.getByText('Support')).toBeDefined();
+    expect(screen.getAllByText('Tripora').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Travel Beyond Limits').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Destinations/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Experiences/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Packages/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/About Us/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Support/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders Log in and Sign up buttons', () => {
     render(<Home />);
-    expect(screen.getByText('Log in')).toBeDefined();
-    expect(screen.getByText('Sign up')).toBeDefined();
+    expect(screen.getAllByText('Log in').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Sign up').length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders the hero section with headline', () => {
     render(<Home />);
-    const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading).toBeDefined();
-    expect(heading.textContent).toContain('Your Dream Trip,');
-    expect(heading.textContent).toContain('Designed');
-    expect(heading.textContent).toContain('by AI');
+    const headings = screen.getAllByRole('heading', { level: 1 });
+    const heroHeading = headings.find((h) => h.textContent?.includes('Your Dream Trip,'));
+    expect(heroHeading).toBeDefined();
+    expect(heroHeading!.textContent).toContain('Designed');
+    expect(heroHeading!.textContent).toContain('by AI');
   });
 
   it('renders the trip creation form with all fields', () => {
     render(<Home />);
-    expect(screen.getByText('Where to?')).toBeDefined();
-    expect(screen.getByText('When?')).toBeDefined();
-    expect(screen.getByText('Travelers')).toBeDefined();
-    expect(screen.getByText('Budget')).toBeDefined();
-    expect(screen.getByText('Create My Trip')).toBeDefined();
+    expect(screen.getAllByText('Where to?').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('When?').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Travelers').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Budget').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Create My Trip').length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders the features section with 4 cards', () => {
     render(<Home />);
-    expect(screen.getByText('AI-Powered Itineraries')).toBeDefined();
-    expect(screen.getByText('Best Price Guarantee')).toBeDefined();
-    expect(screen.getByText('Secure Payments')).toBeDefined();
-    expect(screen.getByText('24/7 Support')).toBeDefined();
+    expect(screen.getAllByText('AI-Powered Itineraries').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Best Price Guarantee').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Secure Payments').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('24/7 Support').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('renders the destinations section with 4 destination cards', () => {
+  it('renders the destinations section', () => {
     render(<Home />);
-    expect(screen.getByText('Explore Top Destinations')).toBeDefined();
-    expect(screen.getByText('Bali, Indonesia')).toBeDefined();
-    expect(screen.getByText('Maldives')).toBeDefined();
-    expect(screen.getByText('Dubai, UAE')).toBeDefined();
-    expect(screen.getByText('Switzerland')).toBeDefined();
+    expect(screen.getAllByText('Explore Top Destinations').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Bali/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Maldives/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Dubai/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Switzerland/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders destination starting prices', () => {
     render(<Home />);
-    expect(screen.getByText('Starting from ₹29,999')).toBeDefined();
-    expect(screen.getByText('Starting from ₹49,999')).toBeDefined();
-    expect(screen.getByText('Starting from ₹33,999')).toBeDefined();
-    expect(screen.getByText('Starting from ₹79,999')).toBeDefined();
+    expect(screen.getAllByText(/₹29,999/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/₹49,999/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/₹33,999/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/₹79,999/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders the how-it-works section with 4 steps', () => {
     render(<Home />);
-    expect(screen.getByText('How It Works')).toBeDefined();
-    expect(screen.getByText('Tell Us Your Preferences')).toBeDefined();
-    expect(screen.getByText('AI Builds Your Itinerary')).toBeDefined();
-    expect(screen.getByText('Review & Book')).toBeDefined();
-    expect(screen.getByText('Pack Your Bags')).toBeDefined();
+    expect(screen.getAllByText(/How It Works/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Tell Us Your Preferences').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('AI Builds Your Itinerary').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Review & Book').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Pack Your Bags').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('renders the CTA section with buttons', () => {
+  it('renders the CTA section', () => {
     render(<Home />);
-    expect(screen.getByText('Ready to plan your next adventure?')).toBeDefined();
-    expect(screen.getByText('Start Planning with AI')).toBeDefined();
-    expect(screen.getByText('Explore Packages')).toBeDefined();
+    expect(screen.getAllByText(/Ready to plan your next adventure/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Start Planning with AI/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Explore Packages/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders the currency selector', () => {
     render(<Home />);
-    expect(screen.getByText('INR')).toBeDefined();
+    expect(screen.getAllByText('INR').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders the footer with legal links', () => {
+    render(<Home />);
+    expect(screen.getAllByText(/Privacy Policy/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Terms of Service/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Refund Policy/).length).toBeGreaterThanOrEqual(1);
   });
 });

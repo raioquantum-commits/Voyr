@@ -1,8 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
-import { PiBellFill } from "react-icons/pi";
+import React, { useState, useEffect, useCallback } from "react";
+import { PiBellFill, PiChatCircleDotsFill, PiMapPinFill } from "react-icons/pi";
 import AppShell from "../components/AppShell";
+import ProtectedRoute from "../auth/ProtectedRoute";
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+interface ConversationItem {
+  id: string;
+  title: string;
+  destination: string | null;
+  status: string;
+  updated_at: string;
+  last_message: string | null;
+  message_count: number;
+}
 
 interface Notification {
   id: string;
@@ -11,61 +24,71 @@ interface Notification {
   time: string;
   read: boolean;
   accent: string;
+  conversationId?: string;
 }
 
-const initialNotifications: Notification[] = [
-  {
-    id: "1",
-    title: "Booking Confirmed",
-    body: "Your Bali 5 Nights Getaway has been confirmed. Travel documents will be sent to your email shortly.",
-    time: "2 hours ago",
-    read: false,
-    accent: "bg-emerald-500",
-  },
-  {
-    id: "2",
-    title: "Payment Received",
-    body: "Payment of ₹1,49,600 for booking BK-20260315-001 has been successfully processed.",
-    time: "3 hours ago",
-    read: false,
-    accent: "bg-blue-500",
-  },
-  {
-    id: "3",
-    title: "Quote Expiring Soon",
-    body: "Your quote for Dubai Adventure expires in 12 hours. Complete payment to secure your booking.",
-    time: "5 hours ago",
-    read: true,
-    accent: "bg-amber-500",
-  },
-  {
-    id: "4",
-    title: "Refer & Earn: ₹2,000 Credit",
-    body: "Your friend Priya just booked a trip! You've earned ₹2,000 in travel credits.",
-    time: "1 day ago",
-    read: true,
-    accent: "bg-violet-500",
-  },
-  {
-    id: "5",
-    title: "Documents Ready",
-    body: "Your travel documents for Kerala Honeymoon are ready for download.",
-    time: "3 days ago",
-    read: true,
-    accent: "bg-emerald-500",
-  },
-  {
-    id: "6",
-    title: "New Destination: Vietnam",
-    body: "We've added Vietnam packages starting from ₹24,999.",
-    time: "5 days ago",
-    read: true,
-    accent: "bg-blue-500",
-  },
-];
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
-export default function NotificationsPage() {
-  const [notifications, setNotifications] = useState(initialNotifications);
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
+
+function formatRelativeTime(dateStr: string): string {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMins < 1) return "Just now";
+  if (diffMins < 60) return `${diffMins} min ago`;
+  if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? "s" : ""} ago`;
+  if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? "s" : ""} ago`;
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+function conversationsToNotifications(conversations: ConversationItem[]): Notification[] {
+  return conversations.map((c) => ({
+    id: c.id,
+    title: c.destination ? `${c.title} updated` : "New trip started",
+    body: c.last_message
+      ? c.last_message.slice(0, 120) + (c.last_message.length > 120 ? "..." : "")
+      : `Your trip "${c.title}" has ${c.message_count} messages.`,
+    time: formatRelativeTime(c.updated_at),
+    read: false,
+    accent: c.destination ? "bg-violet-500" : "bg-blue-500",
+    conversationId: c.id,
+  }));
+}
+
+// ─── Component ───────────────────────────────────────────────────────────────
+
+function NotificationsContent() {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchNotifications = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/conversations?limit=20`, {
+        headers: { "x-user-id": "demo-user" },
+      });
+      if (res.ok) {
+        const data: ConversationItem[] = await res.json();
+        setNotifications(conversationsToNotifications(data));
+      } else {
+        setError("Failed to load notifications");
+      }
+    } catch {
+      setError("Unable to connect to server");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchNotifications();
+  }, [fetchNotifications]);
+
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const markAllRead = () => {
@@ -73,7 +96,9 @@ export default function NotificationsPage() {
   };
 
   const markRead = (id: string) => {
-    setNotifications((prev) => prev.map((n) => n.id === id ? { ...n, read: true } : n));
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
+    );
   };
 
   return (
@@ -84,43 +109,92 @@ export default function NotificationsPage() {
             <h1 className="flex items-center gap-3 text-2xl font-bold text-slate-900">
               <PiBellFill className="h-7 w-7 text-violet-600" /> Notifications
               {unreadCount > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-600 px-1.5 text-[10px] font-bold text-white">{unreadCount}</span>
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-600 px-1.5 text-[10px] font-bold text-white">
+                  {unreadCount}
+                </span>
               )}
             </h1>
-            <p className="mt-2 text-sm text-slate-500">Stay updated on your bookings, payments, and offers.</p>
+            <p className="mt-2 text-sm text-slate-500">
+              Stay updated on your bookings, payments, and offers.
+            </p>
           </div>
           {unreadCount > 0 && (
-            <button onClick={markAllRead} className="text-sm font-semibold text-violet-600 hover:text-violet-700 transition-colors">
+            <button
+              onClick={markAllRead}
+              className="text-sm font-semibold text-violet-600 hover:text-violet-700 transition-colors"
+            >
               Mark all as read
             </button>
           )}
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          {notifications.map((n, i) => (
-            <button
-              key={n.id}
-              onClick={() => markRead(n.id)}
-              className={`flex w-full items-start gap-4 px-6 py-4 text-left transition-colors ${
-                i !== notifications.length - 1 ? "border-b border-slate-100" : ""
-              } ${n.read ? "hover:bg-slate-50/50" : "bg-violet-50/30 hover:bg-violet-50/50"}`}
-            >
-              {/* Left accent bar */}
-              <div className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read ? "bg-slate-200" : n.accent}`} />
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className={`text-sm ${n.read ? "font-medium text-slate-600" : "font-semibold text-slate-900"}`}>
-                    {n.title}
-                  </h3>
-                  <span className="shrink-0 text-xs text-slate-400">{n.time}</span>
-                </div>
-                <p className="mt-1 text-sm leading-relaxed text-slate-500">{n.body}</p>
-              </div>
+        {loading ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="text-center">
+              <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" />
+              <p className="mt-4 text-sm text-slate-400">Loading notifications...</p>
+            </div>
+          </div>
+        ) : error ? (
+          <div className="rounded-xl border border-red-200 bg-red-50 px-6 py-4 text-sm text-red-600">
+            {error}
+            <button onClick={fetchNotifications} className="ml-3 font-semibold underline hover:text-red-700">
+              Retry
             </button>
-          ))}
-        </div>
+          </div>
+        ) : notifications.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-50">
+              <PiBellFill className="h-8 w-8 text-violet-300" />
+            </div>
+            <h3 className="mt-4 font-bold text-slate-500">No notifications</h3>
+            <p className="mt-2 text-sm text-slate-400">
+              You&apos;re all caught up! Start planning a trip to get updates.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            {notifications.map((n, i) => (
+              <button
+                key={n.id}
+                onClick={() => markRead(n.id)}
+                className={`flex w-full items-start gap-4 px-6 py-4 text-left transition-colors ${
+                  i !== notifications.length - 1 ? "border-b border-slate-100" : ""
+                } ${n.read ? "hover:bg-slate-50/50" : "bg-violet-50/30 hover:bg-violet-50/50"}`}
+              >
+                <div
+                  className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                    n.read ? "bg-slate-200" : n.accent
+                  }`}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h3
+                      className={`text-sm ${
+                        n.read
+                          ? "font-medium text-slate-600"
+                          : "font-semibold text-slate-900"
+                      }`}
+                    >
+                      {n.title}
+                    </h3>
+                    <span className="shrink-0 text-xs text-slate-400">{n.time}</span>
+                  </div>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-500">{n.body}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </AppShell>
+  );
+}
+
+export default function NotificationsPage() {
+  return (
+    <ProtectedRoute>
+      <NotificationsContent />
+    </ProtectedRoute>
   );
 }
