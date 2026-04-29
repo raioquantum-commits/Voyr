@@ -158,19 +158,19 @@ export default function Home() {
 
           <div className="relative mx-auto max-w-7xl px-6 pb-28 pt-20 lg:px-10 lg:pt-28">
             <div className="max-w-2xl">
-              <p className="mb-6 text-sm font-bold uppercase tracking-[0.25em] text-violet-600">AI-Powered Travel Planning</p>
-              <h1 className="text-6xl font-extrabold leading-[1.05] tracking-tight text-slate-950 md:text-7xl">
+              <p className="mb-6 text-sm font-bold uppercase tracking-[0.25em] text-violet-600 animate-fade-in">AI-Powered Travel Planning</p>
+              <h1 className="text-6xl font-extrabold leading-[1.05] tracking-tight text-slate-950 md:text-7xl animate-slide-up">
                 Your Dream Trip,
-                <span className="block text-violet-600">Designed</span>
-                <span className="block">by AI</span>
+                <span className="block text-violet-600 animate-slide-up stagger-2">Designed</span>
+                <span className="block animate-slide-up stagger-4">by AI</span>
               </h1>
-              <p className="mt-7 max-w-xl text-xl leading-8 text-slate-700">
+              <p className="mt-7 max-w-xl text-xl leading-8 text-slate-700 animate-fade-in stagger-6">
                 Tell us what you love and our AI creates the perfect custom itinerary, tailored to your style and budget.
               </p>
             </div>
 
             {/* Trip Creation Form */}
-            <div className="mt-10 max-w-6xl rounded-2xl border border-slate-200 bg-white/95 shadow-2xl shadow-slate-300/40 backdrop-blur-xl">
+            <div className="mt-10 max-w-6xl rounded-2xl border border-slate-200 bg-white/95 shadow-2xl shadow-slate-300/40 backdrop-blur-xl animate-slide-up stagger-8">
               <div className="flex border-b border-slate-200 px-6">
                 <button className="flex items-center gap-2 border-b-2 border-violet-600 px-4 py-5 text-sm font-bold text-violet-600">
                   <PiMagicWandFill className="h-4 w-4" /> Create with AI
@@ -208,7 +208,7 @@ export default function Home() {
                   </div>
                 </label>
                 <div className="flex items-end">
-                  <a href="/chat" className="flex h-[54px] min-w-48 items-center justify-center gap-2 rounded-xl bg-violet-600 px-7 text-sm font-bold text-white shadow-xl shadow-violet-200 hover:bg-violet-700">
+                  <a href="/chat" className="btn-press flex h-[54px] min-w-48 items-center justify-center gap-2 rounded-xl bg-violet-600 px-7 text-sm font-bold text-white shadow-xl shadow-violet-200 transition-all duration-200 hover:bg-violet-700 hover:shadow-2xl hover:shadow-violet-300 hover:scale-[1.02]">
                     <PiMagicWandFill className="h-4 w-4" /> Create My Trip
                   </a>
                 </div>
@@ -227,9 +227,9 @@ export default function Home() {
 
         {/* Features Section */}
         <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-14 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
-          {features.map((item) => (
-            <div key={item.title} className="flex items-center gap-5">
-              <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${item.bg} ${item.color}`}>
+          {features.map((item, idx) => (
+            <div key={item.title} className="flex items-center gap-5 animate-slide-up" style={{ animationDelay: `${idx * 100}ms` }}>
+              <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${item.bg} ${item.color} transition-transform duration-300 hover:scale-110`}>
                 {item.icon}
               </div>
               <div>
@@ -251,8 +251,8 @@ export default function Home() {
           </div>
 
           <div className="relative grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {destinations.map((d) => (
-              <article key={d.name} className="group relative h-72 overflow-hidden rounded-xl shadow-xl shadow-slate-200">
+            {destinations.map((d, idx) => (
+              <article key={d.name} className="group relative h-72 overflow-hidden rounded-xl shadow-xl shadow-slate-200 card-hover animate-slide-up" style={{ animationDelay: `${idx * 100}ms` }}>
                 <img src={d.image} alt={d.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                 {d.tag && <div className="absolute left-5 top-5 rounded-full bg-violet-600 px-4 py-2 text-xs font-bold text-white">{d.tag}</div>}
@@ -277,7 +277,7 @@ export default function Home() {
 
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
             {steps.map((step, index) => (
-              <div key={step.title} className="relative rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+              <div key={step.title} className="relative rounded-2xl border border-slate-200 bg-white p-8 shadow-sm card-hover animate-slide-up" style={{ animationDelay: `${index * 120}ms` }}>
                 <div className="absolute -top-4 left-6 flex h-9 w-9 items-center justify-center rounded-full bg-violet-600 text-sm font-bold text-white shadow-lg shadow-violet-200">{index + 1}</div>
                 <div className={`mb-8 ${step.iconClass}`}>{step.icon}</div>
                 <h3 className="text-lg font-bold text-slate-950">{step.title}</h3>
@@ -314,10 +314,10 @@ export default function Home() {
                 <p className="mt-5 max-w-md text-base leading-7 text-white/85">Join thousands of happy travelers and let our AI design your perfect trip.</p>
               </div>
               <div className="flex flex-col gap-4 md:items-end">
-                <a href="/chat" className="flex w-full max-w-xs items-center justify-center gap-2 rounded-xl bg-white px-7 py-4 text-sm font-bold text-violet-600 shadow-lg hover:bg-violet-50">
+                <a href="/chat" className="btn-press flex w-full max-w-xs items-center justify-center gap-2 rounded-xl bg-white px-7 py-4 text-sm font-bold text-violet-600 shadow-lg transition-all duration-200 hover:bg-violet-50 hover:shadow-xl hover:scale-[1.02]">
                   Start Planning with AI <PiMagicWandFill className="h-4 w-4" />
                 </a>
-                <a href="/chat" className="w-full max-w-xs rounded-xl border border-white/60 px-7 py-4 text-center text-sm font-bold text-white hover:bg-white/10">Explore Packages</a>
+                <a href="/chat" className="btn-press w-full max-w-xs rounded-xl border border-white/60 px-7 py-4 text-center text-sm font-bold text-white transition-all duration-200 hover:bg-white/10 hover:border-white">Explore Packages</a>
               </div>
             </div>
           </div>

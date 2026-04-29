@@ -35,7 +35,7 @@ export default function CheckoutCard({
   }
 
   return (
-    <div className="mt-4 overflow-hidden rounded-xl border border-violet-200 bg-gradient-to-r from-violet-50 to-indigo-50 shadow-sm">
+    <div className="mt-4 overflow-hidden rounded-xl border border-violet-200 bg-gradient-to-r from-violet-50 to-indigo-50 shadow-sm animate-bounce-in">
       <div className="px-5 py-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-100">
@@ -57,7 +57,7 @@ export default function CheckoutCard({
             href={checkout_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-violet-200 transition-colors hover:bg-violet-700"
+            className="btn-press mt-4 flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-violet-200 transition-all duration-200 hover:bg-violet-700 hover:shadow-lg hover:shadow-violet-300 hover:scale-[1.02]"
           >
             <PiCreditCardFill className="h-4 w-4" />
             Proceed to Payment

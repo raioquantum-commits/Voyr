@@ -23,8 +23,8 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-md">
+        <div className="text-center animate-fade-in">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-md animate-float">
             <PiPaperPlaneRightFill className="h-5 w-5 animate-pulse" />
           </div>
           <p className="mt-4 text-sm font-medium text-slate-400">Loading...</p>

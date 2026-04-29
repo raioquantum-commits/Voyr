@@ -60,7 +60,7 @@ export default function ItineraryCard({
   const visibleDays = expanded ? days_plan : days_plan.slice(0, 3);
 
   return (
-    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 shadow-sm">
+    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 shadow-sm animate-scale-in">
       {/* Header */}
       <div className="border-b border-slate-100 bg-white px-5 py-4">
         <div className="flex items-start justify-between">
@@ -118,7 +118,8 @@ export default function ItineraryCard({
           {visibleDays.map((day, idx) => (
             <div
               key={day.day_number}
-              className="flex gap-3 rounded-lg border border-slate-100 bg-white p-3 transition-colors hover:border-violet-100"
+              className="flex gap-3 rounded-lg border border-slate-100 bg-white p-3 transition-all duration-200 hover:border-violet-100 hover:shadow-sm animate-slide-up-sm"
+              style={{ animationDelay: `${idx * 80}ms` }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -161,7 +162,7 @@ export default function ItineraryCard({
           >
             {expanded ? "Show less" : `Show all ${days_plan.length} days`}
             <PiCaretDownBold
-              className={`h-3 w-3 transition-transform ${expanded ? "rotate-180" : ""}`}
+              className={`h-3 w-3 transition-transform duration-300 ${expanded ? "rotate-180" : ""}`}
             />
           </button>
         )}

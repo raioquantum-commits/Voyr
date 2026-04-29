@@ -51,7 +51,7 @@ export default function QuoteCard({
   }
 
   return (
-    <div className="mt-4 overflow-hidden rounded-xl border border-blue-200 bg-blue-50 shadow-sm">
+    <div className="mt-4 overflow-hidden rounded-xl border border-blue-200 bg-blue-50 shadow-sm animate-bounce-in">
       <div className="px-5 py-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">

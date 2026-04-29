@@ -43,8 +43,8 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="mb-8 flex items-center justify-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-md shadow-violet-200">
+        <div className="mb-8 flex items-center justify-center gap-2.5 animate-fade-in">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-md shadow-violet-200 transition-transform duration-300 hover:scale-110">
             <PiPaperPlaneRightFill className="h-5 w-5" />
           </div>
           <div>
@@ -54,7 +54,7 @@ export default function LoginPage() {
         </div>
 
         {/* Card */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/50">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/50 animate-slide-up">
           <h1 className="text-2xl font-bold tracking-tight text-slate-950">Welcome back</h1>
           <p className="mt-2 text-sm text-slate-500">
             Enter your email and we&apos;ll send you a one-time password to sign in.
@@ -82,7 +82,7 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <p id="email-error" className="mt-3 text-sm text-red-600" role="alert">
+              <p id="email-error" className="mt-3 text-sm text-red-600 animate-shake" role="alert">
                 {error}
               </p>
             )}
@@ -90,7 +90,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 py-4 text-sm font-bold text-white shadow-lg shadow-violet-200 hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 disabled:opacity-60"
+              className="btn-press mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 py-4 text-sm font-bold text-white shadow-lg shadow-violet-200 transition-all duration-200 hover:bg-violet-700 hover:shadow-xl hover:shadow-violet-300 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 disabled:opacity-60"
             >
               {isSubmitting ? (
                 <span className="flex items-center gap-2">

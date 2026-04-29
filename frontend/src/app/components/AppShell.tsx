@@ -114,9 +114,9 @@ export default function AppShell({
         {/* New Trip */}
         <button
           onClick={onNewChat}
-          className="mb-4 flex w-full items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-violet-700 transition-colors"
+          className="btn-press mb-4 flex w-full items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm shadow-violet-200 transition-all duration-200 hover:bg-violet-700 hover:shadow-md hover:shadow-violet-200"
         >
-          <PiPlusBold className="h-3.5 w-3.5" /> New Trip
+          <PiPlusBold className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" /> New Trip
         </button>
 
         {/* Nav */}
@@ -127,16 +127,16 @@ export default function AppShell({
               <a
                 key={item.label}
                 href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors ${
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-all duration-200 ${
                   isActive
-                    ? "bg-violet-100 text-violet-600"
-                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+                    ? "bg-violet-100 text-violet-600 shadow-sm"
+                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-700 hover:translate-x-0.5"
                 }`}
               >
                 {item.icon}
                 <span className="flex-1">{item.label}</span>
                 {item.label === "Notifications" && (
-                  <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-violet-600 px-1 text-[10px] font-bold text-white">
+                  <span className="flex h-[18px] min-w-[18px] animate-bounce-in items-center justify-center rounded-full bg-violet-600 px-1 text-[10px] font-bold text-white">
                     2
                   </span>
                 )}
@@ -152,15 +152,16 @@ export default function AppShell({
         <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Recent Chats</div>
         <div className="flex-1 space-y-1 overflow-y-auto">
           {hasDbConversations
-            ? conversations.map((conv) => (
+            ? conversations.map((conv, idx) => (
                 <button
                   key={conv.id}
                   onClick={() => onConversationClick?.(conv.id)}
-                  className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors ${
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-all duration-200 animate-slide-up-sm ${
                     activeConversationId === conv.id
-                      ? "bg-violet-50 ring-1 ring-violet-200"
-                      : "hover:bg-slate-50"
+                      ? "bg-violet-50 ring-1 ring-violet-200 shadow-sm"
+                      : "hover:bg-slate-50 hover:translate-x-0.5"
                   }`}
+                  style={{ animationDelay: `${idx * 50}ms` }}
                 >
                   {conv.destination ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -230,7 +231,7 @@ export default function AppShell({
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 animate-fade-in overflow-y-auto">
         {children}
       </main>
     </div>

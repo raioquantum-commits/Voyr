@@ -36,18 +36,19 @@ function formatPrice(amount: number, currency: string): string {
 
 export default function HotelOptionsCard({ destination, options }: HotelOptionsCardProps) {
   return (
-    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-scale-in">
       <div className="border-b border-slate-100 px-5 py-4">
         <h3 className="font-bold text-slate-900">🏨 Hotel Options — {destination}</h3>
       </div>
 
       <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
-        {options.map((hotel) => {
+        {options.map((hotel, idx) => {
           const style = getStyle(hotel.category);
           return (
             <div
               key={hotel.name}
-              className={`rounded-lg border ${style.border} ${style.bg} p-4 transition-shadow hover:shadow-md`}
+              className={`rounded-lg border ${style.border} ${style.bg} p-4 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 animate-slide-up-sm`}
+              style={{ animationDelay: `${idx * 80}ms` }}
             >
               <div className="flex items-start justify-between">
                 <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${style.badge}`}>

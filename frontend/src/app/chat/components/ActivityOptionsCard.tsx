@@ -36,16 +36,17 @@ function formatPrice(amount: number, currency: string): string {
 
 export default function ActivityOptionsCard({ destination, activities }: ActivityOptionsCardProps) {
   return (
-    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-scale-in">
       <div className="border-b border-slate-100 px-5 py-4">
         <h3 className="font-bold text-slate-900">🎯 Activities — {destination}</h3>
       </div>
 
       <div className="divide-y divide-slate-100">
-        {activities.map((activity) => (
+        {activities.map((activity, idx) => (
           <div
             key={activity.name}
-            className="flex items-start gap-4 px-5 py-3.5 transition-colors hover:bg-slate-50"
+            className="flex items-start gap-4 px-5 py-3.5 transition-all duration-200 hover:bg-slate-50 hover:translate-x-0.5 animate-slide-up-sm"
+            style={{ animationDelay: `${idx * 60}ms` }}
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg">
               {CATEGORY_ICONS[activity.category] || "✨"}

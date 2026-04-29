@@ -49,7 +49,7 @@ export default function BudgetCard({
   const computedTotal = total_trip || total_per_person * travelers;
 
   return (
-    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-scale-in">
       <div className="border-b border-slate-100 px-5 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
