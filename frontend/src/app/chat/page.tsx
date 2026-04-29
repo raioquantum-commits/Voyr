@@ -152,12 +152,12 @@ function ChatHeader({
         <div className="relative">
           <button
             onClick={handleShare}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50 transition-colors"
+            className="btn-press flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:bg-slate-50 hover:shadow-md"
           >
             <PiShareFatFill className="h-3.5 w-3.5" /> Share
           </button>
           {shareToast && (
-            <div className="absolute -bottom-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-white shadow-lg">
+            <div className="absolute -bottom-9 left-1/2 -translate-x-1/2 animate-toast-in whitespace-nowrap rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-white shadow-lg">
               Share link copied!
             </div>
           )}
@@ -165,12 +165,12 @@ function ChatHeader({
         <div className="relative">
           <button
             onClick={handleExport}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50 transition-colors"
+            className="btn-press flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:bg-slate-50 hover:shadow-md"
           >
             <PiDownloadSimpleFill className="h-3.5 w-3.5" /> Export
           </button>
           {exportToast && (
-            <div className="absolute -bottom-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-white shadow-lg">
+            <div className="absolute -bottom-9 left-1/2 -translate-x-1/2 animate-toast-in whitespace-nowrap rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-white shadow-lg">
               Export coming soon
             </div>
           )}
@@ -178,7 +178,7 @@ function ChatHeader({
         {tripState.destination && (
           <button
             onClick={onBook}
-            className="flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-violet-200 hover:bg-violet-700 transition-colors"
+            className="btn-press flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-violet-200 transition-all duration-200 hover:bg-violet-700 hover:shadow-lg hover:shadow-violet-300"
           >
             <PiShieldCheckFill className="h-3.5 w-3.5" /> Book Trip
           </button>
@@ -269,7 +269,7 @@ function RightPanel({ tripState, bookingState }: { tripState: TripState; booking
                   >
                     {expanded ? "Show less" : "View all"}{" "}
                     <PiCaretRightBold
-                      className={`h-3 w-3 transition-transform ${expanded ? "rotate-90" : ""}`}
+                      className={`h-3 w-3 transition-transform duration-300 ${expanded ? "rotate-90" : ""}`}
                     />
                   </button>
                 )}
@@ -654,7 +654,7 @@ function ChatArea({
           {messages.map((msg) => (
             <div key={msg.id}>
               {msg.role === "assistant" ? (
-                <div className="group mb-6 flex gap-4">
+                <div className="group mb-6 flex gap-4 animate-slide-up-sm">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-violet-200 bg-violet-50 text-violet-600">
                     <PiMagicWandFill className="h-4 w-4" />
                   </div>
@@ -694,7 +694,7 @@ function ChatArea({
                   </div>
                 </div>
               ) : (
-                <div className="mb-6 flex justify-end">
+                <div className="mb-6 flex justify-end animate-slide-up-sm">
                   <div>
                     <div className="max-w-[600px] rounded-2xl border border-violet-100 bg-violet-50 p-5 shadow-sm">
                       {/* Image attachment */}
@@ -723,7 +723,7 @@ function ChatArea({
 
           {/* Error display */}
           {error && (
-            <div className="mb-6 flex justify-center">
+            <div className="mb-6 flex justify-center animate-shake">
               <div className="rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-600">
                 {error}
                 <button
@@ -742,12 +742,13 @@ function ChatArea({
 
           {/* Suggestion buttons */}
           {suggestions.length > 0 && !isStreaming && (
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {suggestions.map((btn) => (
+            <div className="mt-4 flex flex-wrap justify-center gap-2 animate-fade-in">
+              {suggestions.map((btn, idx) => (
                 <button
                   key={btn}
                   onClick={() => onSendMessage(btn)}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-violet-600 shadow-sm transition-all hover:border-violet-200 hover:bg-violet-50 hover:shadow-md"
+                  className="btn-press flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-violet-600 shadow-sm transition-all duration-200 hover:border-violet-200 hover:bg-violet-50 hover:shadow-md hover:-translate-y-0.5 animate-slide-up-sm"
+                  style={{ animationDelay: `${idx * 60}ms` }}
                 >
                   <PiMagicWandFill className="h-3.5 w-3.5" /> {btn}
                 </button>
@@ -765,10 +766,10 @@ function ChatArea({
         <div className="mx-auto max-w-[800px]">
           {/* Stop button */}
           {isStreaming && (
-            <div className="mb-3 flex justify-center">
+            <div className="mb-3 flex justify-center animate-fade-in">
               <button
                 onClick={onStopStreaming}
-                className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:bg-slate-50"
+                className="btn-press flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:bg-slate-50 hover:shadow-md"
               >
                 <PiStopFill className="h-3.5 w-3.5" /> Stop generating
               </button>
@@ -815,7 +816,7 @@ function ChatArea({
               <button
                 onClick={handleSend}
                 disabled={isStreaming || (!inputValue.trim() && !pendingImage)}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white shadow-md shadow-violet-200 transition-all disabled:opacity-40 hover:bg-violet-700"
+                className="btn-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white shadow-md shadow-violet-200 transition-all duration-200 disabled:opacity-40 hover:bg-violet-700 hover:shadow-lg hover:shadow-violet-300 hover:scale-105"
                 aria-label="Send message"
               >
                 <PiPaperPlaneRightFill className="h-4 w-4" />

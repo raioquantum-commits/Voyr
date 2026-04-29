@@ -17,7 +17,7 @@ export default function PackageCreatedCard({
   package_id,
 }: PackageCreatedCardProps) {
   return (
-    <div className="mt-4 overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50 shadow-sm">
+    <div className="mt-4 overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50 shadow-sm animate-bounce-in">
       <div className="flex items-center gap-3 px-5 py-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100">
           <PiPackageFill className="h-5 w-5 text-emerald-600" />

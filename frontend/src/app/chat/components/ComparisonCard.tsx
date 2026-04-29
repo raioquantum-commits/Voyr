@@ -19,16 +19,17 @@ interface ComparisonCardProps {
 
 export default function ComparisonCard({ title, options }: ComparisonCardProps) {
   return (
-    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-scale-in">
       <div className="border-b border-slate-100 px-5 py-4">
         <h3 className="font-bold text-slate-900">⚖️ {title}</h3>
       </div>
 
       <div className="grid gap-4 p-4 sm:grid-cols-2">
-        {options.map((option) => (
+        {options.map((option, idx) => (
           <div
             key={option.name}
-            className="rounded-lg border border-slate-200 bg-slate-50 p-4"
+            className="rounded-lg border border-slate-200 bg-slate-50 p-4 animate-slide-up-sm"
+            style={{ animationDelay: `${idx * 100}ms` }}
           >
             <h4 className="text-lg font-bold text-slate-900">{option.name}</h4>
 

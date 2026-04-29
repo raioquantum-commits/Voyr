@@ -83,8 +83,6 @@ export interface Recommendation {
 }
 
 export interface AIGatewayService {
-  parseIntent(message: string, conversationHistory: ChatMessage[]): Promise<TripIntent>;
-  generateItinerary(intent: TripIntent): Promise<Itinerary>;
   enrichContent(destination: string): Promise<ContentEnrichment>;
   getRecommendations(preferences: UserPreferences): Promise<Recommendation[]>;
 }
@@ -228,43 +226,6 @@ async function callAnthropic(
 
 // ─── System Prompts ──────────────────────────────────────────────────────────
 
-const INTENT_PARSING_PROMPT = `You are a travel intent parser for Tripora, an AI travel planning platform.
-Extract structured trip intent from the user's message. Return a JSON object with these fields:
-- destination: string or null (the travel destination mentioned)
-- dates: { start: string, end: string } or null (ISO 8601 date strings if mentioned)
-- nights: number or null (number of nights)
-- people: number or null (number of travelers)
-- budget: { min: number, max: number, currency: string } or null (budget range if mentioned)
-- preferences: string[] (list of preferences like "beach", "adventure", "luxury", "family-friendly")
-- travel_style: string[] (list of travel styles like "relaxation", "adventure", "cultural", "romantic")
-
-IMPORTANT: You are assistive only. Never make pricing decisions, check availability, or confirm bookings.
-Only extract intent from the user's natural language message.
-
-Return ONLY valid JSON, no additional text.`;
-
-const ITINERARY_GENERATION_PROMPT = `You are an itinerary generator for Tripora, an AI travel planning platform.
-Generate a detailed day-by-day travel itinerary based on the trip intent provided.
-
-Return a JSON object with these fields:
-- destination: string (the destination)
-- duration: { nights: number, days: number }
-- travelers: number
-- highlights: string[] (top 3-5 trip highlights)
-- estimated_budget: number (estimated total budget in the intent's currency)
-- trip_type: string[] (e.g., ["adventure", "cultural"])
-- days: array of day objects, each with:
-  - day_number: number
-  - title: string (e.g., "Arrival & Beach Exploration")
-  - description: string (brief day overview)
-  - activities: array of { name: string, description: string, duration_hours: number, category: string }
-  - image_url: string (a placeholder URL like "https://images.tripora.com/destinations/{destination}/day-{n}.jpg")
-
-IMPORTANT: You are assistive only. The estimated_budget is a rough guide, not a binding price.
-Never confirm bookings or check real-time availability.
-
-Return ONLY valid JSON, no additional text.`;
-
 const CONTENT_ENRICHMENT_PROMPT = `You are a content enrichment service for Tripora, an AI travel planning platform.
 Provide rich content about the given destination.
 
@@ -298,109 +259,6 @@ Return ONLY valid JSON, no additional text.`;
 
 export function createAIGatewayService(): AIGatewayService {
   return {
-    /**
-     * Parse user intent from a chat message.
-     * Extracts structured TripIntent (destination, dates, nights, people, budget, preferences, travel_style).
-     */
-    async parseIntent(message: string, conversationHistory: ChatMessage[]): Promise<TripIntent> {
-      if (!message || message.trim().length === 0) {
-        throw new ValidationError('Message is required for intent parsing');
-      }
-
-      logger.info('Parsing intent from message', { messageLength: message.length });
-
-      const response = await callAI(INTENT_PARSING_PROMPT, message, conversationHistory);
-
-      try {
-        const parsed = JSON.parse(response) as TripIntent;
-
-        // Ensure arrays are always present
-        const intent: TripIntent = {
-          destination: parsed.destination || null,
-          dates: parsed.dates || null,
-          nights: parsed.nights || null,
-          people: parsed.people || null,
-          budget: parsed.budget || null,
-          preferences: Array.isArray(parsed.preferences) ? parsed.preferences : [],
-          travel_style: Array.isArray(parsed.travel_style) ? parsed.travel_style : [],
-        };
-
-        logger.info('Intent parsed successfully', {
-          destination: intent.destination,
-          hasDate: !!intent.dates,
-          hasBudget: !!intent.budget,
-        });
-
-        return intent;
-      } catch (parseError) {
-        logger.error('Failed to parse AI response as TripIntent', {
-          response: response.substring(0, 200),
-          error: (parseError as Error).message,
-        });
-        throw new ValidationError('Failed to parse trip intent from AI response');
-      }
-    },
-
-    /**
-     * Generate a structured itinerary from a TripIntent.
-     * Produces day-by-day activities, highlights, estimated budget, and trip type.
-     */
-    async generateItinerary(intent: TripIntent): Promise<Itinerary> {
-      if (!intent.destination) {
-        throw new ValidationError('Destination is required to generate an itinerary');
-      }
-
-      logger.info('Generating itinerary', {
-        destination: intent.destination,
-        nights: intent.nights,
-        people: intent.people,
-      });
-
-      const intentDescription = JSON.stringify(intent);
-      const response = await callAI(
-        ITINERARY_GENERATION_PROMPT,
-        `Generate an itinerary for this trip intent: ${intentDescription}`,
-      );
-
-      try {
-        const parsed = JSON.parse(response) as Itinerary;
-
-        // Validate required fields
-        const itinerary: Itinerary = {
-          destination: parsed.destination || intent.destination,
-          duration: parsed.duration || {
-            nights: intent.nights || 3,
-            days: (intent.nights || 3) + 1,
-          },
-          travelers: parsed.travelers || intent.people || 2,
-          highlights: Array.isArray(parsed.highlights) ? parsed.highlights : [],
-          estimated_budget: parsed.estimated_budget || 0,
-          trip_type: Array.isArray(parsed.trip_type) ? parsed.trip_type : intent.travel_style,
-          days: Array.isArray(parsed.days) ? parsed.days.map((day, idx) => ({
-            day_number: day.day_number || idx + 1,
-            title: day.title || `Day ${idx + 1}`,
-            description: day.description || '',
-            activities: Array.isArray(day.activities) ? day.activities : [],
-            image_url: day.image_url || `https://images.tripora.com/destinations/${intent.destination}/day-${idx + 1}.jpg`,
-          })) : [],
-        };
-
-        logger.info('Itinerary generated successfully', {
-          destination: itinerary.destination,
-          days: itinerary.days.length,
-          estimated_budget: itinerary.estimated_budget,
-        });
-
-        return itinerary;
-      } catch (parseError) {
-        logger.error('Failed to parse AI response as Itinerary', {
-          response: response.substring(0, 200),
-          error: (parseError as Error).message,
-        });
-        throw new ValidationError('Failed to generate itinerary from AI response');
-      }
-    },
-
     /**
      * Enrich content for a destination with descriptions, highlights, and images.
      */
