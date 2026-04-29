@@ -105,7 +105,7 @@ describe('isPublicEndpoint', () => {
     expect(isPublicEndpoint('/quote/generate')).toBe(false);
     expect(isPublicEndpoint('/booking/confirm')).toBe(false);
     expect(isPublicEndpoint('/admin/pending-bookings')).toBe(false);
-    expect(isPublicEndpoint('/ai/chat')).toBe(false);
+    expect(isPublicEndpoint('/ai/stream')).toBe(false);
   });
 
   it('should return false for /auth/refresh (protected)', () => {

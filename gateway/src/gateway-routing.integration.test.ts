@@ -172,7 +172,7 @@ describe('Integration — API Gateway Routing', () => {
       const protectedPaths = [
         '/booking/confirm',
         '/admin/pending-bookings',
-        '/ai/chat',
+        '/ai/stream',
         '/auth/refresh',
         '/payment/session',
       ];
@@ -241,7 +241,7 @@ describe('Integration — API Gateway Routing', () => {
 
     it('should return 401 for a JWT signed with the wrong secret', async () => {
       const token = await signJwt(validPayload(), 'completely-wrong-secret');
-      const request = makeRequest('/ai/chat', {
+      const request = makeRequest('/ai/stream', {
         method: 'POST',
         headers: { authorization: `Bearer ${token}` },
       });
