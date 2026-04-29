@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   PiMagicWandFill,
   PiPencilSimpleFill,
@@ -8,74 +8,102 @@ import {
   PiDownloadSimpleFill,
   PiShieldCheckFill,
   PiUsersFill,
-  PiCheckCircleFill,
-  PiPaperclipBold,
   PiMicrophoneFill,
   PiPaperPlaneRightFill,
   PiCalendarBlankFill,
   PiCaretRightBold,
+  PiStopFill,
+  PiCopySimpleFill,
+  PiSunFill,
+  PiMapPinFill,
+  PiImageFill,
+  PiXBold,
 } from "react-icons/pi";
 import AppShell from "../components/AppShell";
+import type { SidebarConversation } from "../components/AppShell";
+import { useStreamChat } from "./useStreamChat";
+import type { ChatMessage } from "./useStreamChat";
+import ToolCallRenderer from "./components/ToolCallRenderer";
+import MarkdownContent from "./components/MarkdownContent";
+import TripMap from "./components/TripMap";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+// ─── Types for Right Panel ───────────────────────────────────────────────────
 
-interface ChatMessage {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  timestamp: string;
-  tripCard?: TripCard | null;
-}
-
-interface TripCard {
-  title: string;
-  image: string;
-  duration: string;
-  travelers: string;
+interface TripState {
+  destination: string | null;
+  nights: number | null;
+  days: number | null;
+  travelers: number | null;
+  estimated_budget: number | null;
+  trip_type: string[];
   highlights: string[];
-  estimatedBudget: string;
-  budgetNote: string;
-  tripType: string;
+  days_plan: Array<{
+    day_number: number;
+    title: string;
+    description: string;
+  }>;
+  budget_items: Array<{
+    category: string;
+    amount: number;
+  }>;
 }
 
-interface ItineraryDay {
-  day: string;
-  text: string;
-  img: string;
+// ─── Extract trip state from tool calls ──────────────────────────────────────
+
+function extractTripState(messages: ChatMessage[]): TripState {
+  const state: TripState = {
+    destination: null,
+    nights: null,
+    days: null,
+    travelers: null,
+    estimated_budget: null,
+    trip_type: [],
+    highlights: [],
+    days_plan: [],
+    budget_items: [],
+  };
+
+  for (const msg of messages) {
+    if (!msg.toolCalls) continue;
+    for (const tc of msg.toolCalls) {
+      const args = tc.arguments;
+      if (tc.name === "show_itinerary") {
+        state.destination = args.destination as string;
+        state.nights = args.nights as number;
+        state.days = args.days as number;
+        state.travelers = args.travelers as number;
+        state.estimated_budget = args.estimated_budget as number;
+        state.trip_type = (args.trip_type as string[]) || [];
+        state.highlights = (args.highlights as string[]) || [];
+        state.days_plan = (args.days_plan as TripState["days_plan"]) || [];
+      }
+      if (tc.name === "show_budget_breakdown") {
+        state.budget_items = (args.items as TripState["budget_items"]) || [];
+        if (!state.destination) state.destination = args.destination as string;
+        if (!state.travelers) state.travelers = args.travelers as number;
+      }
+    }
+  }
+
+  return state;
 }
-
-interface CostItem {
-  label: string;
-  value: string;
-}
-
-// ─── Static Data ─────────────────────────────────────────────────────────────
-
-const defaultItinerary: ItineraryDay[] = [
-  { day: "Day 1 • Arrival in Bali", text: "Airport pickup, hotel check-in, beach relaxation", img: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=160&q=80" },
-  { day: "Day 2 • Ubud Tour", text: "Rice terraces, waterfalls, temple visit", img: "https://images.unsplash.com/photo-1558005530-a7958896ec60?auto=format&fit=crop&w=160&q=80" },
-  { day: "Day 3 • Adventure Day", text: "Water sports, ATV ride, beach club", img: "https://images.unsplash.com/photo-1502680390469-be75c86b636f?auto=format&fit=crop&w=160&q=80" },
-  { day: "Day 4 • Nusa Penida", text: "Island tour, Kelingking beach, snorkeling", img: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=160&q=80" },
-  { day: "Day 5 • Sunset Cruise", text: "Relaxed morning, sunset cruise with dinner", img: "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=160&q=80" },
-  { day: "Day 6 • Departure", text: "Leisure time, airport drop", img: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=160&q=80" },
-];
-
-const defaultCosts: CostItem[] = [
-  { label: "Flights (Est.)", value: "₹18,000" },
-  { label: "Hotels (5 Nights)", value: "₹28,000" },
-  { label: "Activities", value: "₹12,000" },
-  { label: "Transfers", value: "₹6,800" },
-  { label: "Meals", value: "₹10,000" },
-];
 
 // ─── Header Component ────────────────────────────────────────────────────────
 
-function ChatHeader() {
+function ChatHeader({
+  tripState,
+  onShare,
+  onBook,
+}: {
+  tripState: TripState;
+  onShare: () => void;
+  onBook: () => void;
+}) {
   const [shareToast, setShareToast] = useState(false);
   const [exportToast, setExportToast] = useState(false);
 
   const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href).catch(() => {});
+    onShare();
     setShareToast(true);
     setTimeout(() => setShareToast(false), 2000);
   };
@@ -85,54 +113,76 @@ function ChatHeader() {
     setTimeout(() => setExportToast(false), 2000);
   };
 
-  const handleBook = () => {
-    alert("Booking flow coming soon! This will create a package from your itinerary and generate a quote.");
-  };
+  const title = tripState.destination
+    ? `${tripState.destination} Trip`
+    : "New Trip";
+
+  const subtitle = [
+    tripState.travelers
+      ? `${tripState.travelers} ${tripState.travelers === 1 ? "Traveler" : "Travelers"}`
+      : null,
+    tripState.nights ? `${tripState.nights} Nights` : null,
+    tripState.estimated_budget
+      ? `Budget ₹${tripState.estimated_budget.toLocaleString("en-IN")}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" • ");
 
   return (
-    <header className="flex h-[116px] items-center justify-between border-b border-slate-200 bg-white px-10">
-      <div>
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950">Bali Getaway</h1>
-          <button className="text-slate-400 hover:text-slate-600 transition-colors" title="Edit trip name">
-            <PiPencilSimpleFill className="h-4 w-4" />
-          </button>
-        </div>
-        <p className="mt-3 text-sm font-medium text-slate-500">2 Adults • 5 Nights • Budget ₹60,000 - ₹80,000</p>
-      </div>
+    <header className="flex h-[72px] items-center justify-between border-b border-slate-200 bg-white px-8">
       <div className="flex items-center gap-3">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-100">
+          <PiMapPinFill className="h-4 w-4 text-violet-600" />
+        </div>
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-bold tracking-tight text-slate-950">{title}</h1>
+            <button
+              className="text-slate-300 hover:text-slate-500 transition-colors"
+              title="Edit trip name"
+            >
+              <PiPencilSimpleFill className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          {subtitle && <p className="text-xs font-medium text-slate-400">{subtitle}</p>}
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
         <div className="relative">
           <button
             onClick={handleShare}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition-colors"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50 transition-colors"
           >
-            <PiShareFatFill className="h-4 w-4" /> Share
+            <PiShareFatFill className="h-3.5 w-3.5" /> Share
           </button>
           {shareToast && (
-            <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-lg">
-              Link copied!
+            <div className="absolute -bottom-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-white shadow-lg">
+              Share link copied!
             </div>
           )}
         </div>
         <div className="relative">
           <button
             onClick={handleExport}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition-colors"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50 transition-colors"
           >
-            <PiDownloadSimpleFill className="h-4 w-4" /> Export
+            <PiDownloadSimpleFill className="h-3.5 w-3.5" /> Export
           </button>
           {exportToast && (
-            <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-lg">
+            <div className="absolute -bottom-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-white shadow-lg">
               Export coming soon
             </div>
           )}
         </div>
-        <button
-          onClick={handleBook}
-          className="flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-200 hover:bg-violet-700 transition-colors"
-        >
-          <PiShieldCheckFill className="h-4 w-4" /> Book This Trip
-        </button>
+        {tripState.destination && (
+          <button
+            onClick={onBook}
+            className="flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-violet-200 hover:bg-violet-700 transition-colors"
+          >
+            <PiShieldCheckFill className="h-3.5 w-3.5" /> Book Trip
+          </button>
+        )}
       </div>
     </header>
   );
@@ -140,134 +190,371 @@ function ChatHeader() {
 
 // ─── Right Panel Component ───────────────────────────────────────────────────
 
-function RightPanel({
-  itinerary,
-  costs,
-  total,
-}: {
-  itinerary: ItineraryDay[];
-  costs: CostItem[];
-  total: string;
-}) {
-  const [activeTab, setActiveTab] = useState<"itinerary" | "details">("itinerary");
+const DAY_IMAGES = [
+  "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=160&q=80",
+  "https://images.unsplash.com/photo-1558005530-a7958896ec60?auto=format&fit=crop&w=160&q=80",
+  "https://images.unsplash.com/photo-1502680390469-be75c86b636f?auto=format&fit=crop&w=160&q=80",
+  "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=160&q=80",
+  "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=160&q=80",
+  "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=160&q=80",
+];
+
+function RightPanel({ tripState, bookingState }: { tripState: TripState; bookingState: import("./useStreamChat").BookingState }) {
+  const [activeTab, setActiveTab] = useState<"itinerary" | "details" | "map">("itinerary");
   const [expanded, setExpanded] = useState(false);
 
-  const visibleItinerary = expanded ? itinerary : itinerary.slice(0, 4);
+  const hasTrip = !!tripState.destination;
+  const visibleDays = expanded ? tripState.days_plan : tripState.days_plan.slice(0, 4);
+
+  if (!hasTrip) {
+    return (
+      <aside className="w-[340px] shrink-0 border-l border-slate-100 bg-white px-5 py-8 overflow-y-auto">
+        <div className="flex h-full flex-col items-center justify-center text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-50">
+            <PiMagicWandFill className="h-8 w-8 text-violet-300" />
+          </div>
+          <h3 className="mt-4 font-bold text-slate-400">No trip yet</h3>
+          <p className="mt-2 text-sm text-slate-300">
+            Start chatting to plan your trip. Your itinerary and details will appear here.
+          </p>
+        </div>
+      </aside>
+    );
+  }
 
   return (
-    <aside className="w-[360px] shrink-0 border-l border-slate-100 bg-white px-5 py-8 overflow-y-auto">
+    <aside className="w-[340px] shrink-0 border-l border-slate-100 bg-white px-5 py-6 overflow-y-auto">
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="grid grid-cols-2 border-b border-slate-200 text-center text-sm font-bold">
+        <div className="grid grid-cols-3 border-b border-slate-200 text-center text-sm font-bold">
           <button
             onClick={() => setActiveTab("itinerary")}
-            className={`py-5 transition-colors ${activeTab === "itinerary" ? "border-b-2 border-violet-600 text-violet-600" : "text-slate-400 hover:text-slate-600"}`}
+            className={`py-4 transition-colors ${
+              activeTab === "itinerary"
+                ? "border-b-2 border-violet-600 text-violet-600"
+                : "text-slate-400 hover:text-slate-600"
+            }`}
           >
             Itinerary
           </button>
           <button
             onClick={() => setActiveTab("details")}
-            className={`py-5 transition-colors ${activeTab === "details" ? "border-b-2 border-violet-600 text-violet-600" : "text-slate-400 hover:text-slate-600"}`}
+            className={`py-4 transition-colors ${
+              activeTab === "details"
+                ? "border-b-2 border-violet-600 text-violet-600"
+                : "text-slate-400 hover:text-slate-600"
+            }`}
           >
-            Trip Details
+            Details
+          </button>
+          <button
+            onClick={() => setActiveTab("map")}
+            className={`py-4 transition-colors ${
+              activeTab === "map"
+                ? "border-b-2 border-violet-600 text-violet-600"
+                : "text-slate-400 hover:text-slate-600"
+            }`}
+          >
+            Map
           </button>
         </div>
-        <div className="p-5">
+        <div className="p-4">
           {activeTab === "itinerary" ? (
             <>
-              <div className="mb-5 flex items-center justify-between">
+              <div className="mb-4 flex items-center justify-between">
                 <h3 className="font-bold text-slate-950">Itinerary Overview</h3>
-                <button
-                  onClick={() => setExpanded(!expanded)}
-                  className="flex items-center gap-1 text-xs font-bold text-violet-600 hover:text-violet-700 transition-colors"
-                >
-                  {expanded ? "Show less" : "View full itinerary"} <PiCaretRightBold className={`h-3 w-3 transition-transform ${expanded ? "rotate-90" : ""}`} />
-                </button>
+                {tripState.days_plan.length > 4 && (
+                  <button
+                    onClick={() => setExpanded(!expanded)}
+                    className="flex items-center gap-1 text-xs font-bold text-violet-600 hover:text-violet-700 transition-colors"
+                  >
+                    {expanded ? "Show less" : "View all"}{" "}
+                    <PiCaretRightBold
+                      className={`h-3 w-3 transition-transform ${expanded ? "rotate-90" : ""}`}
+                    />
+                  </button>
+                )}
               </div>
-              <div className="mb-5 flex items-center gap-5 text-sm font-semibold text-slate-600">
-                <span className="flex items-center gap-2">
-                  <PiCalendarBlankFill className="h-4 w-4" /> 5 Nights / 6 Days
+              <div className="mb-4 flex items-center gap-4 text-sm font-semibold text-slate-500">
+                <span className="flex items-center gap-1.5">
+                  <PiCalendarBlankFill className="h-4 w-4" /> {tripState.nights} Nights /{" "}
+                  {tripState.days} Days
                 </span>
-                <span className="flex items-center gap-2">
-                  <PiUsersFill className="h-4 w-4" /> 2 Adults
+                <span className="flex items-center gap-1.5">
+                  <PiUsersFill className="h-4 w-4" /> {tripState.travelers}
                 </span>
               </div>
-              <div className="space-y-4">
-                {visibleItinerary.map((item) => (
-                  <div key={item.day} className="grid grid-cols-[82px_1fr] gap-4">
+              <div className="space-y-3">
+                {visibleDays.map((day, idx) => (
+                  <div key={day.day_number} className="grid grid-cols-[72px_1fr] gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.img} alt="" className="h-[74px] w-[82px] rounded-lg object-cover" />
+                    <img
+                      src={DAY_IMAGES[idx % DAY_IMAGES.length]}
+                      alt=""
+                      className="h-[64px] w-[72px] rounded-lg object-cover"
+                    />
                     <div>
-                      <div className="text-sm font-bold text-slate-900">{item.day}</div>
-                      <p className="mt-1 text-sm leading-5 text-slate-500">{item.text}</p>
+                      <div className="flex items-center gap-1.5">
+                        <PiSunFill className="h-3 w-3 text-amber-400" />
+                        <span className="text-xs font-bold text-slate-900">
+                          Day {day.day_number} — {day.title}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                        {day.description}
+                      </p>
                     </div>
                   </div>
                 ))}
               </div>
-              {!expanded && itinerary.length > 4 && (
+              {!expanded && tripState.days_plan.length > 4 && (
                 <button
                   onClick={() => setExpanded(true)}
-                  className="mt-4 w-full rounded-lg border border-slate-200 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50 transition-colors"
+                  className="mt-3 w-full rounded-lg border border-slate-200 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-50 transition-colors"
                 >
-                  +{itinerary.length - 4} more days
+                  +{tripState.days_plan.length - 4} more days
                 </button>
               )}
             </>
-          ) : (
-            <div className="space-y-5">
+          ) : activeTab === "details" ? (
+            <div className="space-y-4">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Destination</div>
-                <div className="mt-1 text-sm font-semibold text-slate-900">Bali, Indonesia</div>
-              </div>
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Duration</div>
-                <div className="mt-1 text-sm font-semibold text-slate-900">5 Nights / 6 Days</div>
-              </div>
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Travelers</div>
-                <div className="mt-1 text-sm font-semibold text-slate-900">2 Adults</div>
-              </div>
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Budget Range</div>
-                <div className="mt-1 text-sm font-semibold text-slate-900">₹60,000 - ₹80,000</div>
-              </div>
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Trip Style</div>
-                <div className="mt-1 flex flex-wrap gap-2">
-                  {["Relaxation", "Adventure", "Nature", "Culture"].map((tag) => (
-                    <span key={tag} className="rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-600">{tag}</span>
-                  ))}
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Destination
+                </div>
+                <div className="mt-1 text-sm font-semibold text-slate-900">
+                  {tripState.destination}
                 </div>
               </div>
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Status</div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Duration
+                </div>
+                <div className="mt-1 text-sm font-semibold text-slate-900">
+                  {tripState.nights} Nights / {tripState.days} Days
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Travelers
+                </div>
+                <div className="mt-1 text-sm font-semibold text-slate-900">
+                  {tripState.travelers}{" "}
+                  {tripState.travelers === 1 ? "Traveler" : "Travelers"}
+                </div>
+              </div>
+              {tripState.estimated_budget && (
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Est. Budget
+                  </div>
+                  <div className="mt-1 text-sm font-semibold text-violet-600">
+                    ₹{tripState.estimated_budget.toLocaleString("en-IN")} per person
+                  </div>
+                </div>
+              )}
+              {tripState.trip_type.length > 0 && (
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Trip Style
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {tripState.trip_type.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-600"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Status
+                </div>
                 <div className="mt-1 flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  <span className="text-sm font-semibold text-emerald-600">Draft — Planning</span>
+                  <span className="text-sm font-semibold text-emerald-600">Planning</span>
                 </div>
+              </div>
+            </div>
+          ) : activeTab === "map" ? (
+            <TripMap
+              destination={tripState.destination || ""}
+              days_plan={tripState.days_plan}
+            />
+          ) : null}
+        </div>
+      </div>
+
+      {/* Cost Summary */}
+      {tripState.budget_items.length > 0 && (
+        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 className="mb-3 font-bold text-slate-950">Cost Summary</h3>
+          <div className="space-y-2.5 text-sm">
+            {tripState.budget_items.map((item) => (
+              <div key={item.category} className="flex justify-between text-slate-600">
+                <span>{item.category}</span>
+                <span className="font-semibold">₹{item.amount.toLocaleString("en-IN")}</span>
+              </div>
+            ))}
+          </div>
+          {tripState.estimated_budget && (
+            <div className="mt-3 border-t border-slate-200 pt-3">
+              <div className="flex justify-between">
+                <span className="font-bold text-slate-900">Per Person</span>
+                <span className="text-lg font-extrabold text-violet-600">
+                  ₹{tripState.estimated_budget.toLocaleString("en-IN")}
+                </span>
               </div>
             </div>
           )}
         </div>
-      </div>
+      )}
 
-      <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-5 font-bold text-slate-950">Estimated Cost Summary</h3>
-        <div className="space-y-4 text-sm">
-          {costs.map((item) => (
-            <div key={item.label} className="flex justify-between text-slate-600">
-              <span>{item.label}</span>
-              <span className="font-semibold">{item.value}</span>
+      {/* Booking Status */}
+      {bookingState.status !== "idle" && (
+        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 className="mb-3 font-bold text-slate-950">Booking Status</h3>
+          <div className="space-y-3">
+            {/* Package step */}
+            <div className="flex items-center gap-3">
+              <div className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                bookingState.packageId ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"
+              }`}>
+                {bookingState.packageId ? "✓" : "1"}
+              </div>
+              <div className="flex-1">
+                <div className="text-xs font-semibold text-slate-700">Package Created</div>
+                {bookingState.packageId && (
+                  <div className="text-[10px] text-slate-400 font-mono">{bookingState.packageId.slice(0, 8)}...</div>
+                )}
+              </div>
             </div>
-          ))}
-        </div>
-        <div className="mt-5 border-t border-slate-200 pt-5">
-          <div className="flex justify-between">
-            <span className="font-bold text-slate-900">Total (Per Person)</span>
-            <span className="text-xl font-extrabold text-violet-600">{total}</span>
+
+            {/* Quote step */}
+            <div className="flex items-center gap-3">
+              <div className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                bookingState.quoteId ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"
+              }`}>
+                {bookingState.quoteId ? "✓" : "2"}
+              </div>
+              <div className="flex-1">
+                <div className="text-xs font-semibold text-slate-700">Quote Generated</div>
+                {bookingState.finalAmount != null && (
+                  <div className="text-xs font-bold text-violet-600">₹{bookingState.finalAmount.toLocaleString("en-IN")}</div>
+                )}
+              </div>
+            </div>
+
+            {/* Payment step */}
+            <div className="flex items-center gap-3">
+              <div className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                bookingState.checkoutUrl ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"
+              }`}>
+                {bookingState.checkoutUrl ? "✓" : "3"}
+              </div>
+              <div className="flex-1">
+                <div className="text-xs font-semibold text-slate-700">Payment</div>
+                {bookingState.checkoutUrl && (
+                  <a
+                    href={bookingState.checkoutUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-semibold text-violet-600 hover:text-violet-700 underline"
+                  >
+                    Go to checkout →
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {/* Error */}
+            {bookingState.error && (
+              <div className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">
+                {bookingState.error}
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      )}
     </aside>
+  );
+}
+
+// ─── Message Actions ─────────────────────────────────────────────────────────
+
+function MessageActions({
+  message,
+  onRegenerate,
+}: {
+  message: ChatMessage;
+  onRegenerate?: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(message.content).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="mt-2 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+      <button
+        onClick={handleCopy}
+        className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+        title="Copy message"
+      >
+        <PiCopySimpleFill className="h-3 w-3" />
+        {copied ? "Copied!" : "Copy"}
+      </button>
+      {onRegenerate && (
+        <button
+          onClick={onRegenerate}
+          className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+          title="Regenerate response"
+        >
+          ↻ Retry
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ─── Streaming Cursor ────────────────────────────────────────────────────────
+
+function StreamingCursor() {
+  return <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-violet-500" />;
+}
+
+// ─── Image Preview ───────────────────────────────────────────────────────────
+
+function ImagePreview({
+  url,
+  onRemove,
+}: {
+  url: string;
+  onRemove?: () => void;
+}) {
+  return (
+    <div className="relative mb-2 inline-block">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={url}
+        alt="Attached"
+        className="h-20 w-20 rounded-lg border border-slate-200 object-cover"
+      />
+      {onRemove && (
+        <button
+          onClick={onRemove}
+          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-800 text-white shadow-md hover:bg-slate-700"
+        >
+          <PiXBold className="h-3 w-3" />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -275,26 +562,48 @@ function RightPanel({
 
 function ChatArea({
   messages,
-  isLoading,
+  isStreaming,
   error,
+  suggestions,
   onSendMessage,
-  onSuggestionClick,
+  onStopStreaming,
+  onShare,
+  onBook,
+  onRegenerate,
+  tripState,
 }: {
   messages: ChatMessage[];
-  isLoading: boolean;
+  isStreaming: boolean;
   error: string | null;
-  onSendMessage: (message: string) => void;
-  onSuggestionClick: (suggestion: string) => void;
+  suggestions: string[];
+  onSendMessage: (message: string, imageUrl?: string) => void;
+  onStopStreaming: () => void;
+  onShare: () => void;
+  onBook: () => void;
+  onRegenerate: (messageId: string) => void;
+  tripState: TripState;
 }) {
   const [inputValue, setInputValue] = useState("");
+  const [pendingImage, setPendingImage] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const scrollAnchorRef = useRef<HTMLDivElement>(null);
 
-  const handleSend = () => {
+  // Auto-scroll to bottom when messages change
+  useEffect(() => {
+    if (scrollAnchorRef.current) {
+      scrollAnchorRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isStreaming]);
+
+  const handleSend = useCallback(() => {
     const trimmed = inputValue.trim();
-    if (!trimmed || isLoading) return;
-    onSendMessage(trimmed);
+    if ((!trimmed && !pendingImage) || isStreaming) return;
+    onSendMessage(trimmed || "What is this place?", pendingImage || undefined);
     setInputValue("");
-  };
+    setPendingImage(null);
+    inputRef.current?.focus();
+  }, [inputValue, pendingImage, isStreaming, onSendMessage]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -303,78 +612,108 @@ function ChatArea({
     }
   };
 
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPendingImage(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+    // Reset file input
+    e.target.value = "";
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith("image/")) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        if (!file) continue;
+        const reader = new FileReader();
+        reader.onload = () => {
+          setPendingImage(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+        break;
+      }
+    }
+  };
+
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-white">
-      <ChatHeader />
-      <div className="flex-1 overflow-y-auto px-12 py-8">
-        <div className="mx-auto max-w-[1060px]">
+      <ChatHeader tripState={tripState} onShare={onShare} onBook={onBook} />
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto px-8 py-6">
+        <div className="mx-auto max-w-[800px]">
           {messages.map((msg) => (
             <div key={msg.id}>
               {msg.role === "assistant" ? (
-                <div className="mb-8 flex gap-5">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-violet-200 bg-violet-50 text-violet-600">
-                    <PiMagicWandFill className="h-6 w-6" />
+                <div className="group mb-6 flex gap-4">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-violet-200 bg-violet-50 text-violet-600">
+                    <PiMagicWandFill className="h-4 w-4" />
                   </div>
-                  <div className="max-w-[620px] rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                    <div className="text-[15px] leading-6 text-slate-800 whitespace-pre-wrap">{msg.content}</div>
-                    {msg.tripCard && (
-                      <div className="mt-5 grid grid-cols-[220px_1fr] gap-8 rounded-xl border border-slate-100 bg-white p-0">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={msg.tripCard.image}
-                          alt={msg.tripCard.title}
-                          className="h-[320px] w-[220px] rounded-xl object-cover"
-                        />
-                        <div className="py-4 pr-4">
-                          <div className="flex items-center gap-3">
-                            <h2 className="text-2xl font-bold text-slate-950">{msg.tripCard.title}</h2>
-                            <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-600">
-                              Recommended
-                            </span>
+                  <div className="min-w-0 max-w-[680px]">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <div className="text-[15px] leading-relaxed text-slate-700">
+                        <MarkdownContent content={msg.content} />
+                        {msg.isStreaming && !msg.content && (
+                          <div className="flex items-center gap-2 text-sm text-slate-400">
+                            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-violet-400" />
+                            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-violet-400 [animation-delay:0.2s]" />
+                            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-violet-400 [animation-delay:0.4s]" />
                           </div>
-                          <div className="mt-4 flex items-center gap-7 text-sm font-medium text-slate-600">
-                            <span className="flex items-center gap-2">
-                              <PiCalendarBlankFill className="h-4 w-4" /> {msg.tripCard.duration}
-                            </span>
-                            <span className="flex items-center gap-2">
-                              <PiUsersFill className="h-4 w-4" /> {msg.tripCard.travelers}
-                            </span>
-                          </div>
-                          <h3 className="mt-7 font-bold text-slate-900">Highlights</h3>
-                          <ul className="mt-4 space-y-3 text-sm text-slate-700">
-                            {msg.tripCard.highlights.map((item) => (
-                              <li key={item} className="flex items-center gap-3">
-                                <PiCheckCircleFill className="h-5 w-5 text-emerald-500" /> {item}
-                              </li>
-                            ))}
-                          </ul>
-                          <div className="mt-7 border-t border-slate-200 pt-6">
-                            <div className="grid grid-cols-2 gap-8">
-                              <div>
-                                <div className="text-sm font-bold text-slate-700">Estimated Budget</div>
-                                <div className="mt-2 text-2xl font-extrabold text-violet-600">
-                                  {msg.tripCard.estimatedBudget}
-                                </div>
-                                <div className="mt-2 text-sm text-slate-500">{msg.tripCard.budgetNote}</div>
-                              </div>
-                              <div>
-                                <div className="text-sm font-bold text-slate-700">Trip Type</div>
-                                <div className="mt-2 text-sm leading-6 text-slate-600">{msg.tripCard.tripType}</div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
+                        )}
+                        {msg.isStreaming && msg.content && <StreamingCursor />}
                       </div>
-                    )}
-                    <div className="mt-3 text-right text-xs text-slate-400">{msg.timestamp}</div>
+
+                      {/* Render tool call components (Generative UI) */}
+                      {msg.toolCalls && msg.toolCalls.length > 0 && (
+                        <div className="mt-2">
+                          {msg.toolCalls.map((tc) => (
+                            <ToolCallRenderer key={tc.id} toolCall={tc} />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-1 flex items-center justify-between px-1">
+                      <span className="text-xs text-slate-300">{msg.timestamp}</span>
+                      {!msg.isStreaming && (
+                        <MessageActions
+                          message={msg}
+                          onRegenerate={() => onRegenerate(msg.id)}
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
               ) : (
-                <div className="mb-8 flex justify-end">
-                  <div className="max-w-[640px] rounded-2xl border border-violet-100 bg-violet-50 p-6 shadow-sm">
-                    <p className="text-[15px] leading-6 text-slate-800 whitespace-pre-wrap">{msg.content}</p>
-                    <div className="mt-3 text-right text-xs text-slate-400">
-                      {msg.timestamp} <span className="ml-2 text-blue-500">✓✓</span>
+                <div className="mb-6 flex justify-end">
+                  <div>
+                    <div className="max-w-[600px] rounded-2xl border border-violet-100 bg-violet-50 p-5 shadow-sm">
+                      {/* Image attachment */}
+                      {msg.imageUrl && (
+                        <div className="mb-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={msg.imageUrl}
+                            alt="Attached"
+                            className="max-h-48 rounded-lg border border-violet-200 object-cover"
+                          />
+                        </div>
+                      )}
+                      <p className="text-[15px] leading-relaxed text-slate-800 whitespace-pre-wrap">
+                        {msg.content}
+                      </p>
+                    </div>
+                    <div className="mt-1 px-1 text-right text-xs text-slate-300">
+                      {msg.timestamp} <span className="ml-1 text-blue-400">✓✓</span>
                     </div>
                   </div>
                 </div>
@@ -382,292 +721,191 @@ function ChatArea({
             </div>
           ))}
 
-          {isLoading && (
-            <div className="mb-8 flex gap-5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-violet-200 bg-violet-50 text-violet-600">
-                <PiMagicWandFill className="h-6 w-6" />
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex items-center gap-2 text-sm text-slate-500">
-                  <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-violet-400" />
-                  <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-violet-400 [animation-delay:0.2s]" />
-                  <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-violet-400 [animation-delay:0.4s]" />
-                  <span className="ml-2">Thinking...</span>
-                </div>
-              </div>
-            </div>
-          )}
-
+          {/* Error display */}
           {error && (
-            <div className="mb-8 flex justify-center">
-              <div className="rounded-xl border border-red-200 bg-red-50 px-6 py-3 text-sm text-red-600">
+            <div className="mb-6 flex justify-center">
+              <div className="rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-600">
                 {error}
+                <button
+                  onClick={() =>
+                    onSendMessage(
+                      messages.filter((m) => m.role === "user").pop()?.content || "",
+                    )
+                  }
+                  className="ml-3 font-semibold text-red-700 underline hover:text-red-800"
+                >
+                  Retry
+                </button>
               </div>
             </div>
           )}
 
-          {/* Quick-action suggestion buttons */}
-          {messages.length > 0 && !isLoading && (
-            <div className="mt-6 flex flex-wrap justify-center gap-4">
-              {["Show full itinerary", "Change budget", "More adventure", "Add spa experience"].map((btn) => (
+          {/* Suggestion buttons */}
+          {suggestions.length > 0 && !isStreaming && (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {suggestions.map((btn) => (
                 <button
                   key={btn}
-                  onClick={() => onSuggestionClick(btn)}
-                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-violet-600 shadow-sm hover:bg-slate-50"
+                  onClick={() => onSendMessage(btn)}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-violet-600 shadow-sm transition-all hover:border-violet-200 hover:bg-violet-50 hover:shadow-md"
                 >
-                  <PiMagicWandFill className="h-4 w-4" /> {btn}
+                  <PiMagicWandFill className="h-3.5 w-3.5" /> {btn}
                 </button>
               ))}
             </div>
           )}
+
+          {/* Scroll anchor */}
+          <div ref={scrollAnchorRef} />
         </div>
       </div>
 
-      {/* Message input bar */}
-      <div className="px-14 pb-6">
-        <div className="mx-auto max-w-[1030px] rounded-2xl border border-slate-200 bg-white px-7 py-5 shadow-xl shadow-slate-200">
-          <div className="flex items-center gap-4">
-            <PiPaperclipBold className="h-5 w-5 text-slate-400" />
-            <input
-              ref={inputRef}
-              className="min-w-0 flex-1 border-0 bg-transparent text-[15px] text-slate-700 outline-none placeholder:text-slate-400"
-              placeholder="Ask anything... (e.g., add Uluwatu temple, change hotel, reduce budget)"
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={handleKeyDown}
-              disabled={isLoading}
-              aria-label="Chat message input"
-            />
-            <PiMicrophoneFill className="h-5 w-5 text-slate-400" />
-            <button
-              onClick={handleSend}
-              disabled={isLoading || !inputValue.trim()}
-              className="flex h-14 w-14 items-center justify-center rounded-full bg-violet-600 text-white shadow-lg shadow-violet-200 disabled:opacity-50"
-              aria-label="Send message"
-            >
-              <PiPaperPlaneRightFill className="h-5 w-5" />
-            </button>
+      {/* Input bar */}
+      <div className="px-8 pb-5">
+        <div className="mx-auto max-w-[800px]">
+          {/* Stop button */}
+          {isStreaming && (
+            <div className="mb-3 flex justify-center">
+              <button
+                onClick={onStopStreaming}
+                className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:bg-slate-50"
+              >
+                <PiStopFill className="h-3.5 w-3.5" /> Stop generating
+              </button>
+            </div>
+          )}
+
+          {/* Image preview */}
+          {pendingImage && (
+            <div className="mb-2 px-5">
+              <ImagePreview url={pendingImage} onRemove={() => setPendingImage(null)} />
+            </div>
+          )}
+
+          <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-lg shadow-slate-100">
+            <div className="flex items-center gap-3">
+              {/* Image upload button */}
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="shrink-0 text-slate-300 hover:text-violet-500 transition-colors"
+                title="Attach image"
+              >
+                <PiImageFill className="h-5 w-5" />
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleImageUpload}
+              />
+
+              <input
+                ref={inputRef}
+                className="min-w-0 flex-1 border-0 bg-transparent text-[15px] text-slate-700 outline-none placeholder:text-slate-400"
+                placeholder="Plan a trip, ask about hotels, compare destinations..."
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
+                disabled={isStreaming}
+                aria-label="Chat message input"
+              />
+              <PiMicrophoneFill className="h-5 w-5 shrink-0 text-slate-300" />
+              <button
+                onClick={handleSend}
+                disabled={isStreaming || (!inputValue.trim() && !pendingImage)}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white shadow-md shadow-violet-200 transition-all disabled:opacity-40 hover:bg-violet-700"
+                aria-label="Send message"
+              >
+                <PiPaperPlaneRightFill className="h-4 w-4" />
+              </button>
+            </div>
           </div>
+          <p className="mt-3 text-center text-xs text-slate-300">
+            AI estimates are approximate. Verify details before booking.
+          </p>
         </div>
-        <p className="mt-4 text-center text-xs text-slate-400">AI can make mistakes. Please verify important details.</p>
       </div>
     </section>
   );
 }
 
-// ─── API Integration ─────────────────────────────────────────────────────────
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
-
-interface AIIntentResponse {
-  intent: {
-    destination: string | null;
-    dates: { start: string; end: string } | null;
-    nights: number | null;
-    people: number | null;
-    budget: { min: number; max: number; currency: string } | null;
-    preferences: string[];
-    travel_style: string[];
-  };
-}
-
-interface AIItineraryResponse {
-  itinerary: {
-    destination: string;
-    duration: { nights: number; days: number };
-    travelers: number;
-    highlights: string[];
-    estimated_budget: number;
-    trip_type: string[];
-    days: {
-      day_number: number;
-      title: string;
-      description: string;
-      activities: { name: string; description: string }[];
-      image_url: string;
-    }[];
-  };
-}
-
-async function sendChatMessage(
-  message: string,
-  conversationHistory: { role: string; content: string }[]
-): Promise<AIIntentResponse> {
-  const res = await fetch(`${API_BASE_URL}/ai/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, conversation_history: conversationHistory }),
-  });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.message || `Request failed with status ${res.status}`);
-  }
-  return res.json();
-}
-
-async function generateItinerary(intent: AIIntentResponse["intent"]): Promise<AIItineraryResponse> {
-  const res = await fetch(`${API_BASE_URL}/ai/itinerary`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ intent }),
-  });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.message || `Request failed with status ${res.status}`);
-  }
-  return res.json();
-}
-
 // ─── Main Page Component ─────────────────────────────────────────────────────
 
-const initialMessages: ChatMessage[] = [
-  {
-    id: "welcome",
-    role: "assistant",
-    content: "Hi Ananya! 👋\n\nI'm your AI travel assistant. Tell me what kind of trip you have in mind.",
-    timestamp: "10:30 AM",
-  },
-  {
-    id: "user-1",
-    role: "user",
-    content: "I want a 5 nights trip to Bali for 2 people in a relaxed budget.\nWe love beaches, adventure activities and good food.",
-    timestamp: "10:31 AM",
-  },
-  {
-    id: "ai-response-1",
-    role: "assistant",
-    content: "Perfect! I've crafted a 5-night Bali trip for you and your partner with a mix of beach relaxation, adventure, and amazing food experiences.",
-    timestamp: "10:31 AM",
-    tripCard: {
-      title: "Bali 5 Nights Getaway",
-      image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=90",
-      duration: "5 Nights / 6 Days",
-      travelers: "2 Adults",
-      highlights: [
-        "Stay in a prime location near the beach",
-        "Ubud day tour with waterfalls & rice terraces",
-        "Water sports, temple visits & sunset cruise",
-        "Private airport transfers",
-      ],
-      estimatedBudget: "₹74,800",
-      budgetNote: "per person",
-      tripType: "Relaxation, Adventure,\nNature, Culture",
-    },
-  },
-];
-
 export default function ChatPage() {
-  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [itinerary, setItinerary] = useState<ItineraryDay[]>(defaultItinerary);
-  const [costs, setCosts] = useState<CostItem[]>(defaultCosts);
-  const [total, setTotal] = useState("₹74,800");
+  const {
+    messages,
+    isStreaming,
+    error,
+    suggestions,
+    conversations,
+    activeConversationId,
+    bookingState,
+    sendMessage,
+    stopStreaming,
+    resetChat,
+    loadConversation,
+    startBooking,
+    regenerateMessage,
+  } = useStreamChat();
 
-  const conversationHistoryRef = useRef<{ role: string; content: string }[]>([
-    { role: "assistant", content: "Hi Ananya! 👋\n\nI'm your AI travel assistant. Tell me what kind of trip you have in mind." },
-    { role: "user", content: "I want a 5 nights trip to Bali for 2 people in a relaxed budget.\nWe love beaches, adventure activities and good food." },
-    { role: "assistant", content: "Perfect! I've crafted a 5-night Bali trip for you and your partner with a mix of beach relaxation, adventure, and amazing food experiences." },
-  ]);
+  // Derive trip state from messages (reactive right panel)
+  const tripState = extractTripState(messages);
 
-  const formatTime = () => {
-    const now = new Date();
-    return now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
-  };
+  // Map conversations to sidebar format
+  const sidebarConversations: SidebarConversation[] = conversations.map((c) => ({
+    id: c.id,
+    title: c.title,
+    destination: c.destination,
+    updated_at: c.updated_at,
+  }));
 
-  const handleSendMessage = useCallback(async (message: string) => {
-    setError(null);
-
-    // Add user message to chat
-    const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
-      role: "user",
-      content: message,
-      timestamp: formatTime(),
-    };
-    setMessages((prev) => [...prev, userMsg]);
-    conversationHistoryRef.current.push({ role: "user", content: message });
-
-    setIsLoading(true);
-
-    try {
-      // Step 1: Parse intent
-      const intentResponse = await sendChatMessage(message, conversationHistoryRef.current);
-      const intent = intentResponse.intent;
-
-      // Step 2: If we have enough data, generate itinerary
-      let tripCard: TripCard | null = null;
-      let responseText = "I've noted your preferences. Could you tell me more about what you're looking for?";
-
-      if (intent.destination) {
-        try {
-          const itineraryResponse = await generateItinerary(intent);
-          const itin = itineraryResponse.itinerary;
-
-          responseText = `Great choice! I've put together a ${itin.destination} itinerary for you with ${itin.duration.nights} nights of ${itin.trip_type.join(", ").toLowerCase()}.`;
-
-          tripCard = {
-            title: `${itin.destination} ${itin.duration.nights} Nights Getaway`,
-            image: itin.days[0]?.image_url || "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=90",
-            duration: `${itin.duration.nights} Nights / ${itin.duration.days} Days`,
-            travelers: `${itin.travelers} Adults`,
-            highlights: itin.highlights.slice(0, 4),
-            estimatedBudget: `₹${itin.estimated_budget.toLocaleString()}`,
-            budgetNote: "per person",
-            tripType: itin.trip_type.join(", "),
-          };
-
-          // Update right panel itinerary
-          const newItinerary: ItineraryDay[] = itin.days.map((day) => ({
-            day: `Day ${day.day_number} • ${day.title}`,
-            text: day.description,
-            img: day.image_url || defaultItinerary[0].img,
-          }));
-          setItinerary(newItinerary);
-
-          // Update cost total
-          setTotal(`₹${itin.estimated_budget.toLocaleString()}`);
-        } catch {
-          // If itinerary generation fails, still show intent acknowledgment
-          responseText = `I understand you're interested in ${intent.destination}. Let me work on your itinerary. Could you share more details about your preferences?`;
-        }
-      }
-
-      const aiMsg: ChatMessage = {
-        id: `ai-${Date.now()}`,
-        role: "assistant",
-        content: responseText,
-        timestamp: formatTime(),
-        tripCard,
-      };
-      setMessages((prev) => [...prev, aiMsg]);
-      conversationHistoryRef.current.push({ role: "assistant", content: responseText });
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Something went wrong. Please try again.";
-      setError(errorMessage);
-    } finally {
-      setIsLoading(false);
+  // Share handler — generates share link via API
+  const handleShare = useCallback(async () => {
+    if (!activeConversationId) {
+      navigator.clipboard.writeText(window.location.href).catch(() => {});
+      return;
     }
-  }, []);
-
-  const handleSuggestionClick = useCallback(
-    (suggestion: string) => {
-      handleSendMessage(suggestion);
-    },
-    [handleSendMessage]
-  );
+    try {
+      const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "/api";
+      const res = await fetch(`${apiBaseUrl}/conversations/${activeConversationId}/share`, {
+        method: "POST",
+        headers: { "x-user-id": "demo-user" },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        navigator.clipboard.writeText(data.share_url).catch(() => {});
+      } else {
+        navigator.clipboard.writeText(window.location.href).catch(() => {});
+      }
+    } catch {
+      navigator.clipboard.writeText(window.location.href).catch(() => {});
+    }
+  }, [activeConversationId]);
 
   return (
-    <AppShell activePage="Chat">
+    <AppShell
+      activePage="Chat"
+      conversations={sidebarConversations}
+      activeConversationId={activeConversationId}
+      onConversationClick={loadConversation}
+      onNewChat={resetChat}
+    >
       <div className="flex h-full">
         <ChatArea
           messages={messages}
-          isLoading={isLoading}
+          isStreaming={isStreaming}
           error={error}
-          onSendMessage={handleSendMessage}
-          onSuggestionClick={handleSuggestionClick}
+          suggestions={suggestions}
+          onSendMessage={sendMessage}
+          onStopStreaming={stopStreaming}
+          onShare={handleShare}
+          onBook={startBooking}
+          onRegenerate={regenerateMessage}
+          tripState={tripState}
         />
-        <RightPanel itinerary={itinerary} costs={costs} total={total} />
+        <RightPanel tripState={tripState} bookingState={bookingState} />
       </div>
     </AppShell>
   );

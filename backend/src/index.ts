@@ -19,6 +19,7 @@ import { documentRoutes } from './modules/documents/index.js';
 import { notificationRoutes } from './modules/notifications/index.js';
 import { aiGatewayRoutes } from './modules/ai-gateway/index.js';
 import { adminOpsRoutes } from './modules/admin-ops/index.js';
+import { conversationRoutes } from './modules/conversation/index.js';
 
 dotenv.config();
 
@@ -74,6 +75,7 @@ app.use('/documents', documentRoutes);
 app.use('/notifications', notificationRoutes);
 app.use('/ai', aiGatewayRoutes);
 app.use('/admin', adminOpsRoutes);
+app.use('/conversations', conversationRoutes);
 
 // Error handling middleware — must be registered after all routes
 app.use(errorHandler);

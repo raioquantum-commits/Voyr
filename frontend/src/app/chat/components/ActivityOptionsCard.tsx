@@ -1,0 +1,80 @@
+"use client";
+
+import React from "react";
+import { PiClockFill, PiTagFill } from "react-icons/pi";
+
+interface ActivityOption {
+  name: string;
+  description: string;
+  duration: string;
+  price: number;
+  currency: string;
+  category: string;
+  difficulty?: string;
+}
+
+interface ActivityOptionsCardProps {
+  destination: string;
+  activities: ActivityOption[];
+}
+
+const CATEGORY_ICONS: Record<string, string> = {
+  Adventure: "🏄",
+  Cultural: "🏛️",
+  Relaxation: "🧘",
+  Nature: "🌿",
+  Food: "🍜",
+  Nightlife: "🌙",
+  Shopping: "🛍️",
+  Water: "🌊",
+};
+
+function formatPrice(amount: number, currency: string): string {
+  if (currency === "INR") return `₹${amount.toLocaleString("en-IN")}`;
+  return `${currency} ${amount.toLocaleString()}`;
+}
+
+export default function ActivityOptionsCard({ destination, activities }: ActivityOptionsCardProps) {
+  return (
+    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="border-b border-slate-100 px-5 py-4">
+        <h3 className="font-bold text-slate-900">🎯 Activities — {destination}</h3>
+      </div>
+
+      <div className="divide-y divide-slate-100">
+        {activities.map((activity) => (
+          <div
+            key={activity.name}
+            className="flex items-start gap-4 px-5 py-3.5 transition-colors hover:bg-slate-50"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg">
+              {CATEGORY_ICONS[activity.category] || "✨"}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <h4 className="font-semibold text-slate-900">{activity.name}</h4>
+                <span className="shrink-0 font-bold text-violet-600">
+                  {formatPrice(activity.price, activity.currency)}
+                </span>
+              </div>
+              <p className="mt-0.5 text-sm text-slate-500">{activity.description}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                <span className="flex items-center gap-1">
+                  <PiClockFill className="h-3 w-3" /> {activity.duration}
+                </span>
+                <span className="flex items-center gap-1">
+                  <PiTagFill className="h-3 w-3" /> {activity.category}
+                </span>
+                {activity.difficulty && (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
+                    {activity.difficulty}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
