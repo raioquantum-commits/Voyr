@@ -28,7 +28,8 @@ describe('Chat Interface', () => {
 
     it('renders New Trip button', () => {
       render(<ChatPage />);
-      expect(screen.getByText('New Trip')).toBeDefined();
+      const newTripElements = screen.getAllByText('New Trip');
+      expect(newTripElements.length).toBeGreaterThanOrEqual(1);
     });
 
     it('renders recent chats list', () => {
@@ -59,63 +60,26 @@ describe('Chat Interface', () => {
   // ── Chat Messages Tests ────────────────────────────────────────────────────
 
   describe('Chat Messages', () => {
-    it('renders AI welcome message', () => {
+    it('renders AI welcome message with Tripora AI branding', () => {
       render(<ChatPage />);
-      expect(screen.getByText(/I'm your AI travel assistant/)).toBeDefined();
+      expect(screen.getByText(/Tripora AI/)).toBeDefined();
     });
 
-    it('renders user message', () => {
+    it('renders welcome message with travel assistant introduction', () => {
       render(<ChatPage />);
-      expect(screen.getByText(/I want a 5 nights trip to Bali/)).toBeDefined();
-    });
-
-    it('renders AI response message', () => {
-      render(<ChatPage />);
-      expect(screen.getByText(/I've crafted a 5-night Bali trip/)).toBeDefined();
-    });
-  });
-
-  // ── Trip Summary Card Tests ────────────────────────────────────────────────
-
-  describe('Trip Summary Card', () => {
-    it('renders trip card title and recommended badge', () => {
-      render(<ChatPage />);
-      expect(screen.getByText('Bali 5 Nights Getaway')).toBeDefined();
-      expect(screen.getByText('Recommended')).toBeDefined();
-    });
-
-    it('renders trip card duration and travelers', () => {
-      render(<ChatPage />);
-      const durationElements = screen.getAllByText('5 Nights / 6 Days');
-      expect(durationElements.length).toBeGreaterThanOrEqual(1);
-    });
-
-    it('renders trip card highlights', () => {
-      render(<ChatPage />);
-      expect(screen.getByText('Stay in a prime location near the beach')).toBeDefined();
-      expect(screen.getByText('Ubud day tour with waterfalls & rice terraces')).toBeDefined();
-      expect(screen.getByText('Water sports, temple visits & sunset cruise')).toBeDefined();
-      expect(screen.getByText('Private airport transfers')).toBeDefined();
-    });
-
-    it('renders estimated budget and trip type', () => {
-      render(<ChatPage />);
-      expect(screen.getByText('Estimated Budget')).toBeDefined();
-      expect(screen.getByText('per person')).toBeDefined();
-      expect(screen.getByText('Trip Type')).toBeDefined();
-      expect(screen.getByText(/Relaxation, Adventure/)).toBeDefined();
+      expect(screen.getByText(/travel assistant/)).toBeDefined();
     });
   });
 
   // ── Quick-Action Suggestion Buttons ────────────────────────────────────────
 
   describe('Quick-Action Suggestions', () => {
-    it('renders all suggestion buttons', () => {
+    it('renders initial suggestion buttons', () => {
       render(<ChatPage />);
-      expect(screen.getByText('Show full itinerary')).toBeDefined();
-      expect(screen.getByText('Change budget')).toBeDefined();
-      expect(screen.getByText('More adventure')).toBeDefined();
-      expect(screen.getByText('Add spa experience')).toBeDefined();
+      expect(screen.getByText('Plan a 5-night Bali trip for 2')).toBeDefined();
+      expect(screen.getByText('Suggest adventure destinations in Asia')).toBeDefined();
+      expect(screen.getByText('Help me plan a family trip to Europe')).toBeDefined();
+      expect(screen.getByText('Compare Bali vs Thailand vs Vietnam')).toBeDefined();
     });
   });
 
@@ -127,53 +91,47 @@ describe('Chat Interface', () => {
       expect(screen.getByLabelText('Chat message input')).toBeDefined();
       expect(screen.getByLabelText('Send message')).toBeDefined();
     });
+
+    it('renders input placeholder text', () => {
+      render(<ChatPage />);
+      const input = screen.getByLabelText('Chat message input') as HTMLInputElement;
+      expect(input.placeholder).toContain('Plan a trip');
+    });
   });
 
   // ── Header Tests ───────────────────────────────────────────────────────────
 
   describe('Chat Header', () => {
-    it('renders trip name and trip details', () => {
+    it('renders default trip name when no trip is planned', () => {
       render(<ChatPage />);
-      expect(screen.getByText('Bali Getaway')).toBeDefined();
-      expect(screen.getByText('2 Adults • 5 Nights • Budget ₹60,000 - ₹80,000')).toBeDefined();
+      // "New Trip" appears in both sidebar button and header title
+      const newTripElements = screen.getAllByText('New Trip');
+      expect(newTripElements.length).toBeGreaterThanOrEqual(2);
     });
 
-    it('renders action buttons', () => {
+    it('renders Share and Export action buttons', () => {
       render(<ChatPage />);
       expect(screen.getByText('Share')).toBeDefined();
       expect(screen.getByText('Export')).toBeDefined();
-      expect(screen.getByText('Book This Trip')).toBeDefined();
     });
   });
 
   // ── Right Panel Tests ──────────────────────────────────────────────────────
 
   describe('Right Panel', () => {
-    it('renders itinerary tab and overview heading', () => {
+    it('renders empty state when no trip is planned', () => {
       render(<ChatPage />);
-      expect(screen.getByText('Itinerary')).toBeDefined();
-      expect(screen.getByText('Trip Details')).toBeDefined();
-      expect(screen.getByText('Itinerary Overview')).toBeDefined();
+      expect(screen.getByText('No trip yet')).toBeDefined();
+      expect(screen.getByText(/Start chatting to plan your trip/)).toBeDefined();
     });
+  });
 
-    it('renders day-by-day itinerary items (first 4 visible, rest collapsed)', () => {
-      render(<ChatPage />);
-      expect(screen.getByText(/Day 1/)).toBeDefined();
-      expect(screen.getByText(/Day 2/)).toBeDefined();
-      expect(screen.getByText(/Day 3/)).toBeDefined();
-      expect(screen.getByText(/Day 4/)).toBeDefined();
-      // Days 5-6 are collapsed by default
-      expect(screen.getByText('+2 more days')).toBeDefined();
-    });
+  // ── AI Disclaimer ──────────────────────────────────────────────────────────
 
-    it('renders estimated cost summary with line items and total', () => {
+  describe('AI Disclaimer', () => {
+    it('renders AI disclaimer text', () => {
       render(<ChatPage />);
-      expect(screen.getByText('Estimated Cost Summary')).toBeDefined();
-      expect(screen.getByText('Flights (Est.)')).toBeDefined();
-      expect(screen.getByText('Hotels (5 Nights)')).toBeDefined();
-      expect(screen.getByText('Activities')).toBeDefined();
-      expect(screen.getByText('Transfers')).toBeDefined();
-      expect(screen.getByText('Meals')).toBeDefined();
+      expect(screen.getByText(/AI estimates are approximate/)).toBeDefined();
     });
   });
 });

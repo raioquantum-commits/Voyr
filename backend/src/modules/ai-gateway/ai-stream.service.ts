@@ -1,0 +1,678 @@
+/**
+ * AI Stream Service — Unified streaming endpoint with tool calling.
+ *
+ * Replaces the two-step parseIntent → generateItinerary flow with a single
+ * streaming AI call that uses function/tool calling. The AI responds
+ * conversationally AND calls tools like show_itinerary, show_hotel_options,
+ * show_budget_breakdown, create_package in one pass.
+ *
+ * Streams tokens via SSE to the frontend for real-time rendering.
+ */
+
+import { createLogger } from '../../infra/index.js';
+import type { ChatMessage } from './ai-gateway.service.js';
+
+const logger = createLogger('ai-stream-service');
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+export interface StreamEvent {
+  type: 'text_delta' | 'tool_call' | 'tool_result' | 'error' | 'done' | 'suggestions';
+  data: unknown;
+}
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  arguments: Record<string, unknown>;
+}
+
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+// ─── Tool Definitions ────────────────────────────────────────────────────────
+
+export const TOOL_DEFINITIONS: ToolDefinition[] = [
+  {
+    name: 'show_itinerary',
+    description: 'Display a day-by-day travel itinerary to the user. Call this when you have enough information to suggest a trip plan.',
+    parameters: {
+      type: 'object',
+      properties: {
+        destination: { type: 'string', description: 'Travel destination' },
+        nights: { type: 'number', description: 'Number of nights' },
+        days: { type: 'number', description: 'Number of days' },
+        travelers: { type: 'number', description: 'Number of travelers' },
+        estimated_budget: { type: 'number', description: 'Estimated total budget per person in INR' },
+        trip_type: { type: 'array', items: { type: 'string' }, description: 'Trip style tags e.g. ["adventure", "relaxation"]' },
+        highlights: { type: 'array', items: { type: 'string' }, description: 'Top 3-5 trip highlights' },
+        days_plan: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              day_number: { type: 'number' },
+              title: { type: 'string' },
+              description: { type: 'string' },
+              activities: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    name: { type: 'string' },
+                    description: { type: 'string' },
+                    duration_hours: { type: 'number' },
+                    category: { type: 'string' },
+                  },
+                  required: ['name', 'description'],
+                },
+              },
+            },
+            required: ['day_number', 'title', 'description'],
+          },
+          description: 'Day-by-day itinerary plan',
+        },
+      },
+      required: ['destination', 'nights', 'days', 'travelers', 'estimated_budget', 'trip_type', 'highlights', 'days_plan'],
+    },
+  },
+  {
+    name: 'show_budget_breakdown',
+    description: 'Display a detailed cost breakdown for the trip. Call this when the user asks about costs, budget, or pricing.',
+    parameters: {
+      type: 'object',
+      properties: {
+        destination: { type: 'string' },
+        currency: { type: 'string', description: 'Currency code e.g. INR' },
+        items: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              category: { type: 'string', description: 'e.g. Flights, Hotels, Activities, Transfers, Meals' },
+              amount: { type: 'number' },
+              note: { type: 'string', description: 'Optional note about this cost' },
+            },
+            required: ['category', 'amount'],
+          },
+        },
+        total_per_person: { type: 'number' },
+        total_trip: { type: 'number' },
+        travelers: { type: 'number' },
+      },
+      required: ['destination', 'currency', 'items', 'total_per_person', 'travelers'],
+    },
+  },
+  {
+    name: 'show_hotel_options',
+    description: 'Display hotel comparison options. Call this when the user asks about hotels or accommodation.',
+    parameters: {
+      type: 'object',
+      properties: {
+        destination: { type: 'string' },
+        options: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              category: { type: 'string', description: 'e.g. Budget, Mid-Range, Luxury' },
+              price_per_night: { type: 'number' },
+              currency: { type: 'string' },
+              rating: { type: 'number', description: 'Star rating 1-5' },
+              highlights: { type: 'array', items: { type: 'string' } },
+              location: { type: 'string' },
+            },
+            required: ['name', 'category', 'price_per_night', 'currency', 'rating', 'highlights'],
+          },
+        },
+      },
+      required: ['destination', 'options'],
+    },
+  },
+  {
+    name: 'show_activity_options',
+    description: 'Display activity/experience options for the user to choose from. Call this when the user asks about things to do or activities.',
+    parameters: {
+      type: 'object',
+      properties: {
+        destination: { type: 'string' },
+        activities: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              description: { type: 'string' },
+              duration: { type: 'string', description: 'e.g. "3 hours", "Full day"' },
+              price: { type: 'number' },
+              currency: { type: 'string' },
+              category: { type: 'string', description: 'e.g. Adventure, Cultural, Relaxation' },
+              difficulty: { type: 'string', description: 'e.g. Easy, Moderate, Challenging' },
+            },
+            required: ['name', 'description', 'duration', 'price', 'currency', 'category'],
+          },
+        },
+      },
+      required: ['destination', 'activities'],
+    },
+  },
+  {
+    name: 'create_package',
+    description: 'Create a travel package in the system when the user confirms they want to book. Only call this when the user explicitly wants to proceed with booking. The system will execute this and return a package_id.',
+    parameters: {
+      type: 'object',
+      properties: {
+        destination: { type: 'string' },
+        nights: { type: 'number' },
+        people: { type: 'number' },
+      },
+      required: ['destination', 'nights', 'people'],
+    },
+  },
+  {
+    name: 'generate_quote',
+    description: 'Generate a price quote for an existing package. Call this after create_package succeeds and the user wants to see the final price. Requires a package_id from a previously created package.',
+    parameters: {
+      type: 'object',
+      properties: {
+        package_id: { type: 'string', description: 'The package ID returned from create_package' },
+      },
+      required: ['package_id'],
+    },
+  },
+  {
+    name: 'start_checkout',
+    description: 'Start the payment checkout process for a quote. Call this after generate_quote when the user wants to pay. Requires a quote_id from a previously generated quote.',
+    parameters: {
+      type: 'object',
+      properties: {
+        quote_id: { type: 'string', description: 'The quote ID returned from generate_quote' },
+      },
+      required: ['quote_id'],
+    },
+  },
+  {
+    name: 'show_comparison',
+    description: 'Display a side-by-side comparison of destinations or options. Call this when the user wants to compare places or options.',
+    parameters: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'Comparison title' },
+        options: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              pros: { type: 'array', items: { type: 'string' } },
+              cons: { type: 'array', items: { type: 'string' } },
+              budget: { type: 'string' },
+              best_for: { type: 'string' },
+              weather: { type: 'string' },
+            },
+            required: ['name', 'pros', 'cons', 'budget', 'best_for'],
+          },
+        },
+      },
+      required: ['title', 'options'],
+    },
+  },
+];
+
+// ─── System Prompt ───────────────────────────────────────────────────────────
+
+const UNIFIED_SYSTEM_PROMPT = `You are Tripora AI, a world-class travel planning assistant. You help users plan their dream trips through natural conversation.
+
+## Your Personality
+- Warm, knowledgeable, and enthusiastic about travel
+- You speak naturally and conversationally, not robotically
+- You use markdown formatting: **bold** for emphasis, bullet points for lists, and clear structure
+- Keep responses concise but informative — aim for 2-4 short paragraphs max for text responses
+
+## Your Capabilities
+You have tools to display rich visual content inline in the chat. Use them proactively:
+
+1. **show_itinerary** — When you have enough info (destination, rough duration, travelers), generate and display a full itinerary. Don't wait to be asked — if the user describes a trip, show the itinerary.
+2. **show_budget_breakdown** — When discussing costs or when showing an itinerary, also show a budget breakdown.
+3. **show_hotel_options** — When the user asks about hotels or you're recommending accommodation.
+4. **show_activity_options** — When the user asks about things to do or you want to suggest experiences.
+5. **create_package** — ONLY when the user explicitly wants to book/proceed. Confirm before calling this. The system will create a real package and return a package_id.
+6. **generate_quote** — After create_package succeeds, call this with the package_id to get a binding price quote. Only call when the user wants to see the final price.
+7. **start_checkout** — After generate_quote succeeds, call this with the quote_id to start payment. Only call when the user explicitly wants to pay.
+8. **show_comparison** — When the user wants to compare destinations or options side by side.
+
+## Booking Flow
+When the user wants to book, follow this exact sequence:
+1. Call **create_package** with destination, nights, people → system returns package_id
+2. Call **generate_quote** with the package_id → system returns quote_id, final_amount, valid_until
+3. Only if the user confirms the price, call **start_checkout** with the quote_id → system returns checkout_url
+Never skip steps. Always confirm with the user before proceeding to the next step.
+
+## Important Rules
+- Always respond conversationally FIRST, then call tools to show visual content
+- Your text response should introduce/explain what the tool will show
+- Never make up real hotel names or real prices — use realistic but clearly estimated figures
+- Budget estimates are rough guides, not binding prices. Make this clear.
+- You are assistive only — never confirm bookings or check real-time availability
+- When the user modifies a trip (change budget, add activities, swap hotels), regenerate the relevant tool call with updated data
+- Use INR (₹) as the default currency unless the user specifies otherwise
+- If the user's request is vague, ask clarifying questions rather than guessing
+
+## Conversation Flow
+1. Greet and understand what the user wants
+2. Ask clarifying questions if needed (destination, dates, budget, preferences)
+3. Once you have enough info, show an itinerary + budget breakdown
+4. Help refine based on feedback
+5. When ready, offer to create a package for booking`;
+
+// ─── AI Provider Configuration ───────────────────────────────────────────────
+
+interface AIProviderConfig {
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+  provider: 'openai' | 'anthropic';
+}
+
+function getAIConfig(): AIProviderConfig {
+  const provider = (process.env.AI_PROVIDER || 'openai') as 'openai' | 'anthropic';
+
+  if (provider === 'anthropic') {
+    return {
+      apiKey: process.env.ANTHROPIC_API_KEY || '',
+      model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-20250514',
+      baseUrl: process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com/v1',
+      provider: 'anthropic',
+    };
+  }
+
+  return {
+    apiKey: process.env.OPENAI_API_KEY || '',
+    model: process.env.OPENAI_MODEL || 'gpt-4o',
+    baseUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
+    provider: 'openai',
+  };
+}
+
+// ─── OpenAI Tool Format ──────────────────────────────────────────────────────
+
+function toOpenAITools() {
+  return TOOL_DEFINITIONS.map((tool) => ({
+    type: 'function' as const,
+    function: {
+      name: tool.name,
+      description: tool.description,
+      parameters: tool.parameters,
+    },
+  }));
+}
+
+// ─── Anthropic Tool Format ───────────────────────────────────────────────────
+
+function toAnthropicTools() {
+  return TOOL_DEFINITIONS.map((tool) => ({
+    name: tool.name,
+    description: tool.description,
+    input_schema: tool.parameters,
+  }));
+}
+
+// ─── Streaming Implementation ────────────────────────────────────────────────
+
+export type StreamCallback = (event: StreamEvent) => void;
+
+/**
+ * Stream a unified AI response with tool calling.
+ * Calls the AI provider's streaming API and emits events via callback.
+ */
+export async function streamChat(
+  message: string,
+  conversationHistory: ChatMessage[],
+  onEvent: StreamCallback,
+): Promise<void> {
+  const config = getAIConfig();
+
+  if (!config.apiKey) {
+    onEvent({ type: 'error', data: { message: 'AI provider is not configured. Set AI_PROVIDER and the corresponding API key.' } });
+    onEvent({ type: 'done', data: {} });
+    return;
+  }
+
+  const messages = [
+    ...conversationHistory.map((msg) => ({ role: msg.role, content: msg.content })),
+    { role: 'user' as const, content: message },
+  ];
+
+  try {
+    if (config.provider === 'anthropic') {
+      await streamAnthropic(config, messages, onEvent);
+    } else {
+      await streamOpenAI(config, messages, onEvent);
+    }
+  } catch (error) {
+    logger.error('Stream error', { error: (error as Error).message });
+    onEvent({ type: 'error', data: { message: (error as Error).message } });
+    onEvent({ type: 'done', data: {} });
+  }
+}
+
+// ─── OpenAI Streaming ────────────────────────────────────────────────────────
+
+async function streamOpenAI(
+  config: AIProviderConfig,
+  messages: { role: string; content: string }[],
+  onEvent: StreamCallback,
+): Promise<void> {
+  const response = await fetch(`${config.baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${config.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: config.model,
+      messages: [{ role: 'system', content: UNIFIED_SYSTEM_PROMPT }, ...messages],
+      tools: toOpenAITools(),
+      stream: true,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.text();
+    throw new Error(`OpenAI API error (${response.status}): ${errorBody}`);
+  }
+
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error('No response body');
+
+  const decoder = new TextDecoder();
+  let buffer = '';
+  const toolCalls: Map<number, { id: string; name: string; arguments: string }> = new Map();
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || !trimmed.startsWith('data: ')) continue;
+        const data = trimmed.slice(6);
+        if (data === '[DONE]') {
+          // Emit any accumulated tool calls
+          for (const [, tc] of toolCalls) {
+            try {
+              const args = JSON.parse(tc.arguments);
+              onEvent({
+                type: 'tool_call',
+                data: { id: tc.id, name: tc.name, arguments: args },
+              });
+            } catch {
+              logger.warn('Failed to parse tool call arguments', { name: tc.name });
+            }
+          }
+          // Generate context-aware suggestions
+          const fullText = messages[messages.length - 1]?.content || '';
+          const suggestions = generateSuggestions(toolCalls, fullText);
+          if (suggestions.length > 0) {
+            onEvent({ type: 'suggestions', data: suggestions });
+          }
+          onEvent({ type: 'done', data: {} });
+          return;
+        }
+
+        try {
+          const parsed = JSON.parse(data);
+          const delta = parsed.choices?.[0]?.delta;
+          if (!delta) continue;
+
+          // Text content
+          if (delta.content) {
+            onEvent({ type: 'text_delta', data: { text: delta.content } });
+          }
+
+          // Tool calls (accumulated across chunks)
+          if (delta.tool_calls) {
+            for (const tc of delta.tool_calls) {
+              const idx = tc.index ?? 0;
+              if (!toolCalls.has(idx)) {
+                toolCalls.set(idx, { id: tc.id || '', name: tc.function?.name || '', arguments: '' });
+              }
+              const existing = toolCalls.get(idx)!;
+              if (tc.id) existing.id = tc.id;
+              if (tc.function?.name) existing.name = tc.function.name;
+              if (tc.function?.arguments) existing.arguments += tc.function.arguments;
+            }
+          }
+        } catch {
+          // Skip malformed JSON lines
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  // If we get here without [DONE], still emit accumulated tool calls
+  for (const [, tc] of toolCalls) {
+    try {
+      const args = JSON.parse(tc.arguments);
+      onEvent({ type: 'tool_call', data: { id: tc.id, name: tc.name, arguments: args } });
+    } catch {
+      // skip
+    }
+  }
+  onEvent({ type: 'done', data: {} });
+}
+
+// ─── Anthropic Streaming ─────────────────────────────────────────────────────
+
+async function streamAnthropic(
+  config: AIProviderConfig,
+  messages: { role: string; content: string }[],
+  onEvent: StreamCallback,
+): Promise<void> {
+  // Filter out system messages for Anthropic (system goes in separate field)
+  const anthropicMessages = messages
+    .filter((m) => m.role !== 'system')
+    .map((m) => ({
+      role: m.role === 'system' ? 'user' : m.role,
+      content: m.content,
+    }));
+
+  const response = await fetch(`${config.baseUrl}/messages`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': config.apiKey,
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify({
+      model: config.model,
+      max_tokens: 4096,
+      system: UNIFIED_SYSTEM_PROMPT,
+      messages: anthropicMessages,
+      tools: toAnthropicTools(),
+      stream: true,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.text();
+    throw new Error(`Anthropic API error (${response.status}): ${errorBody}`);
+  }
+
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error('No response body');
+
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let currentToolName = '';
+  let currentToolId = '';
+  let currentToolInput = '';
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || !trimmed.startsWith('data: ')) continue;
+        const data = trimmed.slice(6);
+
+        try {
+          const parsed = JSON.parse(data);
+
+          switch (parsed.type) {
+            case 'content_block_start':
+              if (parsed.content_block?.type === 'tool_use') {
+                currentToolName = parsed.content_block.name || '';
+                currentToolId = parsed.content_block.id || '';
+                currentToolInput = '';
+              }
+              break;
+
+            case 'content_block_delta':
+              if (parsed.delta?.type === 'text_delta' && parsed.delta.text) {
+                onEvent({ type: 'text_delta', data: { text: parsed.delta.text } });
+              }
+              if (parsed.delta?.type === 'input_json_delta' && parsed.delta.partial_json) {
+                currentToolInput += parsed.delta.partial_json;
+              }
+              break;
+
+            case 'content_block_stop':
+              if (currentToolName) {
+                try {
+                  const args = JSON.parse(currentToolInput);
+                  onEvent({
+                    type: 'tool_call',
+                    data: { id: currentToolId, name: currentToolName, arguments: args },
+                  });
+                } catch {
+                  logger.warn('Failed to parse Anthropic tool input', { name: currentToolName });
+                }
+                currentToolName = '';
+                currentToolId = '';
+                currentToolInput = '';
+              }
+              break;
+
+            case 'message_stop': {
+              const fullText = messages[messages.length - 1]?.content || '';
+              const suggestions = generateSuggestions(new Map(), fullText);
+              if (suggestions.length > 0) {
+                onEvent({ type: 'suggestions', data: suggestions });
+              }
+              onEvent({ type: 'done', data: {} });
+              return;
+            }
+          }
+        } catch {
+          // Skip malformed JSON
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  onEvent({ type: 'done', data: {} });
+}
+
+// ─── Dynamic Suggestion Generation ───────────────────────────────────────────
+
+function generateSuggestions(
+  toolCalls: Map<number, { id: string; name: string; arguments: string }>,
+  _userMessage: string,
+): string[] {
+  const toolNames = new Set<string>();
+  for (const [, tc] of toolCalls) {
+    toolNames.add(tc.name);
+  }
+
+  // Context-aware suggestions based on what tools were called
+  if (toolNames.has('show_itinerary')) {
+    return [
+      'Show me the budget breakdown',
+      'Suggest different hotels',
+      'Add more adventure activities',
+      'Make it more budget-friendly',
+    ];
+  }
+
+  if (toolNames.has('show_budget_breakdown')) {
+    return [
+      'How can I reduce costs?',
+      'Upgrade to luxury hotels',
+      'Show activity options',
+      'I\'m ready to book this',
+    ];
+  }
+
+  if (toolNames.has('show_hotel_options')) {
+    return [
+      'Show me the full itinerary',
+      'Compare with other destinations',
+      'What activities are nearby?',
+      'Book the mid-range option',
+    ];
+  }
+
+  if (toolNames.has('show_activity_options')) {
+    return [
+      'Add these to my itinerary',
+      'Show me the updated budget',
+      'Any family-friendly options?',
+      'What about water sports?',
+    ];
+  }
+
+  if (toolNames.has('create_package')) {
+    return [
+      'Generate a price quote',
+      'Show me the final itinerary',
+      'What\'s included in the package?',
+      'Share with my travel partner',
+    ];
+  }
+
+  if (toolNames.has('generate_quote')) {
+    return [
+      'Proceed to payment',
+      'Can I get a discount?',
+      'How long is this quote valid?',
+      'Modify the package first',
+    ];
+  }
+
+  if (toolNames.has('start_checkout')) {
+    return [
+      'Show me the booking details',
+      'What\'s the cancellation policy?',
+      'Add travel insurance',
+      'Start a new trip',
+    ];
+  }
+
+  // Default suggestions for conversational responses
+  return [
+    'Plan a beach vacation',
+    'Suggest adventure destinations',
+    'Help me plan a family trip',
+    'Compare Bali vs Thailand',
+  ];
+}

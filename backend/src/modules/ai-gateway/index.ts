@@ -1,6 +1,7 @@
-// AI Gateway Module — Intent parsing, itinerary generation, content enrichment, recommendations
+// AI Gateway Module — Intent parsing, itinerary generation, content enrichment, recommendations, streaming
 export { aiGatewayRoutes } from './ai-gateway.routes.js';
 export { createAIGatewayService } from './ai-gateway.service.js';
+export { streamChat } from './ai-stream.service.js';
 export type {
   AIGatewayService,
   ChatMessage,
@@ -12,3 +13,4 @@ export type {
   UserPreferences,
   Recommendation,
 } from './ai-gateway.service.js';
+export type { StreamEvent, ToolCall, ToolDefinition } from './ai-stream.service.js';

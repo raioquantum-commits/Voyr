@@ -1,8 +1,9 @@
 /**
  * AI Gateway Routes — Express router for AI-assisted trip planning endpoints.
  *
- * POST /ai/chat       — Parse user intent from a chat message
- * POST /ai/itinerary  — Generate a structured itinerary from trip intent
+ * POST /ai/chat       — Parse user intent from a chat message (legacy)
+ * POST /ai/itinerary  — Generate a structured itinerary from trip intent (legacy)
+ * POST /ai/stream     — Unified streaming endpoint with tool calling (SSE)
  * POST /ai/enrich     — Enrich content for a destination
  * POST /ai/recommend  — Get personalized travel recommendations
  *
@@ -12,11 +13,21 @@
 import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createAIGatewayService } from './ai-gateway.service.js';
+import { streamChat } from './ai-stream.service.js';
+import type { StreamEvent } from './ai-stream.service.js';
 import { ValidationError } from '../../infra/error-handler.js';
+import { createLogger } from '../../infra/index.js';
+import { createPackageService } from '../package/package.service.js';
+import { createQuoteService } from '../quote/quote.service.js';
+import { createPaymentService } from '../payment/payment.service.js';
 import type { ChatMessage, TripIntent, UserPreferences } from './ai-gateway.service.js';
 
 const router = Router();
 const aiGatewayService = createAIGatewayService();
+const streamLogger = createLogger('ai-stream-route');
+const packageService = createPackageService();
+const quoteService = createQuoteService();
+const paymentService = createPaymentService();
 
 // ─── Validation Helpers ──────────────────────────────────────────────────────
 
@@ -30,7 +41,165 @@ function requireString(value: unknown, field: string): string {
 // ─── Routes ──────────────────────────────────────────────────────────────────
 
 /**
- * POST /ai/chat
+ * POST /ai/stream
+ * Body: { message: string, conversation_history?: ChatMessage[] }
+ * Returns: Server-Sent Events stream with text deltas, tool calls, and suggestions
+ *
+ * SSE event format:
+ *   data: {"type":"text_delta","data":{"text":"Hello"}}
+ *   data: {"type":"tool_call","data":{"id":"...","name":"show_itinerary","arguments":{...}}}
+ *   data: {"type":"suggestions","data":["suggestion1","suggestion2"]}
+ *   data: {"type":"done","data":{}}
+ */
+router.post('/stream', async (req: Request, res: Response, _next: NextFunction) => {
+  const message = typeof req.body.message === 'string' ? req.body.message.trim() : '';
+  if (!message) {
+    res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'message is required' } });
+    return;
+  }
+
+  const conversationHistory: ChatMessage[] = Array.isArray(req.body.conversation_history)
+    ? req.body.conversation_history.filter(
+        (entry: ChatMessage) =>
+          entry.role &&
+          ['user', 'assistant', 'system'].includes(entry.role) &&
+          typeof entry.content === 'string',
+      )
+    : [];
+
+  // Set SSE headers
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    'Connection': 'keep-alive',
+    'X-Accel-Buffering': 'no', // Disable nginx buffering
+  });
+
+  // Handle client disconnect
+  let clientDisconnected = false;
+  req.on('close', () => {
+    clientDisconnected = true;
+  });
+
+  const userId = (req.headers['x-user-id'] as string) || 'demo-user';
+
+  /**
+   * Server-side tool execution for booking tools.
+   * When the AI calls create_package, generate_quote, or start_checkout,
+   * we execute them against the real backend services and emit tool_result events.
+   */
+  async function executeBookingTool(
+    toolName: string,
+    args: Record<string, unknown>,
+  ): Promise<{ success: boolean; data: Record<string, unknown> }> {
+    try {
+      switch (toolName) {
+        case 'create_package': {
+          const result = await packageService.createPackage(userId, {
+            destination: args.destination as string,
+            nights: args.nights as number,
+            people: args.people as number,
+          });
+          streamLogger.info('Package created via AI tool', { packageId: result.package_id });
+          return { success: true, data: { package_id: result.package_id } };
+        }
+        case 'generate_quote': {
+          const result = await quoteService.generateQuote({
+            package_id: args.package_id as string,
+          });
+          streamLogger.info('Quote generated via AI tool', { quoteId: result.quote_id });
+          return {
+            success: true,
+            data: {
+              quote_id: result.quote_id,
+              final_amount: result.final_amount,
+              valid_until: result.valid_until,
+            },
+          };
+        }
+        case 'start_checkout': {
+          const idempotencyKey = `checkout-${args.quote_id}-${Date.now()}`;
+          const result = await paymentService.createSession(
+            { quote_id: args.quote_id as string },
+            idempotencyKey,
+          );
+          streamLogger.info('Checkout started via AI tool', { paymentId: result.payment_id });
+          return {
+            success: true,
+            data: {
+              checkout_url: result.checkout_url,
+              payment_id: result.payment_id,
+            },
+          };
+        }
+        default:
+          return { success: false, data: { error: `Unknown booking tool: ${toolName}` } };
+      }
+    } catch (error) {
+      streamLogger.error('Booking tool execution failed', {
+        tool: toolName,
+        error: (error as Error).message,
+      });
+      return { success: false, data: { error: (error as Error).message } };
+    }
+  }
+
+  const BOOKING_TOOLS = new Set(['create_package', 'generate_quote', 'start_checkout']);
+
+  try {
+    await streamChat(message, conversationHistory, async (event: StreamEvent) => {
+      if (clientDisconnected) return;
+
+      // Intercept booking tool calls and execute them server-side
+      if (event.type === 'tool_call') {
+        const toolData = event.data as { id: string; name: string; arguments: Record<string, unknown> };
+        if (BOOKING_TOOLS.has(toolData.name)) {
+          // First emit the tool call so the frontend shows the UI
+          try { res.write(`data: ${JSON.stringify(event)}\n\n`); } catch { /* */ }
+
+          // Execute the tool server-side
+          const result = await executeBookingTool(toolData.name, toolData.arguments);
+
+          // Emit the tool result with real data
+          try {
+            res.write(`data: ${JSON.stringify({
+              type: 'tool_result',
+              data: {
+                tool_call_id: toolData.id,
+                tool_name: toolData.name,
+                ...result,
+              },
+            })}\n\n`);
+          } catch { /* */ }
+          return;
+        }
+      }
+
+      try {
+        res.write(`data: ${JSON.stringify(event)}\n\n`);
+      } catch {
+        // Client disconnected mid-write
+      }
+    });
+  } catch (error) {
+    streamLogger.error('Stream handler error', { error: (error as Error).message });
+    if (!clientDisconnected) {
+      try {
+        res.write(`data: ${JSON.stringify({ type: 'error', data: { message: 'Internal server error' } })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: 'done', data: {} })}\n\n`);
+      } catch {
+        // ignore
+      }
+    }
+  } finally {
+    if (!clientDisconnected) {
+      res.end();
+    }
+  }
+});
+
+/**
+ * POST /ai/chat (legacy)
  * Body: { message: string, conversation_history?: ChatMessage[] }
  * Returns: TripIntent parsed from the user's message
  */
