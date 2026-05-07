@@ -1,5 +1,24 @@
 "use client";
 
+/**
+ * useStreamChat — React hook for SSE-based AI chat with generative UI and booking flow.
+ *
+ * Manages:
+ * - Connection to POST /ai/stream with SSE parsing
+ * - Conversation persistence (create, load, save messages)
+ * - Booking state machine (package → quote → checkout)
+ * - Message regeneration and streaming abort
+ * - Dynamic suggestion generation
+ *
+ * Stream events handled:
+ *   text_delta  — Token-by-token content for progressive rendering
+ *   tool_call   — Structured data for generative UI components
+ *   tool_result — Server-side execution results (package, quote, checkout)
+ *   suggestions — Context-aware follow-up suggestions
+ *   done        — Stream complete
+ *   error       — Server-side error
+ */
+
 import { useState, useRef, useCallback, useEffect } from "react";
 import type {
   ToolCallData,
