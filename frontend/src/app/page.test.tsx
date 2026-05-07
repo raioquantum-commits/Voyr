@@ -2,6 +2,12 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import Home from './page';
 
+// Mock Next.js navigation
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // Mock fetch to prevent issues when running alongside other test files
 globalThis.fetch = vi.fn(() =>
   Promise.resolve({ ok: false, json: () => Promise.resolve({}) } as Response)
@@ -44,7 +50,11 @@ describe('Landing Page', () => {
     expect(screen.getAllByText('When?').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Travelers').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Budget').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('Create My Trip').length).toBeGreaterThanOrEqual(1);
+    // The form now has a real input for destination
+    const destInput = screen.getByPlaceholderText('e.g. Bali, Thailand');
+    expect(destInput).toBeDefined();
+    // Create My Trip button
+    expect(screen.getAllByText(/Create My Trip/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders the features section with 4 cards', () => {

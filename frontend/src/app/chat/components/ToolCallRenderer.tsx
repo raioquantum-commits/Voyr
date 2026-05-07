@@ -10,6 +10,7 @@ import ComparisonCard from "./ComparisonCard";
 import PackageCreatedCard from "./PackageCreatedCard";
 import QuoteCard from "./QuoteCard";
 import CheckoutCard from "./CheckoutCard";
+import VisaInfoCard from "./VisaInfoCard";
 
 interface ToolCallRendererProps {
   toolCall: ToolCallData;
@@ -133,6 +134,21 @@ export default function ToolCallRenderer({ toolCall }: ToolCallRendererProps) {
           quote_id={args.quote_id as string}
           checkout_url={args.checkout_url as string | undefined}
           payment_id={args.payment_id as string | undefined}
+        />
+      );
+
+    case "show_visa_info":
+      return (
+        <VisaInfoCard
+          destination={args.destination as string}
+          passport_country={args.passport_country as string}
+          visa_status={args.visa_status as string}
+          visa_type={args.visa_type as string | undefined}
+          max_stay_days={args.max_stay_days as number | undefined}
+          notes={args.notes as string | undefined}
+          official_source_url={args.official_source_url as string | undefined}
+          recommendations={args.recommendations as string[] | undefined}
+          documents={args.documents as Array<{ document_type: string; is_required: boolean; description?: string }> | undefined}
         />
       );
 

@@ -1,4 +1,7 @@
-import React from "react";
+"use client";
+
+import React, { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   PiPaperPlaneRightFill,
   PiCaretDownBold,
@@ -14,88 +17,47 @@ import {
   PiCreditCardFill,
   PiBriefcaseFill,
   PiArrowRightBold,
+  PiMinusBold,
+  PiPlusBold,
 } from "react-icons/pi";
 
+// ─── Static Data ─────────────────────────────────────────────────────────────
+
 const destinations = [
-  {
-    name: "Bali, Indonesia",
-    price: "₹29,999",
-    tag: "Bestseller",
-    image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    name: "Maldives",
-    price: "₹49,999",
-    image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    name: "Dubai, UAE",
-    price: "₹33,999",
-    image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=80",
-  },
-  {
-    name: "Switzerland",
-    price: "₹79,999",
-    image: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=900&q=80",
-  },
+  { name: "Bali, Indonesia", code: "ID", price: "₹29,999", tag: "Bestseller", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=900&q=80" },
+  { name: "Maldives", code: "MV", price: "₹49,999", image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80" },
+  { name: "Dubai, UAE", code: "AE", price: "₹33,999", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=80" },
+  { name: "Switzerland", code: "CH", price: "₹79,999", image: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=900&q=80" },
 ];
 
 const features = [
-  {
-    icon: <PiMagicWandFill className="h-6 w-6" />,
-    title: "AI-Powered Itineraries",
-    body: "Smart recommendations tailored just for you",
-    bg: "bg-violet-100",
-    color: "text-violet-600",
-  },
-  {
-    icon: <PiShieldCheckFill className="h-6 w-6" />,
-    title: "Best Price Guarantee",
-    body: "We ensure you get the best value always",
-    bg: "bg-emerald-100",
-    color: "text-emerald-600",
-  },
-  {
-    icon: <PiWalletFill className="h-6 w-6" />,
-    title: "Secure Payments",
-    body: "100% secure payment and booking",
-    bg: "bg-orange-100",
-    color: "text-orange-500",
-  },
-  {
-    icon: <PiHeadsetFill className="h-6 w-6" />,
-    title: "24/7 Support",
-    body: "We're here for you, anytime, anywhere",
-    bg: "bg-blue-100",
-    color: "text-blue-600",
-  },
+  { icon: <PiMagicWandFill className="h-6 w-6" />, title: "AI-Powered Itineraries", body: "Smart recommendations tailored just for you", bg: "bg-violet-100", color: "text-violet-600" },
+  { icon: <PiShieldCheckFill className="h-6 w-6" />, title: "Best Price Guarantee", body: "We ensure you get the best value always", bg: "bg-emerald-100", color: "text-emerald-600" },
+  { icon: <PiWalletFill className="h-6 w-6" />, title: "Secure Payments", body: "100% secure payment and booking", bg: "bg-orange-100", color: "text-orange-500" },
+  { icon: <PiHeadsetFill className="h-6 w-6" />, title: "24/7 Support", body: "We're here for you, anytime, anywhere", bg: "bg-blue-100", color: "text-blue-600" },
 ];
 
 const steps = [
-  {
-    icon: <PiChatCircleDotsFill className="h-8 w-8" />,
-    iconClass: "text-slate-600",
-    title: "Tell Us Your Preferences",
-    body: "Share your destination, dates, budget and travel style.",
-  },
-  {
-    icon: <PiMagicWandFill className="h-8 w-8" />,
-    iconClass: "text-amber-500",
-    title: "AI Builds Your Itinerary",
-    body: "Our AI creates a personalized itinerary just for you.",
-  },
-  {
-    icon: <PiCreditCardFill className="h-8 w-8" />,
-    iconClass: "text-orange-500",
-    title: "Review & Book",
-    body: "Customize if needed and secure your booking.",
-  },
-  {
-    icon: <PiBriefcaseFill className="h-8 w-8" />,
-    iconClass: "text-slate-700",
-    title: "Pack Your Bags",
-    body: "Get your vouchers and enjoy a hassle-free trip.",
-  },
+  { icon: <PiChatCircleDotsFill className="h-8 w-8" />, iconClass: "text-slate-600", title: "Tell Us Your Preferences", body: "Share your destination, dates, budget and travel style." },
+  { icon: <PiMagicWandFill className="h-8 w-8" />, iconClass: "text-amber-500", title: "AI Builds Your Itinerary", body: "Our AI creates a personalized itinerary just for you." },
+  { icon: <PiCreditCardFill className="h-8 w-8" />, iconClass: "text-orange-500", title: "Review & Book", body: "Customize if needed and secure your booking." },
+  { icon: <PiBriefcaseFill className="h-8 w-8" />, iconClass: "text-slate-700", title: "Pack Your Bags", body: "Get your vouchers and enjoy a hassle-free trip." },
+];
+
+const budgetOptions = [
+  { label: "Any budget", value: "" },
+  { label: "Under ₹30,000", value: "under 30000" },
+  { label: "₹30,000 – ₹60,000", value: "30000-60000" },
+  { label: "₹60,000 – ₹1,00,000", value: "60000-100000" },
+  { label: "₹1,00,000 – ₹2,00,000", value: "100000-200000" },
+  { label: "Above ₹2,00,000", value: "above 200000" },
+];
+
+const travelerAvatars = [
+  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=80&q=80",
+  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=80&q=80",
+  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80",
+  "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=80&q=80",
 ];
 
 function Logo() {
@@ -112,12 +74,396 @@ function Logo() {
   );
 }
 
-const travelerAvatars = [
-  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=80&q=80",
-  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=80&q=80",
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80",
-  "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=80&q=80",
-];
+// ─── Traveler Picker ─────────────────────────────────────────────────────────
+
+function TravelerPicker({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm transition-all duration-200 hover:border-violet-300 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
+      >
+        <div className="flex items-center gap-3">
+          <PiUsersFill className="h-5 w-5 text-slate-400" />
+          <span className="text-slate-700">{value} {value === 1 ? "Traveler" : "Travelers"}</span>
+        </div>
+        <PiCaretDownBold className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="absolute left-0 right-0 top-full z-20 mt-2 rounded-xl border border-slate-200 bg-white p-5 shadow-xl animate-scale-in">
+          <div className="space-y-4">
+            {/* Adults row */}
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-sm font-semibold text-slate-800">Adults</div>
+                <div className="text-xs text-slate-400">Age 13+</div>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onChange(Math.max(1, value - 1))}
+                  disabled={value <= 1}
+                  className="btn-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all duration-150 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-500"
+                >
+                  <PiMinusBold className="h-3.5 w-3.5" />
+                </button>
+                <span className="w-8 text-center text-base font-bold text-slate-900">{value}</span>
+                <button
+                  type="button"
+                  onClick={() => onChange(Math.min(20, value + 1))}
+                  disabled={value >= 20}
+                  className="btn-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all duration-150 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-500"
+                >
+                  <PiPlusBold className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="btn-press mt-4 w-full rounded-lg bg-violet-600 py-2.5 text-sm font-bold text-white shadow-sm shadow-violet-200 transition-all duration-200 hover:bg-violet-700"
+          >
+            Done
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Date Picker ─────────────────────────────────────────────────────────────
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function DatePicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const now = new Date();
+  const [viewYear, setViewYear] = useState(now.getFullYear());
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  const selectedMonth = value ? parseInt(value.split("-")[1], 10) - 1 : -1;
+  const selectedYear = value ? parseInt(value.split("-")[0], 10) : -1;
+
+  const handleSelect = (monthIdx: number) => {
+    const m = String(monthIdx + 1).padStart(2, "0");
+    onChange(`${viewYear}-${m}`);
+    setOpen(false);
+  };
+
+  const displayText = value
+    ? `${MONTHS[selectedMonth]} ${selectedYear}`
+    : "";
+
+  const isPast = (monthIdx: number) => {
+    if (viewYear > now.getFullYear()) return false;
+    if (viewYear < now.getFullYear()) return true;
+    return monthIdx < now.getMonth();
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm transition-all duration-200 hover:border-violet-300 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
+      >
+        <div className="flex items-center gap-3">
+          <PiCalendarBlankFill className="h-5 w-5 text-slate-400" />
+          <span className={value ? "text-slate-700" : "text-slate-400"}>
+            {displayText || "Select month"}
+          </span>
+        </div>
+        <PiCaretDownBold className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="absolute left-0 right-0 top-full z-20 mt-2 rounded-xl border border-slate-200 bg-white p-4 shadow-xl animate-scale-in">
+          {/* Year navigation */}
+          <div className="mb-3 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setViewYear((y) => Math.max(now.getFullYear(), y - 1))}
+              disabled={viewYear <= now.getFullYear()}
+              className="btn-press flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-30"
+            >
+              <PiCaretDownBold className="h-3.5 w-3.5 rotate-90" />
+            </button>
+            <span className="text-sm font-bold text-slate-800">{viewYear}</span>
+            <button
+              type="button"
+              onClick={() => setViewYear((y) => Math.min(now.getFullYear() + 2, y + 1))}
+              disabled={viewYear >= now.getFullYear() + 2}
+              className="btn-press flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-30"
+            >
+              <PiCaretDownBold className="h-3.5 w-3.5 -rotate-90" />
+            </button>
+          </div>
+          {/* Month grid */}
+          <div className="grid grid-cols-3 gap-1.5">
+            {MONTHS.map((m, idx) => {
+              const past = isPast(idx);
+              const selected = selectedYear === viewYear && selectedMonth === idx;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  disabled={past}
+                  onClick={() => handleSelect(idx)}
+                  className={`btn-press rounded-lg py-2 text-xs font-semibold transition-all duration-150 ${
+                    selected
+                      ? "bg-violet-600 text-white shadow-sm shadow-violet-200"
+                      : past
+                        ? "text-slate-300 cursor-not-allowed"
+                        : "text-slate-600 hover:bg-violet-50 hover:text-violet-700"
+                  }`}
+                >
+                  {m}
+                </button>
+              );
+            })}
+          </div>
+          {value && (
+            <button
+              type="button"
+              onClick={() => { onChange(""); setOpen(false); }}
+              className="mt-3 w-full text-center text-xs font-semibold text-slate-400 transition-colors hover:text-red-500"
+            >
+              Clear selection
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Budget Picker ───────────────────────────────────────────────────────────
+
+function BudgetPicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  const selected = budgetOptions.find((o) => o.value === value) || budgetOptions[0];
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm transition-all duration-200 hover:border-violet-300 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
+      >
+        <span className="font-semibold text-slate-600">₹</span>
+        <span className={value ? "text-slate-700" : "text-slate-400"}>{selected.label}</span>
+      </button>
+      {open && (
+        <div className="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl animate-scale-in">
+          {budgetOptions.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => { onChange(opt.value); setOpen(false); }}
+              className={`flex w-full px-4 py-3 text-left text-sm transition-colors hover:bg-violet-50 ${
+                value === opt.value ? "bg-violet-50 font-semibold text-violet-700" : "text-slate-600"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Trip Creation Form ──────────────────────────────────────────────────────
+
+function TripForm() {
+  const router = useRouter();
+  const [destination, setDestination] = useState("");
+  const [dates, setDates] = useState("");
+  const [travelers, setTravelers] = useState(2);
+  const [budget, setBudget] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleSubmit = () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+
+    // Build a natural language message from the form values
+    const parts: string[] = [];
+
+    if (destination.trim()) {
+      parts.push(`I want to plan a trip to ${destination.trim()}`);
+    } else {
+      parts.push("I want to plan a trip");
+    }
+
+    parts.push(`for ${travelers} ${travelers === 1 ? "person" : "people"}`);
+
+    if (dates) {
+      const [y, m] = dates.split("-");
+      const monthName = ["January","February","March","April","May","June","July","August","September","October","November","December"][parseInt(m, 10) - 1];
+      parts.push(`in ${monthName} ${y}`);
+    }
+
+    if (budget) {
+      const budgetLabel = budgetOptions.find((o) => o.value === budget)?.label || budget;
+      parts.push(`with a budget of ${budgetLabel}`);
+    }
+
+    const message = parts.join(" ") + ". Please suggest an itinerary with a budget breakdown.";
+
+    // Navigate to chat with the pre-filled message as a query param
+    router.push(`/chat?message=${encodeURIComponent(message)}`);
+  };
+
+  const handleDestinationClick = (name: string) => {
+    setDestination(name);
+    inputRef.current?.focus();
+  };
+
+  return (
+    <>
+      <div className="mt-10 max-w-6xl rounded-2xl border border-slate-200 bg-white/95 shadow-2xl shadow-slate-300/40 backdrop-blur-xl animate-slide-up stagger-8">
+        <div className="flex border-b border-slate-200 px-6">
+          <button className="flex items-center gap-2 border-b-2 border-violet-600 px-4 py-5 text-sm font-bold text-violet-600">
+            <PiMagicWandFill className="h-4 w-4" /> Create with AI
+          </button>
+          <a href="/chat" className="px-8 py-5 text-sm font-semibold text-slate-600 hover:text-slate-950 transition-colors">Build Your Own</a>
+        </div>
+
+        <div className="grid gap-5 px-6 py-7 lg:grid-cols-[1.2fr_1fr_1fr_1fr_auto]">
+          {/* Destination */}
+          <label className="block">
+            <span className="mb-3 block text-sm font-bold text-slate-700">Where to?</span>
+            <div className="relative">
+              <PiMapPinFill className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+                placeholder="e.g. Bali, Thailand"
+                className="w-full rounded-xl border border-slate-200 bg-white py-4 pl-12 pr-4 text-sm text-slate-700 placeholder:text-slate-400 transition-all duration-200 hover:border-violet-300 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
+              />
+            </div>
+          </label>
+
+          {/* Dates */}
+          <div>
+            <span className="mb-3 block text-sm font-bold text-slate-700">When?</span>
+            <DatePicker value={dates} onChange={setDates} />
+          </div>
+
+          {/* Travelers */}
+          <div>
+            <span className="mb-3 block text-sm font-bold text-slate-700">Travelers</span>
+            <TravelerPicker value={travelers} onChange={setTravelers} />
+          </div>
+
+          {/* Budget */}
+          <div>
+            <span className="mb-3 block text-sm font-bold text-slate-700">Budget</span>
+            <BudgetPicker value={budget} onChange={setBudget} />
+          </div>
+
+          {/* Submit */}
+          <div className="flex items-end">
+            <button
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+              className="btn-press flex h-[54px] min-w-48 items-center justify-center gap-2 rounded-xl bg-violet-600 px-7 text-sm font-bold text-white shadow-xl shadow-violet-200 transition-all duration-200 hover:bg-violet-700 hover:shadow-2xl hover:shadow-violet-300 hover:scale-[1.02] disabled:opacity-60"
+            >
+              {isSubmitting ? (
+                <span className="flex items-center gap-2">
+                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  Creating...
+                </span>
+              ) : (
+                <>
+                  <PiMagicWandFill className="h-4 w-4" /> Create My Trip
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 px-8 pb-7 text-sm text-slate-500">
+          <div className="flex -space-x-2">
+            {travelerAvatars.map((src) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={src} src={src} alt="Traveler" className="h-8 w-8 rounded-full border-2 border-white object-cover" />
+            ))}
+          </div>
+          <span>10,000+ travelers already planned their dream trips with AI</span>
+        </div>
+      </div>
+
+      {/* Quick destination picks below the form */}
+      <div className="mt-4 flex flex-wrap items-center gap-2 px-2">
+        <span className="text-xs font-semibold text-slate-400">Popular:</span>
+        {["Bali", "Maldives", "Dubai", "Thailand", "Switzerland", "Japan"].map((d) => (
+          <button
+            key={d}
+            onClick={() => handleDestinationClick(d)}
+            className="btn-press rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:border-violet-300 hover:text-violet-600 hover:shadow-md"
+          >
+            {d}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// ─── Main Page ───────────────────────────────────────────────────────────────
 
 export default function Home() {
   return (
@@ -147,6 +493,7 @@ export default function Home() {
         {/* Hero Section */}
         <section className="relative overflow-hidden">
           <div className="absolute inset-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=90"
               alt="Tropical island coastline"
@@ -169,59 +516,8 @@ export default function Home() {
               </p>
             </div>
 
-            {/* Trip Creation Form */}
-            <div className="mt-10 max-w-6xl rounded-2xl border border-slate-200 bg-white/95 shadow-2xl shadow-slate-300/40 backdrop-blur-xl animate-slide-up stagger-8">
-              <div className="flex border-b border-slate-200 px-6">
-                <button className="flex items-center gap-2 border-b-2 border-violet-600 px-4 py-5 text-sm font-bold text-violet-600">
-                  <PiMagicWandFill className="h-4 w-4" /> Create with AI
-                </button>
-                <a href="/chat" className="px-8 py-5 text-sm font-semibold text-slate-600 hover:text-slate-950 transition-colors">Build Your Own</a>
-              </div>
-
-              <div className="grid gap-5 px-6 py-7 lg:grid-cols-[1.2fr_1fr_1fr_1fr_auto]">
-                <label className="block">
-                  <span className="mb-3 block text-sm font-bold text-slate-700">Where to?</span>
-                  <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-4 text-slate-400">
-                    <PiMapPinFill className="h-5 w-5" />
-                    <span className="text-sm">e.g. Bali, Thailand</span>
-                  </div>
-                </label>
-                <label className="block">
-                  <span className="mb-3 block text-sm font-bold text-slate-700">When?</span>
-                  <div className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-4 text-slate-400">
-                    <span className="text-sm">Select dates</span>
-                    <PiCalendarBlankFill className="h-5 w-5" />
-                  </div>
-                </label>
-                <label className="block">
-                  <span className="mb-3 block text-sm font-bold text-slate-700">Travelers</span>
-                  <div className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-4 text-slate-600">
-                    <span className="text-sm">2 Travelers</span>
-                    <PiUsersFill className="h-5 w-5 text-slate-400" />
-                  </div>
-                </label>
-                <label className="block">
-                  <span className="mb-3 block text-sm font-bold text-slate-700">Budget</span>
-                  <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-4 text-slate-600">
-                    <span className="font-semibold">₹</span>
-                    <span className="text-sm">Any budget</span>
-                  </div>
-                </label>
-                <div className="flex items-end">
-                  <a href="/chat" className="btn-press flex h-[54px] min-w-48 items-center justify-center gap-2 rounded-xl bg-violet-600 px-7 text-sm font-bold text-white shadow-xl shadow-violet-200 transition-all duration-200 hover:bg-violet-700 hover:shadow-2xl hover:shadow-violet-300 hover:scale-[1.02]">
-                    <PiMagicWandFill className="h-4 w-4" /> Create My Trip
-                  </a>
-                </div>
-              </div>
-              <div className="flex items-center gap-4 px-8 pb-7 text-sm text-slate-500">
-                <div className="flex -space-x-2">
-                  {travelerAvatars.map((src) => (
-                    <img key={src} src={src} alt="Traveler" className="h-8 w-8 rounded-full border-2 border-white object-cover" />
-                  ))}
-                </div>
-                <span>10,000+ travelers already planned their dream trips with AI</span>
-              </div>
-            </div>
+            {/* Interactive Trip Creation Form */}
+            <TripForm />
           </div>
         </section>
 
@@ -253,12 +549,20 @@ export default function Home() {
           <div className="relative grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
             {destinations.map((d, idx) => (
               <article key={d.name} className="group relative h-72 overflow-hidden rounded-xl shadow-xl shadow-slate-200 card-hover animate-slide-up" style={{ animationDelay: `${idx * 100}ms` }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={d.image} alt={d.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                 {d.tag && <div className="absolute left-5 top-5 rounded-full bg-violet-600 px-4 py-2 text-xs font-bold text-white">{d.tag}</div>}
                 <div className="absolute bottom-5 left-5 right-5 text-white">
                   <h3 className="text-xl font-bold">{d.name}</h3>
                   <p className="mt-1 text-sm text-white/85">Starting from {d.price}</p>
+                  <a
+                    href={`/travel-visa?destination=${d.code}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm hover:bg-white/30 transition-colors"
+                  >
+                    🛂 Check Visa
+                  </a>
                 </div>
               </article>
             ))}

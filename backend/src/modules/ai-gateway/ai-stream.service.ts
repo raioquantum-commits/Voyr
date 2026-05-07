@@ -221,6 +221,37 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       required: ['title', 'options'],
     },
   },
+  {
+    name: 'show_visa_info',
+    description: 'Display visa requirements and entry information for a destination. Call this when the user asks about visa requirements, travel documents, or entry rules for a country.',
+    parameters: {
+      type: 'object',
+      properties: {
+        destination: { type: 'string', description: 'Destination country name' },
+        passport_country: { type: 'string', description: 'User passport country (e.g., India, USA). Ask the user if not provided.' },
+        visa_status: { type: 'string', description: 'Visa status: visa_free, visa_on_arrival, eta_required, evisa_available, visa_required' },
+        visa_type: { type: 'string', description: 'Type of visa required (e.g., Tourist, Schengen, e-Visa)' },
+        max_stay_days: { type: 'number', description: 'Maximum allowed stay in days' },
+        notes: { type: 'string', description: 'Important notes about the visa' },
+        official_source_url: { type: 'string', description: 'URL to official visa application portal' },
+        recommendations: { type: 'array', items: { type: 'string' }, description: 'Actionable steps for the user' },
+        documents: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              document_type: { type: 'string' },
+              is_required: { type: 'boolean' },
+              description: { type: 'string' },
+            },
+            required: ['document_type', 'is_required'],
+          },
+          description: 'Required documents for visa application',
+        },
+      },
+      required: ['destination', 'passport_country', 'visa_status'],
+    },
+  },
 ];
 
 // ─── System Prompt ───────────────────────────────────────────────────────────
@@ -244,6 +275,7 @@ You have tools to display rich visual content inline in the chat. Use them proac
 6. **generate_quote** — After create_package succeeds, call this with the package_id to get a binding price quote. Only call when the user wants to see the final price.
 7. **start_checkout** — After generate_quote succeeds, call this with the quote_id to start payment. Only call when the user explicitly wants to pay.
 8. **show_comparison** — When the user wants to compare destinations or options side by side.
+9. **show_visa_info** — When the user asks about visa requirements, entry documents, or travel restrictions for a destination. Always ask for their passport country first if not provided.
 
 ## Booking Flow
 When the user wants to book, follow this exact sequence:
@@ -665,6 +697,15 @@ function generateSuggestions(
       'What\'s the cancellation policy?',
       'Add travel insurance',
       'Start a new trip',
+    ];
+  }
+
+  if (toolNames.has('show_visa_info')) {
+    return [
+      'What documents do I need?',
+      'How long can I stay?',
+      'Is there an e-visa option?',
+      'Check visa for another country',
     ];
   }
 

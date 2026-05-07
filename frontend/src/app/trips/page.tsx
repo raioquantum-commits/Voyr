@@ -204,6 +204,15 @@ function TripsContent() {
                     )}
                   </div>
                   <div className="flex items-center gap-2">
+                    {trip.destination && (
+                      <a
+                        href={`/travel-visa?destination=${encodeURIComponent(trip.destination)}`}
+                        className="rounded-lg p-2 text-slate-300 opacity-0 transition-all hover:bg-violet-50 hover:text-violet-600 group-hover:opacity-100"
+                        title="Check visa"
+                      >
+                        <span className="text-lg">🛂</span>
+                      </a>
+                    )}
                     <button
                       onClick={() => handleDelete(trip.id)}
                       className="rounded-lg p-2 text-slate-300 opacity-0 transition-all hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"

@@ -17,7 +17,7 @@ Plan trips through natural conversation. The AI responds with rich visual compon
                                               ┌──────┴──────┐
                                               │  PostgreSQL  │
                                               │  24 tables   │
-                                              │  7 migrations│
+                                              │  8 migrations│
                                               └─────────────┘
 ```
 
@@ -28,7 +28,7 @@ Plan trips through natural conversation. The AI responds with rich visual compon
 | Frontend | Next.js 15, React 19, Tailwind CSS, react-markdown |
 | Gateway | Cloudflare Worker (JWT validation, routing, metadata) |
 | Backend | Node.js, Express, TypeScript, modular monolith |
-| Database | PostgreSQL, node-pg-migrate (7 migrations, 24 tables) |
+| Database | PostgreSQL, node-pg-migrate (8 migrations, 28 tables) |
 | AI | OpenAI GPT-4o / Anthropic Claude (streaming + tool calling) |
 | Payments | Stripe / Razorpay (webhook-driven) |
 | Email | Resend |
@@ -40,7 +40,7 @@ Plan trips through natural conversation. The AI responds with rich visual compon
 ### AI Chat (Streaming + Tool Calling)
 - **SSE streaming** — Token-by-token rendering via `POST /ai/stream`
 - **Unified tool calling** — Single AI call produces text + structured data
-- **8 generative UI tools** — Itinerary, budget, hotels, activities, comparison, package, quote, checkout
+- **9 generative UI tools** — Itinerary, budget, hotels, activities, comparison, package, quote, checkout, visa info
 - **Server-side tool execution** — `create_package`, `generate_quote`, `start_checkout` hit real backend services
 - **Markdown rendering** — Bold, lists, links, tables, code blocks via react-markdown
 - **Dynamic suggestions** — Context-aware based on what tools the AI called
@@ -62,6 +62,7 @@ Plan trips through natural conversation. The AI responds with rich visual compon
 - **Bookings** — Dynamic table from conversations API
 - **Saved** — localStorage-persisted wishlist with filter tabs
 - **Notifications** — Derived from conversation activity with mark-as-read
+- **Travel Visa** — Standalone visa checker at `/travel-visa`, destination detail pages, integrated with landing/trips/chat via "Check Visa" links
 - **Login/Verify** — Email OTP authentication
 - **Shared Trip** — Public read-only view at `/chat/shared/[token]`
 
@@ -79,6 +80,7 @@ Plan trips through natural conversation. The AI responds with rich visual compon
 | `documents` | Queue-based PDF generation, R2 upload |
 | `notifications` | Email delivery via Resend with retry |
 | `admin-ops` | Dashboard queries (pending bookings, failed payments, etc.) |
+| `travel-visa` | Visa requirement checks, documents, fees — 9 passport types, 40 countries, 331 requirements, integrated with AI chat |
 
 ### Infrastructure
 - **State machine** — 10-state booking lifecycle with validated transitions
@@ -149,7 +151,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 npm test
 
 # Individual
-npm run test --workspace=backend    # 246 tests
+npm run test --workspace=backend    # 258 tests
 npm run test --workspace=frontend   # 43 tests
 npm run test --workspace=gateway    # 55 tests
 ```
@@ -177,9 +179,9 @@ tripora/
 ├── backend/                  # Express API
 │   └── src/
 │       ├── index.ts          # Server setup, routes, middleware
-│       ├── db/               # PostgreSQL pool + 7 migrations
+│       ├── db/               # PostgreSQL pool + 8 migrations
 │       ├── infra/            # Idempotency, state machine, retry, metrics, auth
-│       └── modules/          # 11 domain modules
+│       └── modules/          # 11 domain modules + travel-visa
 ├── gateway/                  # Cloudflare Worker
 │   └── src/index.ts          # JWT validation, routing, metadata
 └── infra/                    # Queue + R2 config
@@ -213,6 +215,20 @@ tripora/
 | POST | `/webhook/payment` | Process payment webhook |
 | GET | `/booking/:id` | Get booking |
 
+### Travel Visa
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/travel-visa/countries` | List all 40 countries |
+| GET | `/travel-visa/countries/popular` | Popular destinations |
+| GET | `/travel-visa/countries/:code` | Country details by ISO code |
+| POST | `/travel-visa/check` | Visa requirement check (passport + destination) |
+| POST | `/travel-visa/check-multiple` | Multi-destination visa check |
+| GET | `/travel-visa/destinations/:code/documents` | Document requirements |
+| GET | `/travel-visa/destinations/:code/fees` | Visa fee information |
+| GET | `/travel-visa/destinations/:code` | Full destination details (country + docs + fees) |
+
+**Coverage:** 9 passport countries (IN, US, GB, AE, AU, CA, JP, CN, RU), 40 destinations, 331 visa requirements, 216 document records, 40 fee records
+
 ### Auth
 | Method | Path | Description |
 |--------|------|-------------|
@@ -233,10 +249,10 @@ See `.env.example` (root), `backend/.env.example`, and `frontend/.env.example` f
 
 | Workspace | Files | Tests | Status |
 |-----------|-------|-------|--------|
-| Backend | 17 | 246 | ✅ All passing |
+| Backend | 19 | 260 | ✅ All passing |
 | Frontend | 4 | 43 | ✅ All passing |
 | Gateway | 2 | 55 | ✅ All passing |
-| **Total** | **23** | **344** | ✅ |
+| **Total** | **24** | **356** | ✅ |
 
 ## License
 

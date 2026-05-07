@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { Suspense, useState, useRef, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   PiMagicWandFill,
   PiPencilSimpleFill,
@@ -378,6 +379,16 @@ function RightPanel({ tripState, bookingState }: { tripState: TripState; booking
                   <span className="text-sm font-semibold text-emerald-600">Planning</span>
                 </div>
               </div>
+
+              {/* Visa Check Link */}
+              <a
+                href={`/travel-visa?destination=${encodeURIComponent(tripState.destination || "")}`}
+                className="mt-4 flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-semibold text-violet-700 hover:bg-violet-100 transition-colors"
+              >
+                <span>🛂</span>
+                <span>Check Visa Requirements</span>
+                <span className="ml-auto text-violet-400">→</span>
+              </a>
             </div>
           ) : activeTab === "map" ? (
             <TripMap
@@ -834,7 +845,8 @@ function ChatArea({
 
 // ─── Main Page Component ─────────────────────────────────────────────────────
 
-export default function ChatPage() {
+function ChatPageContent() {
+  const searchParams = useSearchParams();
   const {
     messages,
     isStreaming,
@@ -850,6 +862,18 @@ export default function ChatPage() {
     startBooking,
     regenerateMessage,
   } = useStreamChat();
+
+  // Auto-send message from query param (from landing page form)
+  const autoSentRef = useRef(false);
+  useEffect(() => {
+    const prefillMessage = searchParams.get("message");
+    if (prefillMessage && !autoSentRef.current && !isStreaming) {
+      autoSentRef.current = true;
+      // Small delay to let the UI render first
+      const timer = setTimeout(() => sendMessage(prefillMessage), 300);
+      return () => clearTimeout(timer);
+    }
+  }, [searchParams, sendMessage, isStreaming]);
 
   // Derive trip state from messages (reactive right panel)
   const tripState = extractTripState(messages);
@@ -909,5 +933,13 @@ export default function ChatPage() {
         <RightPanel tripState={tripState} bookingState={bookingState} />
       </div>
     </AppShell>
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center text-sm font-semibold text-slate-400">Loading chat...</div>}>
+      <ChatPageContent />
+    </Suspense>
   );
 }
