@@ -16,7 +16,6 @@ import { UnauthorizedError } from '../../infra/error-handler.js';
 
 const logger = createLogger('auth-service');
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface LoginResponse {
   success: boolean;
@@ -46,7 +45,6 @@ export interface AuthService {
   validateJwt(token: string): Promise<JwtPayload>;
 }
 
-// ─── Configuration ───────────────────────────────────────────────────────────
 
 const JWT_SECRET = process.env.JWT_SECRET || (() => {
   if (process.env.NODE_ENV === 'production') {
@@ -58,7 +56,6 @@ const JWT_ACCESS_EXPIRY = process.env.JWT_ACCESS_EXPIRY || '15m';
 const JWT_REFRESH_EXPIRY = process.env.JWT_REFRESH_EXPIRY || '7d';
 const OTP_EXPIRY_MINUTES = parseInt(process.env.OTP_EXPIRY_MINUTES || '10', 10);
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /**
  * Generate a cryptographically random 6-digit OTP.
@@ -97,7 +94,6 @@ function signRefreshToken(userId: string, email: string): string {
   );
 }
 
-// ─── Email Provider (Resend) ─────────────────────────────────────────────────
 
 /**
  * Send OTP email via Resend.
@@ -134,7 +130,6 @@ async function sendOtpEmail(email: string, otp: string): Promise<void> {
   logger.info('OTP email sent', { email });
 }
 
-// ─── Service Implementation ──────────────────────────────────────────────────
 
 export function createAuthService(): AuthService {
   return {
@@ -199,18 +194,15 @@ export function createAuthService(): AuthService {
         throw new UnauthorizedError('Too many attempts. Please request a new code.');
       }
 
-      // Increment attempts
       await query(
         `UPDATE otp_codes SET attempts = attempts + 1 WHERE email = $1`,
         [email],
       );
 
-      // Check expiry
       if (new Date() > new Date(record.expires_at)) {
         throw new UnauthorizedError('Code expired. Please request a new one.');
       }
 
-      // Validate OTP hash
       if (record.otp_hash !== otpHash) {
         throw new UnauthorizedError('Invalid credentials');
       }

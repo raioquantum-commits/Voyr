@@ -12,7 +12,6 @@ import { ValidationError } from '../../infra/error-handler.js';
 const router = Router();
 const notificationService = createNotificationService();
 
-// ─── Validation Helpers ──────────────────────────────────────────────────────
 
 function requireString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
@@ -21,7 +20,6 @@ function requireString(value: unknown, field: string): string {
   return value.trim();
 }
 
-// ─── Routes ──────────────────────────────────────────────────────────────────
 
 /**
  * POST /notifications/send-documents

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import type { ToolCallData } from "../useStreamChat";
+import type { ToolCallData } from "@/types/chat";
 import ItineraryCard from "./ItineraryCard";
 import BudgetCard from "./BudgetCard";
 import HotelOptionsCard from "./HotelOptionsCard";

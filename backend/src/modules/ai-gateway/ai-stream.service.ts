@@ -14,7 +14,6 @@ import type { ChatMessage } from './ai-gateway.service.js';
 
 const logger = createLogger('ai-stream-service');
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface StreamEvent {
   type: 'text_delta' | 'tool_call' | 'tool_result' | 'error' | 'done' | 'suggestions';
@@ -33,7 +32,6 @@ export interface ToolDefinition {
   parameters: Record<string, unknown>;
 }
 
-// ─── Tool Definitions ────────────────────────────────────────────────────────
 
 export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
@@ -254,7 +252,6 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
 ];
 
-// ─── System Prompt ───────────────────────────────────────────────────────────
 
 const UNIFIED_SYSTEM_PROMPT = `You are Tripora AI, a world-class travel planning assistant. You help users plan their dream trips through natural conversation.
 
@@ -301,7 +298,6 @@ Never skip steps. Always confirm with the user before proceeding to the next ste
 4. Help refine based on feedback
 5. When ready, offer to create a package for booking`;
 
-// ─── AI Provider Configuration ───────────────────────────────────────────────
 
 interface AIProviderConfig {
   apiKey: string;
@@ -330,7 +326,6 @@ function getAIConfig(): AIProviderConfig {
   };
 }
 
-// ─── OpenAI Tool Format ──────────────────────────────────────────────────────
 
 function toOpenAITools() {
   return TOOL_DEFINITIONS.map((tool) => ({
@@ -343,7 +338,6 @@ function toOpenAITools() {
   }));
 }
 
-// ─── Anthropic Tool Format ───────────────────────────────────────────────────
 
 function toAnthropicTools() {
   return TOOL_DEFINITIONS.map((tool) => ({
@@ -353,7 +347,6 @@ function toAnthropicTools() {
   }));
 }
 
-// ─── Streaming Implementation ────────────────────────────────────────────────
 
 export type StreamCallback = (event: StreamEvent) => void;
 
@@ -392,7 +385,6 @@ export async function streamChat(
   }
 }
 
-// ─── OpenAI Streaming ────────────────────────────────────────────────────────
 
 async function streamOpenAI(
   config: AIProviderConfig,
@@ -485,7 +477,7 @@ async function streamOpenAI(
             }
           }
         } catch {
-          // Skip malformed JSON lines
+          logger.warn('Skipped malformed SSE JSON line from AI provider');
         }
       }
     }
@@ -499,13 +491,12 @@ async function streamOpenAI(
       const args = JSON.parse(tc.arguments);
       onEvent({ type: 'tool_call', data: { id: tc.id, name: tc.name, arguments: args } });
     } catch {
-      // skip
+      logger.warn('Failed to parse accumulated tool call arguments');
     }
   }
   onEvent({ type: 'done', data: {} });
 }
 
-// ─── Anthropic Streaming ─────────────────────────────────────────────────────
 
 async function streamAnthropic(
   config: AIProviderConfig,
@@ -614,7 +605,7 @@ async function streamAnthropic(
             }
           }
         } catch {
-          // Skip malformed JSON
+          logger.warn('Skipped malformed SSE JSON line from Anthropic provider');
         }
       }
     }
@@ -625,7 +616,6 @@ async function streamAnthropic(
   onEvent({ type: 'done', data: {} });
 }
 
-// ─── Dynamic Suggestion Generation ───────────────────────────────────────────
 
 function generateSuggestions(
   toolCalls: Map<number, { id: string; name: string; arguments: string }>,

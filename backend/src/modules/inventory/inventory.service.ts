@@ -11,7 +11,6 @@ import { createLogger, NotFoundError } from '../../infra/index.js';
 
 const logger = createLogger('inventory-service');
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface Supplier {
   id: string;
@@ -164,11 +163,9 @@ export interface InventoryService {
   listLocations(filters: LocationFilters): Promise<Location[]>;
 }
 
-// ─── Service Implementation ──────────────────────────────────────────────────
 
 export function createInventoryService(): InventoryService {
   return {
-    // ─── Suppliers ─────────────────────────────────────────────────────
 
     async createSupplier(data: CreateSupplierDto): Promise<Supplier> {
       const row = await queryOne<Supplier>(
@@ -206,7 +203,6 @@ export function createInventoryService(): InventoryService {
       );
     },
 
-    // ─── Services ──────────────────────────────────────────────────────
 
     async createService(data: CreateServiceDto): Promise<Service> {
       const row = await queryOne<Service>(
@@ -252,7 +248,6 @@ export function createInventoryService(): InventoryService {
       );
     },
 
-    // ─── Options ───────────────────────────────────────────────────────
 
     async createOption(data: CreateOptionDto): Promise<ServiceOption> {
       const row = await queryOne<ServiceOption>(
@@ -281,7 +276,6 @@ export function createInventoryService(): InventoryService {
       );
     },
 
-    // ─── Pricing ───────────────────────────────────────────────────────
 
     async setPrice(data: SetPriceDto): Promise<ServicePrice> {
       const row = await queryOne<ServicePrice>(
@@ -305,7 +299,6 @@ export function createInventoryService(): InventoryService {
       );
     },
 
-    // ─── Availability ──────────────────────────────────────────────────
 
     async setAvailability(data: SetAvailabilityDto): Promise<ServiceAvailability> {
       const row = await queryOne<ServiceAvailability>(
@@ -329,7 +322,6 @@ export function createInventoryService(): InventoryService {
       return row?.available ?? true;
     },
 
-    // ─── Policies ──────────────────────────────────────────────────────
 
     async setPolicy(data: SetPolicyDto): Promise<ServicePolicy> {
       const row = await queryOne<ServicePolicy>(
@@ -353,7 +345,6 @@ export function createInventoryService(): InventoryService {
       return row;
     },
 
-    // ─── Locations ─────────────────────────────────────────────────────
 
     async createLocation(data: CreateLocationDto): Promise<Location> {
       const row = await queryOne<Location>(

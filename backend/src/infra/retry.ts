@@ -22,7 +22,6 @@ import { logAudit } from './audit.service.js';
 
 const logger = createLogger('retry');
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface RetryOptions {
   /** Maximum number of attempts (including the first). Default: 3 */
@@ -66,7 +65,6 @@ export interface DeadLetterQueueConsumer {
   processMessages(messages: DeadLetterMessage[]): Promise<{ processed: number; failed: number }>;
 }
 
-// ─── Preset Retry Configurations ─────────────────────────────────────────────
 
 /**
  * Retry profile for payment webhook delivery.
@@ -107,7 +105,6 @@ export const RETRY_QUEUE_CONSUMER: RetryOptions = {
   operationName: 'queue-consumer',
 };
 
-// ─── Core Retry Function ─────────────────────────────────────────────────────
 
 /**
  * Execute an async operation with exponential backoff retry.
@@ -224,7 +221,6 @@ export async function withRetryOrThrow<T>(
   return result.result as T;
 }
 
-// ─── Dead-Letter Queue Consumer ──────────────────────────────────────────────
 
 /**
  * Creates a dead-letter queue consumer that processes failed messages
@@ -333,7 +329,6 @@ export function createDeadLetterQueueConsumer(): DeadLetterQueueConsumer {
   };
 }
 
-// ─── DLQ Failure Handlers ────────────────────────────────────────────────────
 
 /**
  * Handle document generation failure from DLQ.
@@ -468,7 +463,6 @@ async function handleGenericFailure(
   });
 }
 
-// ─── Utility Helpers ─────────────────────────────────────────────────────────
 
 /**
  * Calculate the delay for a given attempt using exponential backoff with optional jitter.

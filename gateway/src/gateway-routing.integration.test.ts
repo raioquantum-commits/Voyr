@@ -17,7 +17,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { routeRequest, type Env } from './index.js';
 
-// ─── Test Constants ──────────────────────────────────────────────────────────
 
 const TEST_SECRET = 'integration-test-jwt-secret';
 
@@ -26,7 +25,6 @@ const ENV: Env = {
   JWT_SECRET: TEST_SECRET,
 };
 
-// ─── JWT Helpers ─────────────────────────────────────────────────────────────
 
 function base64urlEncode(obj: unknown): string {
   const json = JSON.stringify(obj);
@@ -95,7 +93,6 @@ function makeRequest(
   });
 }
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('Integration — API Gateway Routing', () => {
   let fetchSpy: ReturnType<typeof vi.fn>;

@@ -18,7 +18,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as fc from 'fast-check';
 import { TRANSITION_TABLE, type BookingState } from './state-machine.engine.js';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const INITIAL_STATE: BookingState = 'DRAFT_PACKAGE';
 
@@ -76,7 +75,6 @@ function validTransitionSequenceArbitrary(
   });
 }
 
-// ─── Mock database (state machine transition() calls DB) ─────────────────────
 
 let bookingStatus: string;
 
@@ -122,7 +120,6 @@ vi.mock('./logger.js', () => ({
 // Import after mocking
 const { createStateMachineEngine } = await import('./state-machine.engine.js');
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('State Machine Engine — Property-Based Tests', () => {
   const reachableFromInitial = computeReachableStates(INITIAL_STATE);

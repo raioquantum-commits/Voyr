@@ -10,10 +10,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { getMetricsService } from './metrics.service.js';
 
-/**
- * Express middleware that measures request duration and records latency metrics.
- * Should be registered before route handlers.
- */
 export function requestLatencyMiddleware(
   req: Request,
   res: Response,
@@ -21,7 +17,6 @@ export function requestLatencyMiddleware(
 ): void {
   const startTime = process.hrtime.bigint();
 
-  // Hook into response finish event to record the metric
   res.on('finish', () => {
     const endTime = process.hrtime.bigint();
     const durationNs = Number(endTime - startTime);
@@ -32,7 +27,7 @@ export function requestLatencyMiddleware(
       method: req.method,
       path: normalizePath(req.route?.path || req.path),
       statusCode: res.statusCode,
-      durationMs: Math.round(durationMs * 100) / 100, // 2 decimal places
+      durationMs: Math.round(durationMs * 100) / 100,
       timestamp: new Date().toISOString(),
     });
   });
@@ -42,10 +37,8 @@ export function requestLatencyMiddleware(
 
 /**
  * Normalize path to avoid high-cardinality metric labels.
- * Replaces UUID segments with :id placeholder.
  */
 function normalizePath(path: string): string {
-  // Replace UUID patterns with :id
   return path.replace(
     /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
     ':id',

@@ -15,14 +15,12 @@ interface TripMapProps {
 }
 
 /**
- * Simple trip map visualization.
- * Shows a styled map placeholder with day-by-day location pins.
+ * Simple trip map visualization with day-by-day location pins.
  * In production, this would integrate with Mapbox/Google Maps.
  */
 export default function TripMap({ destination, days_plan }: TripMapProps) {
   return (
     <div className="space-y-4">
-      {/* Map placeholder */}
       <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-br from-blue-50 via-cyan-50 to-emerald-50">
         <div className="flex h-48 items-center justify-center">
           <div className="text-center">
@@ -36,7 +34,6 @@ export default function TripMap({ destination, days_plan }: TripMapProps) {
           </div>
         </div>
 
-        {/* Decorative map dots */}
         <div className="absolute inset-0 opacity-20">
           {days_plan.slice(0, 6).map((_, idx) => {
             const positions = [
@@ -59,11 +56,9 @@ export default function TripMap({ destination, days_plan }: TripMapProps) {
         </div>
       </div>
 
-      {/* Day-by-day route */}
       <div className="space-y-0">
         {days_plan.map((day, idx) => (
           <div key={day.day_number} className="flex gap-3">
-            {/* Timeline */}
             <div className="flex flex-col items-center">
               <div className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-600">
                 {day.day_number}
@@ -73,7 +68,6 @@ export default function TripMap({ destination, days_plan }: TripMapProps) {
               )}
             </div>
 
-            {/* Content */}
             <div className="pb-4">
               <div className="flex items-center gap-1.5">
                 <PiMapPinFill className="h-3 w-3 text-violet-400" />

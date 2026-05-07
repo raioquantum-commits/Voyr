@@ -9,7 +9,6 @@ import type { MigrationBuilder } from 'node-pg-migrate';
  */
 
 export async function up(pgm: MigrationBuilder): Promise<void> {
-  // ─── Conversations ─────────────────────────────────────────────────────────
   pgm.createTable('conversations', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     user_id: { type: 'uuid', notNull: true, references: 'users(id)' },
@@ -25,7 +24,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
   pgm.createIndex('conversations', 'user_id');
   pgm.createIndex('conversations', 'share_token');
 
-  // ─── Conversation Messages ─────────────────────────────────────────────────
   pgm.createTable('conversation_messages', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     conversation_id: { type: 'uuid', notNull: true, references: 'conversations(id)', onDelete: 'CASCADE' },

@@ -27,7 +27,6 @@ const packageService = createPackageService();
 const quoteService = createQuoteService();
 const paymentService = createPaymentService();
 
-// ─── Validation Helpers ──────────────────────────────────────────────────────
 
 function requireString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
@@ -36,7 +35,6 @@ function requireString(value: unknown, field: string): string {
   return value.trim();
 }
 
-// ─── Routes ──────────────────────────────────────────────────────────────────
 
 /**
  * POST /ai/stream

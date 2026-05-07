@@ -1,61 +1,37 @@
 "use client";
 
+/**
+ * useStreamChat — React hook for SSE-based AI chat with generative UI and booking flow.
+ *
+ * Manages:
+ * - Connection to POST /ai/stream with SSE parsing
+ * - Conversation persistence (create, load, save messages)
+ * - Booking state machine (package → quote → checkout)
+ * - Message regeneration and streaming abort
+ * - Dynamic suggestion generation
+ *
+ * Stream events handled:
+ *   text_delta  — Token-by-token content for progressive rendering
+ *   tool_call   — Structured data for generative UI components
+ *   tool_result — Server-side execution results (package, quote, checkout)
+ *   suggestions — Context-aware follow-up suggestions
+ *   done        — Stream complete
+ *   error       — Server-side error
+ */
+
 import { useState, useRef, useCallback, useEffect } from "react";
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-export interface ToolCallData {
-  id: string;
-  name: string;
-  arguments: Record<string, unknown>;
-}
-
-export interface ChatMessage {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  timestamp: string;
-  toolCalls?: ToolCallData[];
-  isStreaming?: boolean;
-  imageUrl?: string;
-}
-
-export interface StreamEvent {
-  type: "text_delta" | "tool_call" | "tool_result" | "error" | "done" | "suggestions";
-  data: unknown;
-}
-
-export interface ToolResultData {
-  tool_call_id: string;
-  tool_name: string;
-  success: boolean;
-  data: Record<string, unknown>;
-}
-
-export interface ConversationListItem {
-  id: string;
-  title: string;
-  destination: string | null;
-  status: string;
-  updated_at: string;
-  last_message: string | null;
-  message_count: number;
-}
+import type {
+  ToolCallData,
+  ChatMessage,
+  StreamEvent,
+  ToolResultData,
+  ConversationListItem,
+  BookingState,
+} from "@/types/chat";
 
 interface UseStreamChatOptions {
   apiBaseUrl?: string;
   conversationId?: string | null;
-}
-
-export interface BookingState {
-  packageId: string | null;
-  quoteId: string | null;
-  finalAmount: number | null;
-  validUntil: string | null;
-  checkoutUrl: string | null;
-  paymentId: string | null;
-  status: "idle" | "package_created" | "quote_generated" | "checkout_ready" | "error";
-  error: string | null;
 }
 
 interface UseStreamChatReturn {
@@ -76,7 +52,6 @@ interface UseStreamChatReturn {
   regenerateMessage: (messageId: string) => void;
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function formatTime(date?: string): string {
   const d = date ? new Date(date) : new Date();
@@ -103,7 +78,6 @@ const DEFAULT_SUGGESTIONS = [
   "Compare Bali vs Thailand vs Vietnam",
 ];
 
-// ─── Hook ────────────────────────────────────────────────────────────────────
 
 export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChatReturn {
   const { apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "/api" } = options;
@@ -134,7 +108,6 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
     },
   ]);
 
-  // ─── Conversation Persistence ────────────────────────────────────────────
 
   const refreshConversations = useCallback(async () => {
     try {
@@ -239,7 +212,6 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
     [apiBaseUrl],
   );
 
-  // ─── Streaming ───────────────────────────────────────────────────────────
 
   const stopStreaming = useCallback(() => {
     if (abortControllerRef.current) {
@@ -312,7 +284,6 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
       // Persist user message
       persistMessage(convId, "user", fullContent);
 
-      // Create placeholder assistant message
       const assistantId = `ai-${Date.now()}`;
       const assistantMsg: ChatMessage = {
         id: assistantId,

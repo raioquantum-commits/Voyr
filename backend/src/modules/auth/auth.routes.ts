@@ -14,7 +14,6 @@ import { ValidationError } from '../../infra/error-handler.js';
 const router = Router();
 const authService = createAuthService();
 
-// ─── Validation Helpers ──────────────────────────────────────────────────────
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OTP_REGEX = /^\d{6}$/;
@@ -40,7 +39,6 @@ function validateRefreshToken(token: unknown): string {
   return token.trim();
 }
 
-// ─── Routes ──────────────────────────────────────────────────────────────────
 
 /**
  * POST /auth/login

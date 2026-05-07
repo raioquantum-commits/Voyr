@@ -11,7 +11,6 @@ import {
 import AppShell from "../components/AppShell";
 import ProtectedRoute from "../auth/ProtectedRoute";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 interface SavedItem {
   id: string;
@@ -23,7 +22,6 @@ interface SavedItem {
   savedAt: string;
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = "tripora_saved_items";
 
@@ -91,6 +89,7 @@ function loadSavedItems(): SavedItem[] {
     try {
       return JSON.parse(stored);
     } catch {
+      console.warn("Corrupted saved items in localStorage");
       return DEFAULT_ITEMS;
     }
   }
@@ -110,7 +109,6 @@ const TYPE_COLORS: Record<string, string> = {
   Destination: "bg-violet-50 text-violet-600",
 };
 
-// ─── Component ───────────────────────────────────────────────────────────────
 
 function SavedContent() {
   const [items, setItems] = useState<SavedItem[]>([]);

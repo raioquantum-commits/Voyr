@@ -13,7 +13,6 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// ─── Hoisted Mocks (available before module-level code runs) ─────────────────
 
 const {
   mockQuery,
@@ -37,7 +36,6 @@ const {
   mockWithRetry: vi.fn(),
 }));
 
-// ─── Module Mocks ────────────────────────────────────────────────────────────
 
 vi.mock('../../db/index.js', () => ({
   query: (...args: unknown[]) => mockQuery(...args),
@@ -99,14 +97,12 @@ vi.mock('../../infra/audit.service.js', () => ({
 import { createNotificationService } from './notification.service.js';
 import type { NotificationService, EmailClient, EmailOptions } from './notification.service.js';
 
-// ─── Constants ───────────────────────────────────────────────────────────────
 
 const TEST_BOOKING_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const TEST_USER_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const TEST_IDEMPOTENCY_KEY = 'idem-notif-key-123';
 const TEST_USER_EMAIL = 'traveler@example.com';
 
-// ─── Mock Factories ──────────────────────────────────────────────────────────
 
 function createMockEmailClient(overrides: Partial<EmailClient> = {}): EmailClient {
   return {
@@ -162,7 +158,6 @@ function setupWithRetryFailure(error: Error) {
   });
 }
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('Notification Service — Unit Tests', () => {
   let service: NotificationService;
@@ -175,7 +170,6 @@ describe('Notification Service — Unit Tests', () => {
     service = createNotificationService(mockEmail);
   });
 
-  // ─── sendBookingDocuments — Email sending with idempotency (Req 10.1, 10.4) ─
 
   describe('sendBookingDocuments — email sending with idempotency', () => {
     it('should send booking documents email for a valid booking in DOCUMENTS_GENERATED state', async () => {
@@ -393,7 +387,6 @@ describe('Notification Service — Unit Tests', () => {
     });
   });
 
-  // ─── sendBookingDocuments — Retry on failure (Req 10.3) ───────────────────
 
   describe('sendBookingDocuments — retry on failure', () => {
     it('should throw when email sending fails after all retry attempts', async () => {
@@ -457,7 +450,6 @@ describe('Notification Service — Unit Tests', () => {
     });
   });
 
-  // ─── sendBookingDocuments — State transition to CUSTOMER_NOTIFIED (Req 10.2) ─
 
   describe('sendBookingDocuments — state transition to CUSTOMER_NOTIFIED', () => {
     it('should transition booking from DOCUMENTS_GENERATED to CUSTOMER_NOTIFIED on success', async () => {
@@ -529,7 +521,6 @@ describe('Notification Service — Unit Tests', () => {
     });
   });
 
-  // ─── sendEmail — Generic email sending (Req 10.1) ─────────────────────────
 
   describe('sendEmail — generic email sending', () => {
     it('should send an email with attachments via withRetry', async () => {

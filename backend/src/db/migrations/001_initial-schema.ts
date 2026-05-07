@@ -1,14 +1,12 @@
 import type { MigrationBuilder } from 'node-pg-migrate';
 
 export async function up(pgm: MigrationBuilder): Promise<void> {
-  // ─── Users ───────────────────────────────────────────────────────────────────
   pgm.createTable('users', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     email: { type: 'text', notNull: true, unique: true },
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
 
-  // ─── Suppliers ───────────────────────────────────────────────────────────────
   pgm.createTable('suppliers', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     name: { type: 'text', notNull: true },
@@ -16,7 +14,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     metadata: { type: 'jsonb' },
   });
 
-  // ─── Locations ───────────────────────────────────────────────────────────────
   pgm.createTable('locations', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     city: { type: 'text', notNull: true },
@@ -25,7 +22,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     lng: { type: 'numeric', notNull: true },
   });
 
-  // ─── Services ────────────────────────────────────────────────────────────────
   pgm.createTable('services', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     supplier_id: { type: 'uuid', notNull: true, references: 'suppliers(id)' },
@@ -35,7 +31,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     metadata: { type: 'jsonb' },
   });
 
-  // ─── Service Options ─────────────────────────────────────────────────────────
   pgm.createTable('service_options', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     service_id: { type: 'uuid', notNull: true, references: 'services(id)' },
@@ -44,7 +39,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     metadata: { type: 'jsonb' },
   });
 
-  // ─── Service Prices ──────────────────────────────────────────────────────────
   pgm.createTable('service_prices', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     option_id: { type: 'uuid', notNull: true, references: 'service_options(id)' },
@@ -54,7 +48,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     valid_to: { type: 'date', notNull: true },
   });
 
-  // ─── Service Availability ────────────────────────────────────────────────────
   pgm.createTable('service_availability', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     option_id: { type: 'uuid', notNull: true, references: 'service_options(id)' },
@@ -62,7 +55,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     available: { type: 'boolean', notNull: true, default: true },
   });
 
-  // ─── Service Policies ────────────────────────────────────────────────────────
   pgm.createTable('service_policies', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     service_id: { type: 'uuid', notNull: true, references: 'services(id)' },
@@ -70,7 +62,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     refund_rules: { type: 'text', notNull: true },
   });
 
-  // ─── Packages ────────────────────────────────────────────────────────────────
   pgm.createTable('packages', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     user_id: { type: 'uuid', notNull: true, references: 'users(id)' },
@@ -78,7 +69,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
 
-  // ─── Package Items ───────────────────────────────────────────────────────────
   pgm.createTable('package_items', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     package_id: { type: 'uuid', notNull: true, references: 'packages(id)' },
@@ -87,7 +77,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     selected_date: { type: 'date', notNull: true },
   });
 
-  // ─── Quotes ──────────────────────────────────────────────────────────────────
   pgm.createTable('quotes', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     package_id: { type: 'uuid', notNull: true, references: 'packages(id)' },
@@ -103,14 +92,12 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
 
-  // ─── Quote Items ─────────────────────────────────────────────────────────────
   pgm.createTable('quote_items', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     quote_id: { type: 'uuid', notNull: true, references: 'quotes(id)' },
     service_snapshot: { type: 'jsonb', notNull: true },
   });
 
-  // ─── Quote Events ────────────────────────────────────────────────────────────
   pgm.createTable('quote_events', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     quote_id: { type: 'uuid', notNull: true, references: 'quotes(id)' },
@@ -118,7 +105,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
 
-  // ─── Payments ────────────────────────────────────────────────────────────────
   pgm.createTable('payments', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     quote_id: { type: 'uuid', notNull: true, references: 'quotes(id)' },
@@ -129,14 +115,12 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
 
-  // ─── Payment Events ──────────────────────────────────────────────────────────
   pgm.createTable('payment_events', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     payment_id: { type: 'uuid', notNull: true, references: 'payments(id)' },
     payload: { type: 'jsonb', notNull: true },
   });
 
-  // ─── Bookings ────────────────────────────────────────────────────────────────
   pgm.createTable('bookings', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     quote_id: { type: 'uuid', notNull: true, references: 'quotes(id)' },
@@ -144,14 +128,12 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
 
-  // ─── Booking Items ───────────────────────────────────────────────────────────
   pgm.createTable('booking_items', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     booking_id: { type: 'uuid', notNull: true, references: 'bookings(id)' },
     snapshot: { type: 'jsonb', notNull: true },
   });
 
-  // ─── Booking Events ──────────────────────────────────────────────────────────
   pgm.createTable('booking_events', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     booking_id: { type: 'uuid', notNull: true, references: 'bookings(id)' },
@@ -159,7 +141,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
 
-  // ─── Documents ───────────────────────────────────────────────────────────────
   pgm.createTable('documents', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     booking_id: { type: 'uuid', notNull: true, references: 'bookings(id)' },
@@ -168,14 +149,12 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     status: { type: 'text', notNull: true, default: "'PENDING'" },
   });
 
-  // ─── Document Jobs ───────────────────────────────────────────────────────────
   pgm.createTable('document_jobs', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     booking_id: { type: 'uuid', notNull: true, references: 'bookings(id)' },
     status: { type: 'text', notNull: true, default: "'QUEUED'" },
   });
 
-  // ─── Idempotency Keys ───────────────────────────────────────────────────────
   pgm.createTable('idempotency_keys', {
     key: { type: 'text', primaryKey: true },
     operation: { type: 'text', notNull: true },
@@ -185,7 +164,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
 
-  // ─── Audit Logs ──────────────────────────────────────────────────────────────
   pgm.createTable('audit_logs', {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     actor: { type: 'text', notNull: true },
@@ -196,7 +174,6 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
 
-  // ─── Defense-in-depth: Prevent UPDATE on quotes table ────────────────────────
   pgm.sql(`
     CREATE OR REPLACE FUNCTION prevent_quote_update()
     RETURNS TRIGGER AS $$

@@ -19,7 +19,6 @@ import { createLogger, NotFoundError } from '../../infra/index.js';
 
 const logger = createLogger('conversation-service');
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface Conversation {
   id: string;
@@ -76,7 +75,6 @@ export interface ConversationService {
   deleteConversation(conversationId: string): Promise<void>;
 }
 
-// ─── Service Implementation ──────────────────────────────────────────────────
 
 export function createConversationService(): ConversationService {
   return {

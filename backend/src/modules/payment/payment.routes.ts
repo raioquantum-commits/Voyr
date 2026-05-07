@@ -14,7 +14,6 @@ import { ValidationError } from '../../infra/error-handler.js';
 const router = Router();
 const paymentService = createPaymentService();
 
-// ─── Validation Helpers ──────────────────────────────────────────────────────
 
 function requireString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
@@ -31,7 +30,6 @@ function requireIdempotencyKey(req: Request): string {
   return key.trim();
 }
 
-// ─── Routes ──────────────────────────────────────────────────────────────────
 
 /**
  * POST /payment/session

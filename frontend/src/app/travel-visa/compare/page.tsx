@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { PiArrowRightBold, PiGlobeFill, PiPaperPlaneRightFill, PiPassportFill, PiPlusBold, PiXBold } from "react-icons/pi";
-import VisaStatusBadge from "../components/VisaStatusBadge";
-import type { VisaStatus } from "../components/VisaStatusBadge";
+import { PiArrowRightBold, PiGlobeFill, PiPaperPlaneRightFill, PiIdentificationCardFill, PiPlusBold, PiXBold } from "react-icons/pi";
+import VisaStatusBadge from "../../components/VisaStatusBadge";
+import type { VisaStatus } from "../../components/VisaStatusBadge";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
@@ -130,7 +130,7 @@ export default function ComparePage() {
 
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-4">
-            <PiPassportFill className="h-5 w-5 text-violet-600" />
+            <PiIdentificationCardFill className="h-5 w-5 text-violet-600" />
             <span className="font-bold text-slate-800">Your Passport:</span>
             <div className="flex gap-2">
               {COMMON_PASSPORTS.map((p) => (

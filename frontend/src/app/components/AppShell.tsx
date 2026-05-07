@@ -14,7 +14,6 @@ import {
   PiMapPinFill,
 } from "react-icons/pi";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface SidebarConversation {
   id: string;
@@ -23,7 +22,6 @@ export interface SidebarConversation {
   updated_at: string;
 }
 
-// ─── Constants ───────────────────────────────────────────────────────────────
 
 const navItems: { icon: React.ReactNode; label: string; href: string }[] = [
   { icon: <PiChatCircleDotsFill className="h-[18px] w-[18px]" />, label: "Chat", href: "/chat" },
@@ -51,7 +49,6 @@ const fallbackChats = [
   { title: "Dubai Adventure", time: "Yesterday", img: DESTINATION_IMAGES.Dubai },
 ];
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function getImageForConversation(conv: SidebarConversation): string {
   if (conv.destination) {
@@ -77,7 +74,6 @@ function formatRelativeTime(dateStr: string): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-// ─── Component ───────────────────────────────────────────────────────────────
 
 export default function AppShell({
   children,

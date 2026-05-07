@@ -1,22 +1,32 @@
-# Travel Visa Assistant - Requirements
+# Travel Visa Assistant — Requirements
 
 ## Overview
-The Travel Visa Assistant lets users check visa requirements for any passport/destination pair. Built for travel agents and their customers to quickly determine visa status, required documents, and fees.
 
-## Supported Passport Countries
-- India (IN) - 35+ destination requirements
-- United States (US) - 10 destination requirements
-- United Kingdom (GB) - 10 destination requirements
-- United Arab Emirates (AE) - 10 destination requirements
+The Travel Visa Assistant lets users check visa requirements for any passport/destination pair. Built for travel agents and their customers to quickly determine visa status, required documents, fees, and processing times.
+
+## Supported Passport Countries (9)
+
+| Code | Country | Requirements |
+|------|---------|-------------|
+| IN | India | 40 destinations |
+| US | United States | 40 destinations |
+| GB | United Kingdom | 40 destinations |
+| AE | UAE | 40 destinations |
+| AU | Australia | 40 destinations |
+| CA | Canada | 40 destinations |
+| JP | Japan | 40 destinations |
+| CN | China | 40 destinations |
+| RU | Russia | 40 destinations |
 
 ## Supported Destinations
+
 40 countries across Asia, Europe, North America, Oceania, Middle East, and Africa.
 
 ## Key Features
 
 ### 1. Visa Status Check
 - Determine visa status between any supported passport/destination pair
-- Status types: visa_free, visa_on_arrival, e_visa, evisa_available, visa_required, eta_required
+- Status types: `visa_free`, `visa_on_arrival`, `e_visa`, `evisa_available`, `visa_required`, `eta_required`
 - Max stay duration per visa type
 - Official source URLs and last-verified timestamps
 
@@ -36,24 +46,33 @@ The Travel Visa Assistant lets users check visa requirements for any passport/de
 - Summary breakdown by visa type
 - Action-needed flags for complex statuses
 
-## API Endpoints
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | /travel-visa/countries | List all 40 countries |
-| GET | /travel-visa/countries/popular | Popular destinations |
-| GET | /travel-visa/country/:code | Country by ISO code |
-| POST | /travel-visa/check | Visa check (passport + destination) |
-| POST | /travel-visa/check-multiple | Multi-destination check |
-| GET | /travel-visa/documents/:country | Document requirements |
-| GET | /travel-visa/fees/:country | Fee information |
+### 5. User Corrections
+- Users can submit corrections for inaccurate data
+- Admin review workflow (approve/reject)
+- Automated data refresh from passport-index CSV
 
-## Database Tables
-- travel_countries - 40 country records
-- travel_visa_requirements - 143 requirement records across 4 passport types
-- visa_documents - 91 document requirement records
-- visa_fees - 18 fee records
+### 6. AI Chat Integration
+- AI tool `show_visa_info` can be called during trip planning
+- Visa info rendered as `VisaInfoCard` in chat
+- Destination auto-preloading from URL params
+
+## Coverage Summary
+
+| Metric | Value |
+|--------|-------|
+| Passport countries | 9 |
+| Destination countries | 40 |
+| Visa requirements | 331 |
+| Document records | 216 (39 countries) |
+| Fee records | 40 (all 40 countries) |
+| API endpoints (visa) | 8 |
+| API endpoints (corrections) | 3 |
+| API endpoints (admin) | 9 |
+| Backend tests | 12 |
 
 ## Backend Tests
-- 12 tests covering all service methods
+
+- 12 integration tests covering all service methods
 - Integration tests against live PostgreSQL database
 - Covers: countries CRUD, visa checks, multi-destination, documents, fees, edge cases
+- All passing (requires database connection)

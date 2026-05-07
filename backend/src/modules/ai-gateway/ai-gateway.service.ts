@@ -14,7 +14,6 @@ import { createLogger, ValidationError, withRetryOrThrow, RETRY_EXTERNAL_API, is
 
 const logger = createLogger('ai-gateway-service');
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -50,7 +49,6 @@ export interface AIGatewayService {
   getRecommendations(preferences: UserPreferences): Promise<Recommendation[]>;
 }
 
-// ─── AI Provider Configuration ───────────────────────────────────────────────
 
 interface AIProviderConfig {
   apiKey: string;
@@ -79,7 +77,6 @@ function getAIConfig(): AIProviderConfig {
   };
 }
 
-// ─── AI Provider Call ────────────────────────────────────────────────────────
 
 async function callAI(
   systemPrompt: string,
@@ -187,7 +184,6 @@ async function callAnthropic(
   return data.content[0]?.text || '';
 }
 
-// ─── System Prompts ──────────────────────────────────────────────────────────
 
 const CONTENT_ENRICHMENT_PROMPT = `You are a content enrichment service for Tripora, an AI travel planning platform.
 Provide rich content about the given destination.
@@ -218,7 +214,6 @@ Provide 3-5 recommendations. IMPORTANT: You are assistive only. Estimated budget
 
 Return ONLY valid JSON, no additional text.`;
 
-// ─── Service Implementation ──────────────────────────────────────────────────
 
 export function createAIGatewayService(): AIGatewayService {
   return {

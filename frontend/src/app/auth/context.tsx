@@ -48,6 +48,7 @@ function getStoredUser(): { email: string } | null {
   try {
     return JSON.parse(raw);
   } catch {
+    console.warn("Corrupted user data in localStorage");
     return null;
   }
 }

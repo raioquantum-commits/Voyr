@@ -20,7 +20,6 @@ import { logAudit } from '../../infra/audit.service.js';
 
 const logger = createLogger('quote-service');
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface Quote {
   id: string;
@@ -61,7 +60,6 @@ export interface QuoteService {
   deserializeQuote(json: string): Quote;
 }
 
-// ─── Pricing Constants ───────────────────────────────────────────────────────
 
 const TAX_RATE = 0.18; // 18% tax
 const MARKUP_RATE = 0.10; // 10% markup
@@ -69,7 +67,6 @@ const FEE_FLAT = 500; // flat platform fee (in currency units)
 const DISCOUNT_RATE = 0.0; // no default discount
 const QUOTE_VALIDITY_HOURS = 48; // quotes valid for 48 hours
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 interface PackageItemWithPrice {
   option_id: string;
@@ -137,7 +134,6 @@ function calculatePricing(items: PackageItemWithPrice[]): {
   return { base_amount, tax_amount, markup_amount, fee_amount, discount_amount, final_amount, currency };
 }
 
-// ─── Service Implementation ──────────────────────────────────────────────────
 
 export function createQuoteService(): QuoteService {
   return {

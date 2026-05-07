@@ -16,7 +16,6 @@ import { ValidationError } from '../../infra/error-handler.js';
 const router = Router();
 const packageService = createPackageService();
 
-// ─── Validation Helpers ──────────────────────────────────────────────────────
 
 function requireString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
@@ -41,7 +40,6 @@ function requireDate(value: unknown, field: string): string {
   return str;
 }
 
-// ─── Routes ──────────────────────────────────────────────────────────────────
 
 /**
  * POST /package

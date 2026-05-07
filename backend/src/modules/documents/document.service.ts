@@ -29,12 +29,10 @@ const logger = createLogger('document-service');
 const idempotencyService = createIdempotencyService();
 const stateMachine = createStateMachineEngine();
 
-// ─── Configuration ───────────────────────────────────────────────────────────
 
 const MAX_RETRIES = 5;
 const BASE_BACKOFF_MS = 1000; // 1 second base for exponential backoff
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface DocumentResult {
   type: 'invoice' | 'itinerary' | 'voucher';
@@ -71,7 +69,6 @@ export interface DocumentService {
   processQueueMessage(message: QueueMessage): Promise<void>;
 }
 
-// ─── R2 Client Interface ─────────────────────────────────────────────────────
 
 /**
  * R2 storage client interface.
@@ -92,7 +89,6 @@ export interface QueueClient {
   publishToDeadLetter(message: QueueMessage, error: string): Promise<void>;
 }
 
-// ─── Default R2 Client (Cloudflare R2 via S3-compatible API) ─────────────────
 
 function createDefaultR2Client(): R2Client {
   const accountId = process.env.R2_ACCOUNT_ID || '';
@@ -131,7 +127,6 @@ function createDefaultR2Client(): R2Client {
   };
 }
 
-// ─── Default Queue Client (Cloudflare Queues) ────────────────────────────────
 
 function createDefaultQueueClient(): QueueClient {
   const queueUrl = process.env.QUEUE_URL || '';
@@ -174,7 +169,6 @@ function createDefaultQueueClient(): QueueClient {
   };
 }
 
-// ─── Service Implementation ──────────────────────────────────────────────────
 
 export function createDocumentService(
   r2Client?: R2Client,
@@ -534,7 +528,6 @@ export function createDocumentService(
   };
 }
 
-// ─── PDF Generation Helpers ──────────────────────────────────────────────────
 
 /**
  * Generate an invoice PDF buffer.

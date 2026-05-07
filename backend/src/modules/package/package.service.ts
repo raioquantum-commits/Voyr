@@ -11,7 +11,6 @@ import { createLogger, NotFoundError, ConflictError } from '../../infra/index.js
 
 const logger = createLogger('package-service');
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface Package {
   id: string;
@@ -55,7 +54,6 @@ export interface PackageService {
   getPackageItems(packageId: string): Promise<PackageItem[]>;
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 async function assertPackageIsDraft(packageId: string): Promise<Package> {
   const pkg = await queryOne<Package>(
@@ -74,7 +72,6 @@ async function assertPackageIsDraft(packageId: string): Promise<Package> {
   return pkg;
 }
 
-// ─── Service Implementation ──────────────────────────────────────────────────
 
 export function createPackageService(): PackageService {
   return {

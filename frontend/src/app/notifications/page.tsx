@@ -5,7 +5,6 @@ import { PiBellFill, PiChatCircleDotsFill, PiMapPinFill } from "react-icons/pi";
 import AppShell from "../components/AppShell";
 import ProtectedRoute from "../auth/ProtectedRoute";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 interface ConversationItem {
   id: string;
@@ -27,7 +26,6 @@ interface Notification {
   conversationId?: string;
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
 
@@ -60,7 +58,6 @@ function conversationsToNotifications(conversations: ConversationItem[]): Notifi
   }));
 }
 
-// ─── Component ───────────────────────────────────────────────────────────────
 
 function NotificationsContent() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
