@@ -17,7 +17,6 @@ import { createLogger } from '../../infra/index.js';
 
 const logger = createLogger('admin-ops-service');
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface Booking {
   id: string;
@@ -61,7 +60,6 @@ export interface AdminOpsService {
   getRefundRequests(): Promise<Booking[]>;
 }
 
-// ─── Service Implementation ──────────────────────────────────────────────────
 
 export function createAdminOpsService(): AdminOpsService {
   return {

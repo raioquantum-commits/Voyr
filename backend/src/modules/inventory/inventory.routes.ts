@@ -22,7 +22,6 @@ import { ValidationError } from '../../infra/error-handler.js';
 const router = Router();
 const inventoryService = createInventoryService();
 
-// ─── Validation Helpers ──────────────────────────────────────────────────────
 
 function requireString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
@@ -71,7 +70,6 @@ function requireBoolean(value: unknown, field: string): boolean {
   return value;
 }
 
-// ─── Supplier Routes ─────────────────────────────────────────────────────────
 
 /**
  * POST /suppliers
@@ -104,7 +102,6 @@ router.get('/suppliers', async (req: Request, res: Response, next: NextFunction)
   }
 });
 
-// ─── Service Routes ──────────────────────────────────────────────────────────
 
 /**
  * POST /services
@@ -141,7 +138,6 @@ router.get('/services', async (req: Request, res: Response, next: NextFunction) 
   }
 });
 
-// ─── Option Routes ───────────────────────────────────────────────────────────
 
 /**
  * POST /options
@@ -178,7 +174,6 @@ router.get('/options', async (req: Request, res: Response, next: NextFunction) =
   }
 });
 
-// ─── Price Routes ────────────────────────────────────────────────────────────
 
 /**
  * POST /prices
@@ -203,7 +198,6 @@ router.post('/prices', async (req: Request, res: Response, next: NextFunction) =
   }
 });
 
-// ─── Availability Routes ─────────────────────────────────────────────────────
 
 /**
  * POST /availability
@@ -222,7 +216,6 @@ router.post('/availability', async (req: Request, res: Response, next: NextFunct
   }
 });
 
-// ─── Policy Routes ───────────────────────────────────────────────────────────
 
 /**
  * POST /policies
@@ -241,7 +234,6 @@ router.post('/policies', async (req: Request, res: Response, next: NextFunction)
   }
 });
 
-// ─── Location Routes ─────────────────────────────────────────────────────────
 
 /**
  * POST /locations

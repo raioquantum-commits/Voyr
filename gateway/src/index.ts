@@ -23,7 +23,6 @@ export interface JwtPayload {
   type?: string;
 }
 
-// ─── Public Endpoints ────────────────────────────────────────────────────────
 
 const PUBLIC_ENDPOINTS = [
   '/auth/login',
@@ -40,7 +39,6 @@ export function isPublicEndpoint(path: string): boolean {
   return PUBLIC_ENDPOINTS.some((ep) => path === ep || path.startsWith(ep + '/') || path.startsWith(ep + '?'));
 }
 
-// ─── JWT Validation (Web Crypto API) ─────────────────────────────────────────
 
 /**
  * Base64url decode a string to Uint8Array.
@@ -132,7 +130,6 @@ export async function verifyJwtToken(
   }
 }
 
-// ─── Metadata Attachment ─────────────────────────────────────────────────────
 
 /**
  * Attach structured request metadata headers for observability:
@@ -151,7 +148,6 @@ export function attachMetadata(request: Request): Headers {
   return headers;
 }
 
-// ─── Request Routing ─────────────────────────────────────────────────────────
 
 /**
  * Route the request to the backend origin.
@@ -206,7 +202,6 @@ export async function routeRequest(request: Request, env: Env): Promise<Response
   }
 }
 
-// ─── Worker Entry Point ──────────────────────────────────────────────────────
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {

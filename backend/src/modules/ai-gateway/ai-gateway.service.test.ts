@@ -20,7 +20,6 @@ import type {
   UserPreferences,
 } from './ai-gateway.service.js';
 
-// ─── Mocks ───────────────────────────────────────────────────────────────────
 
 vi.mock('../../infra/index.js', () => ({
   createLogger: () => ({
@@ -40,7 +39,6 @@ vi.mock('../../infra/index.js', () => ({
   isHttpRetryable: () => false,
 }));
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const MOCK_OPENAI_KEY = 'sk-test-key-for-unit-tests';
 
@@ -84,7 +82,6 @@ function buildRecommendationsResponse(): Recommendation[] {
   ];
 }
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('AI Gateway Service — Unit Tests', () => {
   let service: AIGatewayService;
@@ -105,7 +102,6 @@ describe('AI Gateway Service — Unit Tests', () => {
     vi.unstubAllEnvs();
   });
 
-  // ─── enrichContent ───────────────────────────────────────────────────────
 
   describe('enrichContent', () => {
     it('should return ContentEnrichment with all required fields', async () => {
@@ -141,7 +137,6 @@ describe('AI Gateway Service — Unit Tests', () => {
     });
   });
 
-  // ─── getRecommendations ──────────────────────────────────────────────────
 
   describe('getRecommendations', () => {
     it('should return an array of Recommendation objects', async () => {
@@ -174,7 +169,6 @@ describe('AI Gateway Service — Unit Tests', () => {
     });
   });
 
-  // ─── AI is assistive only (Req 11.3, 11.4) ──────────────────────────────
 
   describe('AI is assistive only — no pricing, availability, or booking', () => {
     it('should NOT expose any method for pricing decisions', () => {
@@ -239,7 +233,6 @@ describe('AI Gateway Service — Unit Tests', () => {
     });
   });
 
-  // ─── AI provider configuration ──────────────────────────────────────────
 
   describe('AI provider configuration', () => {
     it('should throw ValidationError when API key is not configured', async () => {

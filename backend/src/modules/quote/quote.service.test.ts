@@ -16,7 +16,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createQuoteService } from './quote.service.js';
 import type { Quote } from './quote.service.js';
 
-// ─── Mocks ───────────────────────────────────────────────────────────────────
 
 const mockQueryRows = vi.fn();
 const mockQueryOne = vi.fn();
@@ -54,7 +53,6 @@ vi.mock('../../infra/index.js', () => ({
   },
 }));
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function createMockClient() {
   return {
@@ -93,7 +91,6 @@ function samplePackageItems() {
   ];
 }
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('Quote Service — Unit Tests', () => {
   let service: ReturnType<typeof createQuoteService>;
@@ -103,7 +100,6 @@ describe('Quote Service — Unit Tests', () => {
     service = createQuoteService();
   });
 
-  // ─── Quote Generation (Req 5.1, 5.2, 5.3) ─────────────────────────────────
 
   describe('generateQuote', () => {
     it('should generate a quote with correct pricing for a valid package', async () => {
@@ -251,7 +247,6 @@ describe('Quote Service — Unit Tests', () => {
     });
   });
 
-  // ─── Validation Error for Empty Package (Req 5.4) ─────────────────────────
 
   describe('generateQuote — validation errors', () => {
     it('should throw ValidationError when package has no items', async () => {
@@ -304,7 +299,6 @@ describe('Quote Service — Unit Tests', () => {
     });
   });
 
-  // ─── Expiry Transition (Req 5.5) ──────────────────────────────────────────
 
   describe('checkExpiry', () => {
     it('should return true and transition to EXPIRED when valid_until has passed', async () => {
@@ -382,7 +376,6 @@ describe('Quote Service — Unit Tests', () => {
     });
   });
 
-  // ─── Immutability Enforcement (Req 5.6) ───────────────────────────────────
 
   describe('immutability enforcement', () => {
     it('should not expose any update method on the QuoteService interface', () => {
@@ -440,7 +433,6 @@ describe('Quote Service — Unit Tests', () => {
     });
   });
 
-  // ─── getQuote ──────────────────────────────────────────────────────────────
 
   describe('getQuote', () => {
     it('should return the quote when it exists', async () => {
@@ -474,7 +466,6 @@ describe('Quote Service — Unit Tests', () => {
     });
   });
 
-  // ─── Serialization / Deserialization ───────────────────────────────────────
 
   describe('serializeQuote / deserializeQuote', () => {
     it('should round-trip a quote correctly', () => {

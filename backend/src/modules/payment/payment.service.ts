@@ -34,7 +34,6 @@ const logger = createLogger('payment-service');
 const idempotencyService = createIdempotencyService();
 const stateMachine = createStateMachineEngine();
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface Payment {
   id: string;
@@ -72,13 +71,11 @@ export interface PaymentService {
   validateSignature(signature: string, payload: unknown): boolean;
 }
 
-// ─── Configuration ───────────────────────────────────────────────────────────
 
 const PAYMENT_PROVIDER = process.env.PAYMENT_PROVIDER || 'stripe';
 const PAYMENT_WEBHOOK_SECRET = process.env.PAYMENT_WEBHOOK_SECRET || process.env.RAZORPAY_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET || '';
 const PAYMENT_CHECKOUT_BASE_URL = process.env.PAYMENT_CHECKOUT_BASE_URL || 'https://checkout.stripe.com/pay';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /**
  * Generate HMAC-SHA256 signature for webhook validation.
@@ -123,7 +120,6 @@ async function callPaymentProviderAPI(params: {
   );
 }
 
-// ─── Service Implementation ──────────────────────────────────────────────────
 
 export function createPaymentService(): PaymentService {
   return {

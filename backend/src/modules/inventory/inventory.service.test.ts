@@ -16,7 +16,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createInventoryService } from './inventory.service.js';
 import type { InventoryService } from './inventory.service.js';
 
-// ─── Mocks ───────────────────────────────────────────────────────────────────
 
 const mockQueryRows = vi.fn();
 const mockQueryOne = vi.fn();
@@ -41,7 +40,6 @@ vi.mock('../../infra/index.js', () => ({
   },
 }));
 
-// ─── Constants ───────────────────────────────────────────────────────────────
 
 const SUPPLIER_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const SERVICE_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
@@ -51,7 +49,6 @@ const PRICE_ID = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
 const AVAILABILITY_ID = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
 const POLICY_ID = '11111111-1111-1111-1111-111111111111';
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('Inventory Service — Unit Tests', () => {
   let service: InventoryService;
@@ -61,7 +58,6 @@ describe('Inventory Service — Unit Tests', () => {
     service = createInventoryService();
   });
 
-  // ─── Supplier CRUD (Req 3.1) ──────────────────────────────────────────────
 
   describe('Supplier CRUD', () => {
     it('createSupplier: should insert and return a supplier with id, name, type, metadata', async () => {
@@ -164,7 +160,6 @@ describe('Inventory Service — Unit Tests', () => {
     });
   });
 
-  // ─── Service-Option-Price Chain (Req 3.2, 3.3, 3.4) ──────────────────────
 
   describe('Service-Option-Price chain', () => {
     it('createService: should insert with supplier_id, location_id, type, name, metadata', async () => {
@@ -297,7 +292,6 @@ describe('Inventory Service — Unit Tests', () => {
     });
   });
 
-  // ─── Availability (Req 3.5) ───────────────────────────────────────────────
 
   describe('Availability', () => {
     it('setAvailability: should upsert availability record', async () => {
@@ -350,7 +344,6 @@ describe('Inventory Service — Unit Tests', () => {
     });
   });
 
-  // ─── Policies (Req 3.6) ──────────────────────────────────────────────────
 
   describe('Policies', () => {
     it('setPolicy: should upsert policy for a service', async () => {
@@ -408,7 +401,6 @@ describe('Inventory Service — Unit Tests', () => {
     });
   });
 
-  // ─── Locations (Req 3.7) ─────────────────────────────────────────────────
 
   describe('Locations', () => {
     it('createLocation: should insert and return location with id, city, country, lat, lng', async () => {

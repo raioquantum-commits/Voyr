@@ -15,7 +15,6 @@ import { requireAdmin } from '../../infra/admin.middleware.js';
 const router = Router();
 const bookingService = createBookingService();
 
-// ─── Validation Helpers ──────────────────────────────────────────────────────
 
 function requireString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
@@ -24,7 +23,6 @@ function requireString(value: unknown, field: string): string {
   return value.trim();
 }
 
-// ─── Routes ──────────────────────────────────────────────────────────────────
 
 /**
  * POST /booking/confirm

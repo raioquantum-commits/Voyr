@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
-import { PiArrowLeftBold, PiWarningCircleFill, PiClockFill, PiFileTextFill, PiGlobeFill, PiPassportFill,
+import { PiArrowLeftBold, PiWarningCircleFill, PiClockFill, PiFileTextFill, PiGlobeFill, PiIdentificationCardFill,
   PiPaperPlaneRightFill, PiSealWarningFill, PiShieldCheckFill, PiCheckCircleFill,
 } from "react-icons/pi";
 import VisaTimeline from "../../components/VisaTimeline";
@@ -61,7 +61,7 @@ const VISA_STATUS_ICONS: Record<VisaStatus, React.ReactNode> = {
   visa_on_arrival: <PiGlobeFill className="h-5 w-5 text-sky-600" />,
   eta_required: <PiClockFill className="h-5 w-5 text-violet-600" />,
   evisa_available: <PiGlobeFill className="h-5 w-5 text-blue-600" />,
-  visa_required: <PiPassportFill className="h-5 w-5 text-amber-600" />,
+  visa_required: <PiIdentificationCardFill className="h-5 w-5 text-amber-600" />,
   visa_free_restricted: <PiCheckCircleFill className="h-5 w-5 text-lime-600" />,
   admission_refused: <PiSealWarningFill className="h-5 w-5 text-rose-600" />,
   covid_ban: <PiWarningCircleFill className="h-5 w-5 text-orange-600" />,
@@ -334,7 +334,7 @@ export default function DestinationVisaPage() {
                 href={`/travel-visa?destination=${country.iso_code}`}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-violet-700"
               >
-                <PiPassportFill className="h-5 w-5" />
+                <PiIdentificationCardFill className="h-5 w-5" />
                 Check Visa Requirements
               </a>
             </div>

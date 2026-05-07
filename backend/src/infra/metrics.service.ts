@@ -16,7 +16,6 @@ import { createLogger } from './logger.js';
 
 const logger = createLogger('metrics');
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface LatencyMetric {
   method: string;
@@ -81,7 +80,6 @@ export interface MetricsService {
   reset(): void;
 }
 
-// ─── Implementation ──────────────────────────────────────────────────────────
 
 /** Sliding window size for latency measurements */
 const LATENCY_WINDOW_SIZE = 1000;
@@ -216,7 +214,6 @@ class MetricsServiceImpl implements MetricsService {
   }
 }
 
-// ─── Singleton ───────────────────────────────────────────────────────────────
 
 let instance: MetricsService | null = null;
 

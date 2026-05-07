@@ -29,11 +29,9 @@ const logger = createLogger('notification-service');
 const idempotencyService = createIdempotencyService();
 const stateMachine = createStateMachineEngine();
 
-// ─── Configuration ───────────────────────────────────────────────────────────
 
 // Retry configuration is now handled by the centralized RETRY_EXTERNAL_API preset
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface NotificationService {
   sendBookingDocuments(bookingId: string, userId: string, idempotencyKey: string): Promise<void>;
@@ -52,7 +50,6 @@ export interface EmailOptions {
   attachments?: { filename: string; url: string }[];
 }
 
-// ─── Default Email Client (Resend) ───────────────────────────────────────────
 
 function createDefaultEmailClient(): EmailClient {
   const resendApiKey = process.env.RESEND_API_KEY;
@@ -98,7 +95,6 @@ function createDefaultEmailClient(): EmailClient {
   };
 }
 
-// ─── Service Implementation ──────────────────────────────────────────────────
 
 export function createNotificationService(emailClient?: EmailClient): NotificationService {
   const email = emailClient || createDefaultEmailClient();
@@ -327,7 +323,6 @@ export function createNotificationService(emailClient?: EmailClient): Notificati
   };
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /**
  * Format document type for display in email.

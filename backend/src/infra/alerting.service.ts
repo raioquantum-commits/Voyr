@@ -18,7 +18,6 @@ import { queryRows } from '../db/index.js';
 
 const logger = createLogger('alerting');
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface AlertConfig {
   /** How long a booking can stay in pending before alerting (ms). Default: 1 hour */
@@ -70,7 +69,6 @@ export interface AlertingService {
   getConfig(): AlertConfig;
 }
 
-// ─── Default Configuration ───────────────────────────────────────────────────
 
 const DEFAULT_CONFIG: AlertConfig = {
   bookingPendingThresholdMs: parseInt(
@@ -87,7 +85,6 @@ const DEFAULT_CONFIG: AlertConfig = {
   ), // 60 seconds
 };
 
-// ─── Implementation ──────────────────────────────────────────────────────────
 
 class AlertingServiceImpl implements AlertingService {
   private config: AlertConfig;
@@ -244,7 +241,6 @@ class AlertingServiceImpl implements AlertingService {
   }
 }
 
-// ─── Factory ─────────────────────────────────────────────────────────────────
 
 let instance: AlertingService | null = null;
 

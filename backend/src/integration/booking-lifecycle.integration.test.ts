@@ -18,7 +18,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import crypto from 'node:crypto';
 
-// ─── Hoisted Mocks ──────────────────────────────────────────────────────────
 
 const {
   mockQuery,
@@ -52,7 +51,6 @@ const {
   };
 });
 
-// ─── Module Mocks ────────────────────────────────────────────────────────────
 // Mock paths are relative to the test file location (src/integration/)
 
 vi.mock('../db/index.js', () => ({
@@ -132,7 +130,6 @@ vi.mock('../modules/booking/booking.service.js', () => ({
   }),
 }));
 
-// ─── Import Services ─────────────────────────────────────────────────────────
 
 import { createPackageService } from '../modules/package/package.service.js';
 import { createQuoteService } from '../modules/quote/quote.service.js';
@@ -140,7 +137,6 @@ import { createPaymentService } from '../modules/payment/payment.service.js';
 import { createDocumentService } from '../modules/documents/document.service.js';
 import { createNotificationService } from '../modules/notifications/notification.service.js';
 
-// ─── Test Constants ──────────────────────────────────────────────────────────
 
 const USER_ID = 'user-0001-0001-0001-000000000001';
 const ADMIN_ID = 'admin-0001-0001-0001-000000000001';
@@ -151,7 +147,6 @@ const PAYMENT_ID = 'pay-00001-0001-0001-000000000001';
 const BOOKING_ID = 'book-0001-0001-0001-000000000001';
 const DOC_JOB_ID = 'docjob-01-0001-0001-000000000001';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function createMockClient() {
   return { query: vi.fn() };
@@ -162,7 +157,6 @@ function computeSignature(payload: unknown, secret: string): string {
   return crypto.createHmac('sha256', secret).update(body).digest('hex');
 }
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('Integration — Full Booking Lifecycle', () => {
   beforeEach(() => {

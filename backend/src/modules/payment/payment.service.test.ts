@@ -15,7 +15,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import crypto from 'node:crypto';
 
-// ─── Hoisted Mocks (available before module-level code runs) ─────────────────
 
 const {
   mockQuery,
@@ -48,7 +47,6 @@ const {
   };
 });
 
-// ─── Module Mocks ────────────────────────────────────────────────────────────
 
 vi.mock('../../db/index.js', () => ({
   query: (...args: unknown[]) => mockQuery(...args),
@@ -126,14 +124,12 @@ vi.mock('../booking/booking.service.js', () => ({
 import { createPaymentService } from './payment.service.js';
 import type { PaymentService, PaymentWebhookPayload } from './payment.service.js';
 
-// ─── Constants ───────────────────────────────────────────────────────────────
 
 const TEST_QUOTE_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const TEST_PAYMENT_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const TEST_BOOKING_ID = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
 const TEST_IDEMPOTENCY_KEY = 'idem-key-123';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function createMockClient() {
   return { query: vi.fn() };
@@ -168,7 +164,6 @@ function webhookPayload(overrides: Partial<PaymentWebhookPayload> = {}): Payment
   };
 }
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('Payment Service — Unit Tests', () => {
   let service: PaymentService;
@@ -178,7 +173,6 @@ describe('Payment Service — Unit Tests', () => {
     service = createPaymentService();
   });
 
-  // ─── createSession — Idempotency (Req 7.1, 7.2) ──────────────────────────
 
   describe('createSession — session creation with idempotency', () => {
     it('should create a payment session for a valid, non-expired quote', async () => {
@@ -306,7 +300,6 @@ describe('Payment Service — Unit Tests', () => {
     });
   });
 
-  // ─── validateSignature (Req 7.3, 7.4) ────────────────────────────────────
 
   describe('validateSignature — webhook signature validation', () => {
     it('should accept a valid HMAC-SHA256 signature', () => {
@@ -338,7 +331,6 @@ describe('Payment Service — Unit Tests', () => {
     });
   });
 
-  // ─── processWebhook — Duplicate handling via idempotency (Req 7.7, 7.8) ──
 
   describe('processWebhook — duplicate webhook handling via idempotency', () => {
     it('should return without re-processing for a duplicate webhook with same idempotency key', async () => {
@@ -412,7 +404,6 @@ describe('Payment Service — Unit Tests', () => {
     });
   });
 
-  // ─── processWebhook — Payment status transitions (Req 7.5, 7.6) ──────────
 
   describe('processWebhook — payment status transitions', () => {
     it('should update payment status to PAID and record payment event on success webhook', async () => {

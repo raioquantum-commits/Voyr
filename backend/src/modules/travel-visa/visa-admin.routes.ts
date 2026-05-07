@@ -7,7 +7,6 @@ const router = Router();
 
 router.use(requireAdmin);
 
-// ─── Countries ─────────────────────────────────────────────
 
 router.get('/visa/admin/countries', async (_req: Request, res: Response, next: NextFunction) => {
   try {
@@ -29,7 +28,6 @@ router.put('/visa/admin/countries/:code', async (req: Request, res: Response, ne
   } catch (err) { next(err); }
 });
 
-// ─── Visa Requirements ─────────────────────────────────────
 
 router.get('/visa/admin/requirements', async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -69,7 +67,6 @@ router.delete('/visa/admin/requirements/:passport/:destination', async (req: Req
   } catch (err) { next(err); }
 });
 
-// ─── Documents ─────────────────────────────────────────────
 
 router.get('/visa/admin/documents', async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -101,7 +98,6 @@ router.put('/visa/admin/documents', async (req: Request, res: Response, next: Ne
   } catch (err) { next(err); }
 });
 
-// ─── Fees ──────────────────────────────────────────────────
 
 router.get('/visa/admin/fees', async (req: Request, res: Response, next: NextFunction) => {
   try {

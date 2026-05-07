@@ -17,7 +17,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createAdminOpsService } from './admin-ops.service.js';
 import type { AdminOpsService, Booking, Payment, Quote, DocumentJob } from './admin-ops.service.js';
 
-// ─── Mocks ───────────────────────────────────────────────────────────────────
 
 const mockQueryRows = vi.fn();
 
@@ -34,7 +33,6 @@ vi.mock('../../infra/index.js', () => ({
   }),
 }));
 
-// ─── Test Data ───────────────────────────────────────────────────────────────
 
 const BOOKING_1: Booking = {
   id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
@@ -106,7 +104,6 @@ const FAILED_DOC_JOB_2: DocumentJob = {
   status: 'FAILED',
 };
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('Admin Ops Service — Unit Tests', () => {
   let service: AdminOpsService;
@@ -116,7 +113,6 @@ describe('Admin Ops Service — Unit Tests', () => {
     service = createAdminOpsService();
   });
 
-  // ─── getPendingBookings (Req 12.1) ─────────────────────────────────────────
 
   describe('getPendingBookings', () => {
     it('should query bookings with BOOKING_PENDING_MANUAL_CONFIRMATION status', async () => {
@@ -157,7 +153,6 @@ describe('Admin Ops Service — Unit Tests', () => {
     });
   });
 
-  // ─── getFailedPayments (Req 12.2) ──────────────────────────────────────────
 
   describe('getFailedPayments', () => {
     it('should query payments with FAILED status', async () => {
@@ -204,7 +199,6 @@ describe('Admin Ops Service — Unit Tests', () => {
     });
   });
 
-  // ─── getExpiredQuotes (Req 12.3) ───────────────────────────────────────────
 
   describe('getExpiredQuotes', () => {
     it('should query quotes with EXPIRED status', async () => {
@@ -251,7 +245,6 @@ describe('Admin Ops Service — Unit Tests', () => {
     });
   });
 
-  // ─── getSupplierPending (Req 12.4) ─────────────────────────────────────────
 
   describe('getSupplierPending', () => {
     it('should query bookings with SUPPLIER_CONFIRMATION_PENDING status', async () => {
@@ -288,7 +281,6 @@ describe('Admin Ops Service — Unit Tests', () => {
     });
   });
 
-  // ─── getDocumentFailures (Req 12.5) ────────────────────────────────────────
 
   describe('getDocumentFailures', () => {
     it('should query document_jobs with FAILED status', async () => {
@@ -334,7 +326,6 @@ describe('Admin Ops Service — Unit Tests', () => {
     });
   });
 
-  // ─── getRefundRequests (Req 12.6) ──────────────────────────────────────────
 
   describe('getRefundRequests', () => {
     it('should query bookings with REFUND_PENDING status', async () => {
@@ -371,7 +362,6 @@ describe('Admin Ops Service — Unit Tests', () => {
     });
   });
 
-  // ─── Cross-cutting: each query filters by the correct status ───────────────
 
   describe('Status filter isolation', () => {
     it('each method queries with its own distinct status value', async () => {

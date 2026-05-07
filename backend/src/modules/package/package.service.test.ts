@@ -16,7 +16,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createPackageService } from './package.service.js';
 import type { PackageService } from './package.service.js';
 
-// ─── Mocks ───────────────────────────────────────────────────────────────────
 
 const mockQueryRows = vi.fn();
 const mockQueryOne = vi.fn();
@@ -47,7 +46,6 @@ vi.mock('../../infra/index.js', () => ({
   },
 }));
 
-// ─── Constants ───────────────────────────────────────────────────────────────
 
 const USER_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const PACKAGE_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
@@ -77,7 +75,6 @@ const SAMPLE_ITEM = {
   selected_date: '2026-06-15',
 };
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('Package Service — Unit Tests', () => {
   let service: PackageService;
@@ -87,7 +84,6 @@ describe('Package Service — Unit Tests', () => {
     service = createPackageService();
   });
 
-  // ─── Package Creation (Req 4.1) ───────────────────────────────────────────
 
   describe('createPackage', () => {
     it('should create a package in DRAFT status and return the package_id', async () => {
@@ -128,7 +124,6 @@ describe('Package Service — Unit Tests', () => {
     });
   });
 
-  // ─── Adding Items (Req 4.2, 4.4) ─────────────────────────────────────────
 
   describe('addItem', () => {
     it('should add an item to a DRAFT package and return the created item', async () => {
@@ -225,7 +220,6 @@ describe('Package Service — Unit Tests', () => {
     });
   });
 
-  // ─── Removing Items (Req 4.3, 4.4) ───────────────────────────────────────
 
   describe('removeItem', () => {
     it('should remove an item from a DRAFT package', async () => {
@@ -307,7 +301,6 @@ describe('Package Service — Unit Tests', () => {
     });
   });
 
-  // ─── Rejection of Edits on Non-DRAFT Packages (Req 4.5) ──────────────────
 
   describe('rejection of edits on non-DRAFT packages', () => {
     const NON_DRAFT_STATUSES = ['QUOTED', 'PAYMENT_PENDING', 'BOOKED', 'CANCELLED'];
@@ -335,7 +328,6 @@ describe('Package Service — Unit Tests', () => {
     }
   });
 
-  // ─── getPackage ───────────────────────────────────────────────────────────
 
   describe('getPackage', () => {
     it('should return the package when found', async () => {
@@ -367,7 +359,6 @@ describe('Package Service — Unit Tests', () => {
     });
   });
 
-  // ─── getPackageItems ──────────────────────────────────────────────────────
 
   describe('getPackageItems', () => {
     it('should return all items for a package ordered by selected_date', async () => {

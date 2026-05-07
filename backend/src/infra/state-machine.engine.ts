@@ -17,7 +17,6 @@ import { createLogger } from './logger.js';
 
 const logger = createLogger('state-machine');
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export type BookingState =
   | 'DRAFT_PACKAGE'
@@ -43,7 +42,6 @@ interface TransitionTarget {
   trigger: string;
 }
 
-// ─── Transition Table ────────────────────────────────────────────────────────
 
 export const TRANSITION_TABLE: Record<BookingState, TransitionTarget[]> = {
   DRAFT_PACKAGE: [
@@ -93,7 +91,6 @@ export const TRANSITION_TABLE: Record<BookingState, TransitionTarget[]> = {
   FAILED: [],
 };
 
-// ─── Interface ───────────────────────────────────────────────────────────────
 
 export interface StateMachineEngine {
   /**
@@ -119,7 +116,6 @@ export interface StateMachineEngine {
   isValidTransition(from: BookingState, to: BookingState): boolean;
 }
 
-// ─── Implementation ──────────────────────────────────────────────────────────
 
 export function createStateMachineEngine(): StateMachineEngine {
   return {

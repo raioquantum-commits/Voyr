@@ -28,7 +28,6 @@ const logger = createLogger('booking-service');
 const idempotencyService = createIdempotencyService();
 const stateMachine = createStateMachineEngine();
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface Booking {
   id: string;
@@ -57,7 +56,6 @@ export interface BookingService {
   getBooking(bookingId: string): Promise<Booking>;
 }
 
-// ─── Service Implementation ──────────────────────────────────────────────────
 
 export function createBookingService(): BookingService {
   return {
@@ -444,7 +442,6 @@ export function createBookingService(): BookingService {
   };
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /**
  * Snapshot quote items into booking_items for an existing booking.

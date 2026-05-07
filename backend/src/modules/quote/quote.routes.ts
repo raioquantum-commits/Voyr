@@ -13,7 +13,6 @@ import { ValidationError } from '../../infra/error-handler.js';
 const router = Router();
 const quoteService = createQuoteService();
 
-// ─── Validation Helpers ──────────────────────────────────────────────────────
 
 function requireString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
@@ -22,7 +21,6 @@ function requireString(value: unknown, field: string): string {
   return value.trim();
 }
 
-// ─── Routes ──────────────────────────────────────────────────────────────────
 
 /**
  * POST /quote/generate

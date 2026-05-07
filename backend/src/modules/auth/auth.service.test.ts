@@ -17,7 +17,6 @@ import crypto from 'node:crypto';
 import { createAuthService } from './auth.service.js';
 import type { AuthService } from './auth.service.js';
 
-// ─── Mocks ───────────────────────────────────────────────────────────────────
 
 const mockQuery = vi.fn();
 const mockQueryOne = vi.fn();
@@ -38,13 +37,11 @@ vi.mock('../../infra/index.js', () => ({
   }),
 }));
 
-// ─── Constants ───────────────────────────────────────────────────────────────
 
 const JWT_SECRET = 'dev-jwt-secret-change-in-production';
 const TEST_EMAIL = 'user@example.com';
 const TEST_USER_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function hashOtp(otp: string): string {
   return crypto.createHash('sha256').update(otp).digest('hex');
@@ -54,7 +51,6 @@ function createMockClient() {
   return { query: vi.fn() };
 }
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('Auth Service — Unit Tests', () => {
   let service: AuthService;
@@ -64,7 +60,6 @@ describe('Auth Service — Unit Tests', () => {
     service = createAuthService();
   });
 
-  // ─── sendOtp (Req 1.1) ────────────────────────────────────────────────────
 
   describe('sendOtp', () => {
     it('should return success when OTP is sent for a valid email', async () => {
@@ -127,7 +122,6 @@ describe('Auth Service — Unit Tests', () => {
     });
   });
 
-  // ─── verifyOtp — Success Flow (Req 1.2) ───────────────────────────────────
 
   describe('verifyOtp — success flow', () => {
     it('should return access and refresh tokens for a valid OTP', async () => {
@@ -232,7 +226,6 @@ describe('Auth Service — Unit Tests', () => {
     });
   });
 
-  // ─── verifyOtp — Incorrect OTP (Req 1.3) ──────────────────────────────────
 
   describe('verifyOtp — incorrect OTP', () => {
     it('should throw a generic error for an incorrect OTP without revealing email existence', async () => {
@@ -297,7 +290,6 @@ describe('Auth Service — Unit Tests', () => {
     });
   });
 
-  // ─── verifyOtp — Expired OTP (Req 1.4) ────────────────────────────────────
 
   describe('verifyOtp — expired OTP', () => {
     it('should throw an expiration error when OTP has expired', async () => {
@@ -333,7 +325,6 @@ describe('Auth Service — Unit Tests', () => {
     });
   });
 
-  // ─── refreshToken (Req 1.5) ───────────────────────────────────────────────
 
   describe('refreshToken', () => {
     it('should issue a new access token for a valid refresh token', async () => {
@@ -425,7 +416,6 @@ describe('Auth Service — Unit Tests', () => {
     });
   });
 
-  // ─── validateJwt ──────────────────────────────────────────────────────────
 
   describe('validateJwt', () => {
     it('should return the payload for a valid JWT', async () => {

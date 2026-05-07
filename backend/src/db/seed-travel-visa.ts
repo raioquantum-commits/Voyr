@@ -59,7 +59,6 @@ const CN = (d: string, s: string, t: string | null, days: number | null, notes: 
 const RU = (d: string, s: string, t: string | null, days: number | null, notes: string, url: string | null = null) => V('RU', d, s, t, days, notes, url);
 
 const VISA_REQUIREMENTS: VisaReq[] = [
-  // ─── INDIAN PASSPORT ────────────────────────────────────────
   IN('TH', 'visa_free', null, 60, 'Visa exemption for tourism.', 'https://www.thaievisa.go.th/'),
   IN('MY', 'visa_free', null, 30, 'Visa-free entry for tourism.'),
   IN('MV', 'visa_free', null, 90, 'Free visa on arrival.'),
@@ -98,7 +97,6 @@ const VISA_REQUIREMENTS: VisaReq[] = [
   IN('MX', 'visa_required', 'Tourist', 180, 'Apply at Mexican embassy.'),
   IN('PH', 'visa_required', 'Tourist', 30, 'Apply at Philippine embassy.'),
 
-  // ─── US PASSPORT ────────────────────────────────────────────
   US('GB', 'visa_free', null, 180, 'Visa-free for tourism.'),
   US('FR', 'visa_free', null, 90, 'Visa-free for tourism (Schengen).'),
   US('DE', 'visa_free', null, 90, 'Visa-free for tourism (Schengen).'),
@@ -135,7 +133,6 @@ const VISA_REQUIREMENTS: VisaReq[] = [
   US('HK', 'visa_free', null, 90, 'Visa-free for tourism.'),
   US('GE', 'visa_free', null, 365, 'Visa-free for tourism.'),
 
-  // ─── UK PASSPORT ────────────────────────────────────────────
   GB('FR', 'visa_free', null, 90, 'Visa-free for tourism (Schengen).'),
   GB('DE', 'visa_free', null, 90, 'Visa-free for tourism (Schengen).'),
   GB('IT', 'visa_free', null, 90, 'Visa-free for tourism (Schengen).'),
@@ -175,7 +172,6 @@ const VISA_REQUIREMENTS: VisaReq[] = [
   GB('MU', 'visa_free', null, 90, 'Visa-free for tourism.'),
   GB('MA', 'visa_free', null, 90, 'Visa-free for tourism.'),
 
-  // ─── UAE PASSPORT ───────────────────────────────────────────
   AE('GB', 'visa_free', null, 180, 'Visa-free for tourism.'),
   AE('FR', 'visa_free', null, 90, 'Visa-free (Schengen).'),
   AE('DE', 'visa_free', null, 90, 'Visa-free (Schengen).'),
@@ -210,7 +206,6 @@ const VISA_REQUIREMENTS: VisaReq[] = [
   AE('MX', 'visa_required', 'Tourist', 180, 'Visa required.'),
   AE('BR', 'visa_required', 'Tourist', 90, 'Visa required.'),
 
-  // ─── AUSTRALIAN PASSPORT ────────────────────────────────────
   AU('GB', 'visa_free', null, 180, 'Visa-free for tourism.'),
   AU('FR', 'visa_free', null, 90, 'Visa-free for tourism (Schengen).'),
   AU('DE', 'visa_free', null, 90, 'Visa-free for tourism (Schengen).'),
@@ -250,7 +245,6 @@ const VISA_REQUIREMENTS: VisaReq[] = [
   AU('CN', 'visa_required', 'Tourist', 30, 'Visa required.'),
   AU('RU', 'visa_required', 'Tourist', 30, 'Visa required.'),
 
-  // ─── CANADIAN PASSPORT ──────────────────────────────────────
   CA('US', 'visa_free', null, 180, 'Visa-free for tourism.'),
   CA('GB', 'visa_free', null, 180, 'Visa-free for tourism.'),
   CA('FR', 'visa_free', null, 90, 'Visa-free for tourism (Schengen).'),
@@ -290,7 +284,6 @@ const VISA_REQUIREMENTS: VisaReq[] = [
   CA('CN', 'visa_required', 'Tourist', 30, 'Visa required.'),
   CA('RU', 'visa_required', 'Tourist', 30, 'Visa required.'),
 
-  // ─── JAPANESE PASSPORT ──────────────────────────────────────
   JP('US', 'visa_free', null, 90, 'Visa-free (ESTA required).', 'https://esta.cbp.dhs.gov/'),
   JP('CA', 'eta_required', 'eTA', 180, 'eTA required.', 'https://www.canada.ca/'),
   JP('GB', 'visa_free', null, 180, 'Visa-free for tourism.'),
@@ -330,7 +323,6 @@ const VISA_REQUIREMENTS: VisaReq[] = [
   JP('CN', 'visa_required', 'Tourist', 30, 'Visa required.'),
   JP('RU', 'visa_required', 'Tourist', 30, 'Visa required.'),
 
-  // ─── CHINESE PASSPORT ───────────────────────────────────────
   CN('TH', 'visa_free', null, 30, 'Visa-free for tourism.'),
   CN('MY', 'visa_free', null, 30, 'Visa-free for tourism.'),
   CN('MV', 'visa_free', null, 30, 'Visa-free for tourism.'),
@@ -369,7 +361,6 @@ const VISA_REQUIREMENTS: VisaReq[] = [
   CN('QA', 'visa_required', 'Tourist', 30, 'Apply through Qatar portal.'),
   CN('MU', 'visa_free', null, 60, 'Visa-free for tourism.'),
 
-  // ─── RUSSIAN PASSPORT ───────────────────────────────────────
   RU('TH', 'visa_free', null, 30, 'Visa-free for tourism.'),
   RU('VN', 'visa_free', null, 15, 'Visa-free for short stays.'),
   RU('MY', 'visa_free', null, 30, 'Visa-free for tourism.'),

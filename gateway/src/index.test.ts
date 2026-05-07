@@ -18,7 +18,6 @@ import {
   type Env,
 } from './index.js';
 
-// ─── JWT Test Helpers ────────────────────────────────────────────────────────
 
 const TEST_SECRET = 'test-jwt-secret';
 
@@ -81,7 +80,6 @@ function createRequest(
   });
 }
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('isPublicEndpoint', () => {
   it('should return true for /auth/login', () => {

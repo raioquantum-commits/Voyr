@@ -9,9 +9,8 @@ import {
 } from "react-icons/pi";
 import MarkdownContent from "../../components/MarkdownContent";
 import ToolCallRenderer from "../../components/ToolCallRenderer";
-import type { ToolCallData } from "../../useStreamChat";
+import type { ToolCallData } from "@/types/chat";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 interface SharedMessage {
   id: string;
@@ -28,7 +27,6 @@ interface SharedConversation {
   created_at: string;
 }
 
-// ─── Component ───────────────────────────────────────────────────────────────
 
 export default function SharedConversationPage() {
   const params = useParams();

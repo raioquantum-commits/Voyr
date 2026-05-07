@@ -21,7 +21,6 @@ import {
   PiPlusBold,
 } from "react-icons/pi";
 
-// ─── Static Data ─────────────────────────────────────────────────────────────
 
 const destinations = [
   { name: "Bali, Indonesia", code: "ID", price: "₹29,999", tag: "Bestseller", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=900&q=80" },
@@ -74,7 +73,6 @@ function Logo() {
   );
 }
 
-// ─── Traveler Picker ─────────────────────────────────────────────────────────
 
 function TravelerPicker({
   value,
@@ -150,7 +148,6 @@ function TravelerPicker({
   );
 }
 
-// ─── Date Picker ─────────────────────────────────────────────────────────────
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -269,7 +266,6 @@ function DatePicker({
   );
 }
 
-// ─── Budget Picker ───────────────────────────────────────────────────────────
 
 function BudgetPicker({
   value,
@@ -321,7 +317,6 @@ function BudgetPicker({
   );
 }
 
-// ─── Trip Creation Form ──────────────────────────────────────────────────────
 
 function TripForm() {
   const router = useRouter();
@@ -446,7 +441,6 @@ function TripForm() {
         </div>
       </div>
 
-      {/* Quick destination picks below the form */}
       <div className="mt-4 flex flex-wrap items-center gap-2 px-2">
         <span className="text-xs font-semibold text-slate-400">Popular:</span>
         {["Bali", "Maldives", "Dubai", "Thailand", "Switzerland", "Japan"].map((d) => (
@@ -463,7 +457,6 @@ function TripForm() {
   );
 }
 
-// ─── Main Page ───────────────────────────────────────────────────────────────
 
 export default function Home() {
   return (
@@ -490,7 +483,6 @@ export default function Home() {
       </header>
 
       <main>
-        {/* Hero Section */}
         <section className="relative overflow-hidden">
           <div className="absolute inset-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -521,7 +513,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Features Section */}
         <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-14 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
           {features.map((item, idx) => (
             <div key={item.title} className="flex items-center gap-5 animate-slide-up" style={{ animationDelay: `${idx * 100}ms` }}>
@@ -536,7 +527,6 @@ export default function Home() {
           ))}
         </section>
 
-        {/* Destinations Section */}
         <section id="destinations" className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
           <div className="mb-7 flex items-end justify-between">
             <div>
@@ -572,7 +562,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* How It Works Section */}
         <section className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
           <div className="text-center">
             <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-violet-600">How It Works</p>
@@ -592,7 +581,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Partners Section */}
         <section className="mx-auto max-w-7xl px-6 py-8 lg:px-10">
           <div className="grid items-center gap-8 rounded-2xl bg-slate-50 px-9 py-8 shadow-sm md:grid-cols-[1.2fr_repeat(5,1fr)]">
             <p className="text-sm font-medium leading-6 text-slate-600">Trusted by 10,000+ travelers and powered by industry-leading partners</p>
@@ -602,7 +590,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* CTA Section */}
         <section className="mx-auto max-w-7xl px-6 pb-16 pt-8 lg:px-10">
           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-9 py-10 text-white shadow-2xl shadow-violet-200 md:px-12">
             <div className="absolute bottom-0 left-1/2 hidden -translate-x-1/2 opacity-10 md:block">

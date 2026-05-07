@@ -1,21 +1,7 @@
-/**
- * Admin Authorization Middleware — Restricts access to admin-only endpoints.
- *
- * Checks for the x-admin-id header (set by the gateway or a future RBAC system).
- * In the current phase, admin access is determined by the presence of this header.
- *
- * TODO: Replace with proper RBAC once user roles are implemented in the database.
- */
-
 import type { Request, Response, NextFunction } from 'express';
 import { createLogger } from './logger.js';
 
 const logger = createLogger('admin-middleware');
-
-/**
- * Express middleware that requires x-admin-id header for admin routes.
- * Apply this to admin route groups (e.g., /admin/*, /booking/confirm, /booking/reject).
- */
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
   const adminId = (req.headers['x-admin-id'] as string) || '';
 

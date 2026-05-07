@@ -23,12 +23,11 @@ import {
 import AppShell from "../components/AppShell";
 import type { SidebarConversation } from "../components/AppShell";
 import { useStreamChat } from "./useStreamChat";
-import type { ChatMessage } from "./useStreamChat";
+import type { ChatMessage, BookingState } from "@/types/chat";
 import ToolCallRenderer from "./components/ToolCallRenderer";
 import MarkdownContent from "./components/MarkdownContent";
 import TripMap from "./components/TripMap";
 
-// ─── Types for Right Panel ───────────────────────────────────────────────────
 
 interface TripState {
   destination: string | null;
@@ -49,7 +48,6 @@ interface TripState {
   }>;
 }
 
-// ─── Extract trip state from tool calls ──────────────────────────────────────
 
 function extractTripState(messages: ChatMessage[]): TripState {
   const state: TripState = {
@@ -89,7 +87,6 @@ function extractTripState(messages: ChatMessage[]): TripState {
   return state;
 }
 
-// ─── Header Component ────────────────────────────────────────────────────────
 
 function ChatHeader({
   tripState,
@@ -189,7 +186,6 @@ function ChatHeader({
   );
 }
 
-// ─── Right Panel Component ───────────────────────────────────────────────────
 
 const DAY_IMAGES = [
   "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=160&q=80",
@@ -200,7 +196,7 @@ const DAY_IMAGES = [
   "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=160&q=80",
 ];
 
-function RightPanel({ tripState, bookingState }: { tripState: TripState; bookingState: import("./useStreamChat").BookingState }) {
+function RightPanel({ tripState, bookingState }: { tripState: TripState; bookingState: import("@/types/chat").BookingState }) {
   const [activeTab, setActiveTab] = useState<"itinerary" | "details" | "map">("itinerary");
   const [expanded, setExpanded] = useState(false);
 
@@ -494,7 +490,6 @@ function RightPanel({ tripState, bookingState }: { tripState: TripState; booking
   );
 }
 
-// ─── Message Actions ─────────────────────────────────────────────────────────
 
 function MessageActions({
   message,
@@ -534,13 +529,11 @@ function MessageActions({
   );
 }
 
-// ─── Streaming Cursor ────────────────────────────────────────────────────────
 
 function StreamingCursor() {
   return <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-violet-500" />;
 }
 
-// ─── Image Preview ───────────────────────────────────────────────────────────
 
 function ImagePreview({
   url,
@@ -569,7 +562,6 @@ function ImagePreview({
   );
 }
 
-// ─── Chat Area Component ─────────────────────────────────────────────────────
 
 function ChatArea({
   messages,
@@ -843,7 +835,6 @@ function ChatArea({
   );
 }
 
-// ─── Main Page Component ─────────────────────────────────────────────────────
 
 function ChatPageContent() {
   const searchParams = useSearchParams();

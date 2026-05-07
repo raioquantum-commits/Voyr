@@ -9,7 +9,7 @@ import {
   PiClockFill,
   PiGlobeFill,
   PiMagnifyingGlassBold,
-  PiPassportFill,
+  PiIdentificationCardFill,
   PiPaperPlaneRightFill,
   PiSealWarningFill,
   PiShieldCheckFill,
@@ -17,43 +17,7 @@ import {
 } from "react-icons/pi";
 import CorrectionForm from "../components/CorrectionForm";
 
-// Types
-type VisaStatus =
-  | "visa_free"
-  | "visa_on_arrival"
-  | "eta_required"
-  | "evisa_available"
-  | "visa_required"
-  | "visa_free_restricted"
-  | "admission_refused"
-  | "covid_ban"
-  | "unknown";
-
-interface Country {
-  iso_code: string;
-  name: string;
-  flag_emoji: string | null;
-  region: string | null;
-  subregion: string | null;
-  is_popular_destination: boolean;
-  requires_eta: boolean;
-  eta_url: string | null;
-  official_visa_url: string | null;
-}
-
-interface VisaCheckResponse {
-  passport_country: Country;
-  destination_country: Country;
-  visa_status: VisaStatus;
-  visa_status_label: string;
-  visa_type: string | null;
-  max_stay_days: number | null;
-  max_stay_label: string | null;
-  notes: string | null;
-  official_source_url: string | null;
-  last_verified: string | null;
-  recommendations: string[];
-}
+import type { VisaStatus, Country, VisaCheckResponse } from "@/types/visa";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
@@ -87,7 +51,7 @@ const VISA_STATUS_STYLES: Record<VisaStatus, { bg: string; text: string; border:
     bg: "bg-amber-50",
     text: "text-amber-700",
     border: "border-amber-200",
-    icon: <PiPassportFill className="h-5 w-5" />,
+    icon: <PiIdentificationCardFill className="h-5 w-5" />,
   },
   visa_free_restricted: {
     bg: "bg-lime-50",
@@ -250,7 +214,6 @@ function TravelVisaContent() {
         </div>
       </header>
 
-      {/* Hero Section */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-b from-violet-50 via-white to-white" />
         <div className="relative mx-auto max-w-7xl px-6 pb-12 pt-16 lg:px-10 lg:pt-20">
@@ -277,7 +240,7 @@ function TravelVisaContent() {
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex items-center gap-3 mb-4">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
-                  <PiPassportFill className="h-5 w-5" />
+                  <PiIdentificationCardFill className="h-5 w-5" />
                 </div>
                 <div>
                   <h2 className="font-bold text-slate-950">Your Passport</h2>
@@ -452,8 +415,6 @@ function TravelVisaContent() {
                     destinationCountry={visaResult.destination_country.iso_code}
                   />
                 </div>
-              </div>
-                )}
               </div>
             ) : (
               <div className="flex h-[500px] items-center justify-center p-6">

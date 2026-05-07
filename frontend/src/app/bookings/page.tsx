@@ -9,34 +9,11 @@ import {
 } from "react-icons/pi";
 import AppShell from "../components/AppShell";
 import ProtectedRoute from "../auth/ProtectedRoute";
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface ConversationItem {
-  id: string;
-  title: string;
-  destination: string | null;
-  status: string;
-  updated_at: string;
-  message_count: number;
-}
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
-
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-// ─── Component ───────────────────────────────────────────────────────────────
+import type { ConversationListItem } from "@/types/chat";
+import { API_BASE_URL as API_BASE, formatDate } from "../lib/utils";
 
 function BookingsContent() {
-  const [conversations, setConversations] = useState<ConversationItem[]>([]);
+  const [conversations, setConversations] = useState<ConversationListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,7 +23,7 @@ function BookingsContent() {
         headers: { "x-user-id": "demo-user" },
       });
       if (res.ok) {
-        const data: ConversationItem[] = await res.json();
+        const data: ConversationListItem[] = await res.json();
         // Show conversations that have a destination (indicating trip planning progress)
         setConversations(data.filter((c) => c.destination));
       } else {

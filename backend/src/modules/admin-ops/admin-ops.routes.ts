@@ -20,7 +20,6 @@ const adminOpsService = createAdminOpsService();
 // All admin routes require admin authorization
 router.use(requireAdmin);
 
-// ─── Routes ──────────────────────────────────────────────────────────────────
 
 /**
  * GET /admin/pending-bookings

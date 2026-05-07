@@ -13,7 +13,6 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// ─── Hoisted Mocks (available before module-level code runs) ─────────────────
 
 const {
   mockQuery,
@@ -35,7 +34,6 @@ const {
   mockLogAudit: vi.fn(),
 }));
 
-// ─── Module Mocks ────────────────────────────────────────────────────────────
 
 vi.mock('../../db/index.js', () => ({
   query: (...args: unknown[]) => mockQuery(...args),
@@ -104,14 +102,12 @@ vi.mock('../../infra/audit.service.js', () => ({
 import { createDocumentService } from './document.service.js';
 import type { DocumentService, R2Client, QueueClient, QueueMessage } from './document.service.js';
 
-// ─── Constants ───────────────────────────────────────────────────────────────
 
 const TEST_BOOKING_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const TEST_QUOTE_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const TEST_JOB_ID = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
 const TEST_IDEMPOTENCY_KEY = 'idem-doc-key-123';
 
-// ─── Mock Factories ──────────────────────────────────────────────────────────
 
 function createMockR2Client(overrides: Partial<R2Client> = {}): R2Client {
   return {
@@ -158,7 +154,6 @@ function mockBookingItems() {
   ];
 }
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('Document Service — Unit Tests', () => {
   let service: DocumentService;
@@ -172,7 +167,6 @@ describe('Document Service — Unit Tests', () => {
     service = createDocumentService(mockR2, mockQueue);
   });
 
-  // ─── enqueueGeneration — Idempotency (Req 9.1, 9.6) ─────────────────────
 
   describe('enqueueGeneration — enqueue with idempotency', () => {
     it('should enqueue document generation for a valid booking in DOCUMENTS_GENERATING state', async () => {
@@ -300,7 +294,6 @@ describe('Document Service — Unit Tests', () => {
     });
   });
 
-  // ─── generateDocuments — Document generation and R2 upload (Req 9.2, 9.3, 9.4) ─
 
   describe('generateDocuments — document generation and R2 upload', () => {
     it('should generate invoice, itinerary, and voucher documents and upload to R2', async () => {
@@ -466,7 +459,6 @@ describe('Document Service — Unit Tests', () => {
     });
   });
 
-  // ─── uploadToR2 — Direct R2 upload with retry (Req 9.3) ──────────────────
 
   describe('uploadToR2 — R2 upload with retry', () => {
     it('should upload a document buffer to R2 and return the URL', async () => {
@@ -497,7 +489,6 @@ describe('Document Service — Unit Tests', () => {
     });
   });
 
-  // ─── getDocuments — Fetch documents for a booking (Req 9.4) ───────────────
 
   describe('getDocuments — fetch documents for a booking', () => {
     it('should return all documents for a booking', async () => {
@@ -529,7 +520,6 @@ describe('Document Service — Unit Tests', () => {
     });
   });
 
-  // ─── processQueueMessage — Retry logic and DLQ fallback (Req 9.5) ────────
 
   describe('processQueueMessage — retry logic and dead-letter queue fallback', () => {
     it('should process a queue message successfully and transition booking to DOCUMENTS_GENERATED', async () => {

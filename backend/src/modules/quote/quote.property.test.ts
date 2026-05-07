@@ -19,7 +19,6 @@ import * as fc from 'fast-check';
 import type { Quote } from './quote.service.js';
 import { createQuoteService } from './quote.service.js';
 
-// ─── Arbitraries ─────────────────────────────────────────────────────────────
 
 /**
  * Arbitrary UUID v4 string.
@@ -81,7 +80,6 @@ function arbQuote(): fc.Arbitrary<Quote> {
   });
 }
 
-// ─── Mock database module (serialize/deserialize don't use DB, but import requires it) ─
 
 vi.mock('../../db/index.js', () => ({
   queryRows: vi.fn(),
@@ -99,7 +97,6 @@ vi.mock('../../infra/audit.service.js', () => ({
   logAudit: vi.fn(),
 }));
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('Quote Service — Property-Based Tests', () => {
   const service = createQuoteService();
