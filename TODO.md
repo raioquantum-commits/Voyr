@@ -41,8 +41,8 @@ All phases planned but not started. See `docs/immigration-os-roadmap.md` for ful
 ## Platform Improvements
 
 ### Security
-- [ ] Remove committed .env files from git tracking (`git rm --cached backend/.env frontend/.env.local`)
-- [ ] Move `JWT_SECRET` from `wrangler.toml` to `wrangler secret put`
+- [x] Remove committed .env files from git tracking (`git rm --cached backend/.env frontend/.env.local`)
+- [x] Move `JWT_SECRET` from `wrangler.toml` to `wrangler secret put`
 - [ ] Add `.prettierrc` for consistent formatting
 
 ### Development Experience
