@@ -128,7 +128,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ```bash
 npm test                              # All workspaces
-npm run test --workspace=backend      # ~235 unit + 12 DB-dependent
+npm run test --workspace=backend      # 246 unit + 12 DB-dependent
 npm run test --workspace=frontend     # 43 tests
 npm run test --workspace=gateway      # 55 tests
 ```

@@ -10,7 +10,7 @@ Last updated: May 2026
 - [x] Database migration (4 tables: travel_countries, travel_visa_requirements, visa_documents, visa_fees)
 - [x] Backend module: types, service (7 methods), routes (7 endpoints)
 - [x] Frontend pages: main visa checker, destination detail page
-- [x] Seed data: 40 countries, 143 visa requirements (IN, US, GB, AE passports)
+- [x] Seed data: 40 countries, 143 visa requirements (9 passports)
 - [x] Spec documentation
 - [x] All 12 integration tests passing
 
@@ -21,7 +21,7 @@ Last updated: May 2026
 - [x] Visa requirements: 143 → **331 records**
 - [x] Document requirements: 91 records across 17 countries → **216 across 39 countries**
 - [x] Fee information: 18 records across 18 countries → **40 across all 40 countries**
-- [x] All 260 backend tests passing
+- [x] All 246 unit tests passing (12 DB-dependent excluded)
 
 ### Phase 3: Integration ✅
 - [x] Add visa check widget to trip planning flow — link in chat right panel Details tab
@@ -74,7 +74,7 @@ Last updated: May 2026
 | Auth (OTP + JWT) | ✅ |
 | Infrastructure (idempotency, retry, metrics, state machine) | ✅ |
 | Visa Integration | ✅ Chat links, AI visa Q&A, shared badge, admin panel |
-| All tests (260 backend / 43 frontend / 55 gateway) | ✅ 358 total |
+| All tests (246 backend / 43 frontend / 55 gateway) | ✅ 344 total |
 
 ---
 
