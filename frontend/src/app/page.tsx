@@ -24,10 +24,10 @@ import {
 // ─── Static Data ─────────────────────────────────────────────────────────────
 
 const destinations = [
-  { name: "Bali, Indonesia", price: "₹29,999", tag: "Bestseller", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=900&q=80" },
-  { name: "Maldives", price: "₹49,999", image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80" },
-  { name: "Dubai, UAE", price: "₹33,999", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=80" },
-  { name: "Switzerland", price: "₹79,999", image: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=900&q=80" },
+  { name: "Bali, Indonesia", code: "ID", price: "₹29,999", tag: "Bestseller", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=900&q=80" },
+  { name: "Maldives", code: "MV", price: "₹49,999", image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80" },
+  { name: "Dubai, UAE", code: "AE", price: "₹33,999", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=80" },
+  { name: "Switzerland", code: "CH", price: "₹79,999", image: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=900&q=80" },
 ];
 
 const features = [
@@ -556,6 +556,13 @@ export default function Home() {
                 <div className="absolute bottom-5 left-5 right-5 text-white">
                   <h3 className="text-xl font-bold">{d.name}</h3>
                   <p className="mt-1 text-sm text-white/85">Starting from {d.price}</p>
+                  <a
+                    href={`/travel-visa?destination=${d.code}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm hover:bg-white/30 transition-colors"
+                  >
+                    🛂 Check Visa
+                  </a>
                 </div>
               </article>
             ))}

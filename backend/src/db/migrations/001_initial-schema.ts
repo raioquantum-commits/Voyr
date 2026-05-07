@@ -13,7 +13,7 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     name: { type: 'text', notNull: true },
     type: { type: 'text', notNull: true },
-    metadata: { type: 'jsonb', default: "'{}'" },
+    metadata: { type: 'jsonb' },
   });
 
   // ─── Locations ───────────────────────────────────────────────────────────────
@@ -32,7 +32,7 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     location_id: { type: 'uuid', notNull: true, references: 'locations(id)' },
     type: { type: 'text', notNull: true },
     name: { type: 'text', notNull: true },
-    metadata: { type: 'jsonb', default: "'{}'" },
+    metadata: { type: 'jsonb' },
   });
 
   // ─── Service Options ─────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     service_id: { type: 'uuid', notNull: true, references: 'services(id)' },
     name: { type: 'text', notNull: true },
     capacity: { type: 'integer', notNull: true },
-    metadata: { type: 'jsonb', default: "'{}'" },
+    metadata: { type: 'jsonb' },
   });
 
   // ─── Service Prices ──────────────────────────────────────────────────────────
@@ -192,7 +192,7 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     action: { type: 'text', notNull: true },
     entity: { type: 'text', notNull: true },
     entity_id: { type: 'uuid' },
-    metadata: { type: 'jsonb', default: "'{}'" },
+    metadata: { type: 'jsonb' },
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
 

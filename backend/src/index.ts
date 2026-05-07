@@ -20,6 +20,8 @@ import { notificationRoutes } from './modules/notifications/index.js';
 import { aiGatewayRoutes } from './modules/ai-gateway/index.js';
 import { adminOpsRoutes } from './modules/admin-ops/index.js';
 import { conversationRoutes } from './modules/conversation/index.js';
+import { visaRoutes } from './modules/visa/index.js';
+import { travelVisaRoutes, visaCorrectionsRoutes, visaAdminRoutes } from './modules/travel-visa/index.js';
 
 dotenv.config();
 
@@ -76,6 +78,10 @@ app.use('/notifications', notificationRoutes);
 app.use('/ai', aiGatewayRoutes);
 app.use('/admin', adminOpsRoutes);
 app.use('/conversations', conversationRoutes);
+app.use('/visa', visaRoutes);
+app.use('/travel-visa', travelVisaRoutes);
+app.use('/travel-visa', visaCorrectionsRoutes);
+app.use('/admin', visaAdminRoutes);
 
 // Error handling middleware — must be registered after all routes
 app.use(errorHandler);

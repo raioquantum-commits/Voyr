@@ -1,0 +1,284 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import { PiArrowRightBold, PiGlobeFill, PiPaperPlaneRightFill, PiPassportFill, PiPlusBold, PiXBold } from "react-icons/pi";
+import VisaStatusBadge from "../components/VisaStatusBadge";
+import type { VisaStatus } from "../components/VisaStatusBadge";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
+
+type Country = { iso_code: string; name: string; flag_emoji: string | null };
+
+type CompareResult = {
+  destination_country: Country;
+  visa_status: VisaStatus;
+  visa_status_label: string;
+  max_stay_days: number | null;
+  requires_action: boolean;
+};
+
+type MultiResult = {
+  passport_country: Country;
+  results: CompareResult[];
+  summary: {
+    visa_free_count: number;
+    visa_required_count: number;
+    eta_required_count: number;
+    visa_on_arrival_count: number;
+    action_needed: string[];
+  };
+};
+
+const POPULAR_DESTINATIONS = [
+  { code: "TH", name: "Thailand", emoji: "🇹🇭" },
+  { code: "VN", name: "Vietnam", emoji: "🇻🇳" },
+  { code: "MY", name: "Malaysia", emoji: "🇲🇾" },
+  { code: "SG", name: "Singapore", emoji: "🇸🇬" },
+  { code: "ID", name: "Indonesia", emoji: "🇮🇩" },
+  { code: "AE", name: "UAE", emoji: "🇦🇪" },
+  { code: "JP", name: "Japan", emoji: "🇯🇵" },
+  { code: "KR", name: "South Korea", emoji: "🇰🇷" },
+  { code: "TR", name: "Turkey", emoji: "🇹🇷" },
+  { code: "AU", name: "Australia", emoji: "🇦🇺" },
+  { code: "NZ", name: "New Zealand", emoji: "🇳🇿" },
+  { code: "US", name: "USA", emoji: "🇺🇸" },
+  { code: "GB", name: "UK", emoji: "🇬🇧" },
+  { code: "FR", name: "France", emoji: "🇫🇷" },
+  { code: "DE", name: "Germany", emoji: "🇩🇪" },
+  { code: "IT", name: "Italy", emoji: "🇮🇹" },
+];
+
+const COMMON_PASSPORTS = [
+  { code: "IN", name: "India", emoji: "🇮🇳" },
+  { code: "US", name: "USA", emoji: "🇺🇸" },
+  { code: "GB", name: "UK", emoji: "🇬🇧" },
+  { code: "AE", name: "UAE", emoji: "🇦🇪" },
+  { code: "CN", name: "China", emoji: "🇨🇳" },
+];
+
+export default function ComparePage() {
+  const [passport, setPassport] = useState("IN");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [result, setResult] = useState<MultiResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const toggleDestination = (code: string) => {
+    setSelected((prev) =>
+      prev.includes(code) ? prev.filter((c) => c !== code) : prev.length < 6 ? [...prev, code] : prev
+    );
+  };
+
+  const handleCompare = async () => {
+    if (selected.length < 2) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/travel-visa/check-multiple`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-user-id": "demo-user" },
+        body: JSON.stringify({
+          passport_country: passport,
+          destinations: selected,
+          purpose: "tourism",
+        }),
+      });
+      if (!res.ok) throw new Error("Comparison failed");
+      setResult(await res.json());
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const sortedResults = useMemo(() => {
+    if (!result) return [];
+    return [...result.results].sort((a, b) => {
+      const order: Record<string, number> = { visa_free: 0, visa_on_arrival: 1, evisa_available: 2, eta_required: 3, visa_required: 4 };
+      return (order[a.visa_status] ?? 5) - (order[b.visa_status] ?? 5);
+    });
+  }, [result]);
+
+  return (
+    <main className="min-h-screen bg-white text-slate-950">
+      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
+          <a href="/" className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-lg shadow-violet-200">
+              <PiPaperPlaneRightFill className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
+              <div className="text-xs font-medium text-slate-500">Visa Comparison</div>
+            </div>
+          </a>
+          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-700 lg:flex">
+            <a className="hover:text-violet-600" href="/travel-visa">Single Check</a>
+            <a className="text-violet-600" href="/travel-visa/compare">Compare</a>
+            <a className="hover:text-violet-600" href="/chat">AI Planner</a>
+            <a className="hover:text-violet-600" href="/trips">My Trips</a>
+          </nav>
+        </div>
+      </header>
+
+      <section className="mx-auto max-w-7xl px-6 pb-20 pt-12 lg:px-10">
+        <div className="mb-8 text-center">
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-950">Compare Visa Requirements</h1>
+          <p className="mt-3 text-slate-500">Select up to 6 destinations to compare visa rules side-by-side</p>
+        </div>
+
+        <div className="mb-8">
+          <div className="flex items-center gap-3 mb-4">
+            <PiPassportFill className="h-5 w-5 text-violet-600" />
+            <span className="font-bold text-slate-800">Your Passport:</span>
+            <div className="flex gap-2">
+              {COMMON_PASSPORTS.map((p) => (
+                <button
+                  key={p.code}
+                  onClick={() => { setPassport(p.code); setResult(null); }}
+                  className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-all ${
+                    passport === p.code ? "border-violet-300 bg-violet-50 text-violet-700" : "border-slate-200 hover:border-violet-200"
+                  }`}
+                >
+                  {p.emoji} {p.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 mb-4">
+            <PiGlobeFill className="h-5 w-5 text-sky-600 mt-1" />
+            <div className="flex-1">
+              <span className="font-bold text-slate-800">Destinations:</span>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {POPULAR_DESTINATIONS.map((d) => {
+                  const isSelected = selected.includes(d.code);
+                  return (
+                    <button
+                      key={d.code}
+                      onClick={() => toggleDestination(d.code)}
+                      className={`rounded-xl border px-4 py-2 text-sm font-medium transition-all ${
+                        isSelected
+                          ? "border-violet-300 bg-violet-50 text-violet-700"
+                          : "border-slate-200 hover:border-violet-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      {d.emoji} {d.name}
+                    </button>
+                  );
+                })}
+              </div>
+              {selected.length > 0 && (
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-xs text-slate-500">{selected.length} selected</span>
+                  <button onClick={() => setSelected([])} className="text-xs text-rose-500 hover:text-rose-600">Clear all</button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <button
+            onClick={handleCompare}
+            disabled={selected.length < 2 || loading}
+            className="flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-200 transition-all hover:bg-violet-700 disabled:opacity-40"
+          >
+            {loading ? (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            ) : (
+              <PiArrowRightBold className="h-4 w-4" />
+            )}
+            Compare {selected.length} Destination{selected.length > 1 ? "s" : ""}
+          </button>
+        </div>
+
+        {error && (
+          <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-600">{error}</div>
+        )}
+
+        {result && (
+          <>
+            <div className="mb-6 grid grid-cols-5 gap-4">
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center">
+                <div className="text-2xl font-extrabold text-emerald-700">{result.summary.visa_free_count}</div>
+                <div className="text-xs font-semibold text-emerald-600">Visa Free</div>
+              </div>
+              <div className="rounded-xl bg-sky-50 border border-sky-200 p-4 text-center">
+                <div className="text-2xl font-extrabold text-sky-700">{result.summary.visa_on_arrival_count}</div>
+                <div className="text-xs font-semibold text-sky-600">On Arrival</div>
+              </div>
+              <div className="rounded-xl bg-blue-50 border border-blue-200 p-4 text-center">
+                <div className="text-2xl font-extrabold text-blue-700">{result.summary.eta_required_count + result.summary.visa_required_count}</div>
+                <div className="text-xs font-semibold text-blue-600">Action Needed</div>
+              </div>
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 text-center">
+                <div className="text-2xl font-extrabold text-amber-700">{result.summary.action_needed.length}</div>
+                <div className="text-xs font-semibold text-amber-600">Need Application</div>
+              </div>
+              <div className="rounded-xl bg-violet-50 border border-violet-200 p-4 text-center">
+                <div className="text-2xl font-extrabold text-violet-700">{sortedResults.length}</div>
+                <div className="text-xs font-semibold text-violet-600">Total Compared</div>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50">
+                    <th className="px-6 py-4 text-left font-bold text-slate-700">Destination</th>
+                    <th className="px-6 py-4 text-left font-bold text-slate-700">Visa Status</th>
+                    <th className="px-6 py-4 text-left font-bold text-slate-700">Max Stay</th>
+                    <th className="px-6 py-4 text-left font-bold text-slate-700">Action Needed</th>
+                    <th className="px-6 py-4 text-center font-bold text-slate-700">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedResults.map((r) => (
+                    <tr key={r.destination_country.iso_code} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <span className="text-xl">{r.destination_country.flag_emoji || "🏳️"}</span>
+                          <span className="font-semibold text-slate-800">{r.destination_country.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <VisaStatusBadge status={r.visa_status} size="sm" />
+                      </td>
+                      <td className="px-6 py-4 text-slate-600">
+                        {r.max_stay_days ? `${r.max_stay_days} days` : "—"}
+                      </td>
+                      <td className="px-6 py-4">
+                        {r.requires_action ? (
+                          <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-600">Yes</span>
+                        ) : (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-600">No</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <a
+                          href={`/travel-visa/${r.destination_country.iso_code}`}
+                          className="text-xs font-semibold text-violet-600 hover:text-violet-700"
+                        >
+                          View →
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {!result && !loading && (
+          <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
+            <div className="text-center">
+              <PiGlobeFill className="mx-auto h-10 w-10 text-slate-300" />
+              <p className="mt-3 text-sm text-slate-400">Select 2-6 destinations and click Compare</p>
+            </div>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

@@ -31,7 +31,7 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     conversation_id: { type: 'uuid', notNull: true, references: 'conversations(id)', onDelete: 'CASCADE' },
     role: { type: 'text', notNull: true },
     content: { type: 'text', notNull: true, default: "''" },
-    tool_calls: { type: 'jsonb', default: "'[]'" },
+    tool_calls: { type: 'jsonb' },
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
 
