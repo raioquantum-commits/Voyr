@@ -61,7 +61,7 @@ async function fetchCSV(): Promise<CsvRow[]> {
   return rows;
 }
 
-async function upsertBatch(pool: pg.Pool, rows: CsvRow[], batchSize = 500, totalFetched = 0) {
+async function upsertBatch(pool: pg.Pool, rows: CsvRow[], batchSize = 500) {
   let inserted = 0;
   let updated = 0;
 

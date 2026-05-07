@@ -10,7 +10,6 @@ import {
   type MultiVisaCheckResponse,
   type VisaStatus,
   VISA_STATUS_LABELS,
-  PRIORITY_DESTINATIONS,
 } from './travel-visa.types.js';
 
 export interface TravelVisaService {

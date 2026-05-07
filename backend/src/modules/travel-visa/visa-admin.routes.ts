@@ -21,7 +21,7 @@ router.put('/visa/admin/countries/:code', async (req: Request, res: Response, ne
     const { name, flag_emoji, region, subregion, is_popular_destination, requires_eta, eta_url, official_visa_url, currency, languages } = req.body;
     const result = await pool.query(
       `UPDATE travel_countries SET name=$1, flag_emoji=$2, region=$3, subregion=$4, is_popular_destination=$5, requires_eta=$6, eta_url=$7, official_visa_url=$8, currency=$9, languages=$10 WHERE iso_code=$11 RETURNING *`,
-      [name, flag_emoji, region, subregion, is_popular_destination, requires_eta, eta_url, official_visa_url, currency, JSON.stringify(languages || []), code.toUpperCase()]
+      [name, flag_emoji, region, subregion, is_popular_destination, requires_eta, eta_url, official_visa_url, currency, JSON.stringify(languages || []), (code as string).toUpperCase()]
     );
     if (result.rows.length === 0) { res.status(404).json({ error: 'Not found' }); return; }
     res.json({ country: result.rows[0] });
@@ -60,7 +60,7 @@ router.delete('/visa/admin/requirements/:passport/:destination', async (req: Req
     const { passport, destination } = req.params;
     const result = await pool.query(
       `DELETE FROM travel_visa_requirements WHERE passport_country=$1 AND destination_country=$2 RETURNING id`,
-      [passport.toUpperCase(), destination.toUpperCase()]
+      [(passport as string).toUpperCase(), (destination as string).toUpperCase()]
     );
     if (result.rows.length === 0) { res.status(404).json({ error: 'Not found' }); return; }
     res.json({ deleted: true });
