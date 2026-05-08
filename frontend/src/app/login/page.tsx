@@ -3,7 +3,7 @@
 import React, { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../auth/context";
-import { PiPaperPlaneRightFill, PiEnvelopeSimpleFill, PiArrowRightBold } from "react-icons/pi";
+import { PiEnvelopeSimpleFill, PiArrowRightBold } from "react-icons/pi";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,9 +44,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="mb-8 flex items-center justify-center gap-2.5 animate-fade-in">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-md shadow-violet-200 transition-transform duration-300 hover:scale-110">
-            <PiPaperPlaneRightFill className="h-5 w-5" />
-          </div>
+          <img src="/images/Tripora-logo.png" alt="Tripora" className="h-11 w-auto" />
           <div>
             <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
             <div className="text-[10px] font-medium text-slate-400">AI Travel Planner</div>

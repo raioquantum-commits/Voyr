@@ -3,7 +3,7 @@
 import React, { Suspense, useState, useRef, useEffect, FormEvent, KeyboardEvent, ClipboardEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../auth/context";
-import { PiPaperPlaneRightFill, PiArrowLeftBold, PiShieldCheckFill } from "react-icons/pi";
+import { PiArrowLeftBold, PiShieldCheckFill } from "react-icons/pi";
 
 function VerifyContent() {
   const router = useRouter();
@@ -118,10 +118,8 @@ function VerifyContent() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="mb-8 flex items-center justify-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-md shadow-violet-200">
-            <PiPaperPlaneRightFill className="h-5 w-5" />
-          </div>
+        <div className="mb-8 flex items-center justify-center gap-2.5 animate-fade-in">
+          <img src="/images/Tripora-logo.png" alt="Tripora" className="h-11 w-auto" />
           <div>
             <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
             <div className="text-[10px] font-medium text-slate-400">AI Travel Planner</div>

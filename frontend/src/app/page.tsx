@@ -3,7 +3,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
-  PiPaperPlaneRightFill,
   PiCaretDownBold,
   PiGlobeFill,
   PiMagicWandFill,
@@ -19,6 +18,7 @@ import {
   PiArrowRightBold,
   PiMinusBold,
   PiPlusBold,
+  PiIdentificationCardFill,
 } from "react-icons/pi";
 
 
@@ -49,7 +49,9 @@ const budgetOptions = [
   { label: "₹30,000 – ₹60,000", value: "30000-60000" },
   { label: "₹60,000 – ₹1,00,000", value: "60000-100000" },
   { label: "₹1,00,000 – ₹2,00,000", value: "100000-200000" },
-  { label: "Above ₹2,00,000", value: "above 200000" },
+  { label: "₹2,00,000 – ₹5,00,000", value: "200000-500000" },
+  { label: "₹5,00,000 – ₹10,00,000", value: "500000-1000000" },
+  { label: "Above ₹10,00,000", value: "above 1000000" },
 ];
 
 const travelerAvatars = [
@@ -62,10 +64,8 @@ const travelerAvatars = [
 function Logo() {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-lg shadow-violet-200">
-        <PiPaperPlaneRightFill className="h-5 w-5" />
-      </div>
-      <div>
+       <img src="/images/Tripora-logo.png" alt="Tripora" className="h-11 w-auto" />
+       <div>
         <div className="text-2xl font-bold tracking-tight text-slate-950">Tripora</div>
         <div className="text-xs font-medium text-slate-500">Travel Beyond Limits</div>
       </div>
@@ -106,39 +106,33 @@ function TravelerPicker({
         <PiCaretDownBold className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-2 rounded-xl border border-slate-200 bg-white p-5 shadow-xl animate-scale-in">
-          <div className="space-y-4">
-            {/* Adults row */}
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-semibold text-slate-800">Adults</div>
-                <div className="text-xs text-slate-400">Age 13+</div>
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onChange(Math.max(1, value - 1))}
-                  disabled={value <= 1}
-                  className="btn-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all duration-150 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-500"
-                >
-                  <PiMinusBold className="h-3.5 w-3.5" />
-                </button>
-                <span className="w-8 text-center text-base font-bold text-slate-900">{value}</span>
-                <button
-                  type="button"
-                  onClick={() => onChange(Math.min(20, value + 1))}
-                  disabled={value >= 20}
-                  className="btn-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all duration-150 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-500"
-                >
-                  <PiPlusBold className="h-3.5 w-3.5" />
-                </button>
-              </div>
+        <div className="absolute inset-x-0 top-full z-20 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-800">Adults</span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onChange(Math.max(1, value - 1))}
+                disabled={value <= 1}
+                className="btn-press flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all duration-150 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30"
+              >
+                <PiMinusBold className="h-3 w-3" />
+              </button>
+              <span className="w-5 text-center text-sm font-bold text-slate-900">{value}</span>
+              <button
+                type="button"
+                onClick={() => onChange(Math.min(20, value + 1))}
+                disabled={value >= 20}
+                className="btn-press flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all duration-150 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30"
+              >
+                <PiPlusBold className="h-3 w-3" />
+              </button>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="btn-press mt-4 w-full rounded-lg bg-violet-600 py-2.5 text-sm font-bold text-white shadow-sm shadow-violet-200 transition-all duration-200 hover:bg-violet-700"
+            className="btn-press mt-2 w-full rounded-lg bg-violet-600 py-1.5 text-xs font-bold text-white transition-all duration-200 hover:bg-violet-700"
           >
             Done
           </button>
@@ -292,13 +286,16 @@ function BudgetPicker({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm transition-all duration-200 hover:border-violet-300 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
+        className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm transition-all duration-200 hover:border-violet-300 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
       >
-        <span className="font-semibold text-slate-600">₹</span>
-        <span className={value ? "text-slate-700" : "text-slate-400"}>{selected.label}</span>
+        <div className="flex items-center gap-3">
+          <PiWalletFill className="h-5 w-5 text-slate-400" />
+          <span className={value ? "text-slate-700" : "text-slate-400"}>{selected.label}</span>
+        </div>
+        <PiCaretDownBold className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl animate-scale-in">
+        <div className="absolute left-0 right-0 top-full z-20 mt-2 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl animate-scale-in">
           {budgetOptions.map((opt) => (
             <button
               key={opt.value}
@@ -374,7 +371,7 @@ function TripForm() {
           <a href="/chat" className="px-8 py-5 text-sm font-semibold text-slate-600 hover:text-slate-950 transition-colors">Build Your Own</a>
         </div>
 
-        <div className="grid gap-5 px-6 py-7 lg:grid-cols-[1.2fr_1fr_1fr_1fr_auto]">
+        <div className="grid gap-5 px-6 py-7 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr_auto]">
           {/* Destination */}
           <label className="block">
             <span className="mb-3 block text-sm font-bold text-slate-700">Where to?</span>
@@ -410,7 +407,8 @@ function TripForm() {
           </div>
 
           {/* Submit */}
-          <div className="flex items-end">
+          <div>
+            <span className="invisible mb-3 block text-sm font-bold">Submit</span>
             <button
               onClick={handleSubmit}
               disabled={isSubmitting}
@@ -462,8 +460,8 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white text-slate-950">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-10">
+       <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/85 backdrop-blur-xl">
+         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3 lg:px-10">
           <Logo />
           <nav className="hidden items-center gap-10 text-sm font-medium text-slate-700 lg:flex">
             <a className="flex items-center gap-1 hover:text-violet-600" href="#destinations">Destinations <PiCaretDownBold className="h-4 w-4" /></a>
@@ -487,23 +485,21 @@ export default function Home() {
           <div className="absolute inset-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=90"
-              alt="Tropical island coastline"
+              src="/images/hero-section-background.jpg"
+              alt="Travel background"
               className="h-full w-full object-cover object-center"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-white via-white/85 to-white/5" />
             <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-white to-transparent" />
           </div>
 
-          <div className="relative mx-auto max-w-7xl px-6 pb-28 pt-20 lg:px-10 lg:pt-28">
+          <div className="relative mx-auto max-w-7xl px-6 pb-36 pt-20 lg:px-10 lg:pt-49">
             <div className="max-w-2xl">
-              <p className="mb-6 text-sm font-bold uppercase tracking-[0.25em] text-violet-600 animate-fade-in">AI-Powered Travel Planning</p>
-              <h1 className="text-6xl font-extrabold leading-[1.05] tracking-tight text-slate-950 md:text-7xl animate-slide-up">
+              <h1 className="text-6xl font-semibold leading-relaxed tracking-tight text-slate-950 md:text-7xl animate-slide-up">
                 Your Dream Trip,
-                <span className="block text-violet-600 animate-slide-up stagger-2">Designed</span>
-                <span className="block animate-slide-up stagger-4">by AI</span>
+                <span className="block animate-slide-up stagger-2 bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent py-4">Designed by AI</span>
               </h1>
-              <p className="mt-7 max-w-xl text-xl leading-8 text-slate-700 animate-fade-in stagger-6">
+              <p className="mt-4 max-w-xl text-xl leading-8 text-slate-700 animate-fade-in stagger-6">
                 Tell us what you love and our AI creates the perfect custom itinerary, tailored to your style and budget.
               </p>
             </div>
@@ -513,7 +509,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-14 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
+         <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-24 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
           {features.map((item, idx) => (
             <div key={item.title} className="flex items-center gap-5 animate-slide-up" style={{ animationDelay: `${idx * 100}ms` }}>
               <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${item.bg} ${item.color} transition-transform duration-300 hover:scale-110`}>
@@ -527,8 +523,8 @@ export default function Home() {
           ))}
         </section>
 
-        <section id="destinations" className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
-          <div className="mb-7 flex items-end justify-between">
+         <section id="destinations" className="mx-auto max-w-7xl px-6 py-20 lg:px-10">
+           <div className="mb-9 flex items-end justify-between">
             <div>
               <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-violet-600">Popular Destinations</p>
               <h2 className="text-3xl font-extrabold tracking-tight text-slate-950 md:text-4xl">Explore Top Destinations</h2>
@@ -549,9 +545,9 @@ export default function Home() {
                   <a
                     href={`/travel-visa?destination=${d.code}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm hover:bg-white/30 transition-colors"
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-4 py-1.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/30 transition-colors"
                   >
-                    🛂 Check Visa
+                    <PiIdentificationCardFill className="h-4 w-4" /> Check Visa
                   </a>
                 </div>
               </article>
@@ -562,7 +558,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
+         <section className="mx-auto max-w-7xl px-6 py-17 lg:px-10">
           <div className="text-center">
             <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-violet-600">How It Works</p>
             <h2 className="text-3xl font-extrabold tracking-tight text-slate-950 md:text-4xl">Plan. Book. Travel. Relax.</h2>
@@ -581,7 +577,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-6 py-8 lg:px-10">
+         <section className="mx-auto max-w-7xl px-6 py-8 lg:px-10">
           <div className="grid items-center gap-8 rounded-2xl bg-slate-50 px-9 py-8 shadow-sm md:grid-cols-[1.2fr_repeat(5,1fr)]">
             <p className="text-sm font-medium leading-6 text-slate-600">Trusted by 10,000+ travelers and powered by industry-leading partners</p>
             {["Razorpay", "Stripe", "AWS", "Cloudflare", "Resend"].map((logo) => (
@@ -590,11 +586,11 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-6 pb-16 pt-8 lg:px-10">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-9 py-10 text-white shadow-2xl shadow-violet-200 md:px-12">
+         <section className="mx-auto max-w-7xl px-6 pb-32 pt-14 lg:px-10">
+           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-9 py-8 text-white shadow-2xl shadow-violet-200 md:px-12">
             <div className="absolute bottom-0 left-1/2 hidden -translate-x-1/2 opacity-10 md:block">
               <div className="flex items-center gap-5 text-7xl text-white">
-                <PiPaperPlaneRightFill className="h-16 w-16" />
+                 <img src="/images/Tripora-logo.png" alt="Tripora" className="h-17 w-auto" />
                 <PiMagicWandFill className="h-12 w-12" />
                 <PiMapPinFill className="h-10 w-10" />
               </div>
@@ -616,14 +612,12 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
+        <footer className="border-t border-slate-200 bg-white">
+          <div className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
           <div className="grid gap-8 md:grid-cols-4">
             <div>
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 text-white">
-                  <PiPaperPlaneRightFill className="h-4 w-4" />
-                </div>
+                 <img src="/images/Tripora-logo.png" alt="Tripora" className="h-9 w-auto" />
                 <span className="text-lg font-bold text-slate-900">Tripora</span>
               </div>
               <p className="mt-3 text-sm leading-6 text-slate-500">AI-powered travel planning that creates personalized itineraries tailored to your style.</p>

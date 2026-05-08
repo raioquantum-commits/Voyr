@@ -2,7 +2,6 @@
 
 import React from "react";
 import {
-  PiPaperPlaneRightFill,
   PiPlusBold,
   PiChatCircleDotsFill,
   PiBriefcaseFill,
@@ -98,9 +97,7 @@ export default function AppShell({
       <aside className="flex h-screen w-[260px] shrink-0 flex-col border-r border-slate-200 bg-white px-5 py-6">
         {/* Logo */}
         <a href="/" className="mb-8 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-md shadow-violet-200">
-            <PiPaperPlaneRightFill className="h-4 w-4" />
-          </div>
+          <img src="/images/Tripora-logo.png" alt="Tripora" className="h-10 w-auto" />
           <div>
             <div className="text-lg font-bold leading-none text-slate-950">Tripora</div>
             <div className="mt-0.5 text-[10px] font-medium text-slate-400">AI Travel Planner</div>
