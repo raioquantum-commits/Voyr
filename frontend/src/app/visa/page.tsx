@@ -7,7 +7,6 @@ import {
   PiCheckCircleFill,
   PiFileTextFill,
   PiMagicWandFill,
-  PiPaperPlaneRightFill,
   PiSealWarningFill,
   PiShieldCheckFill,
   PiSparkleFill,
@@ -114,9 +113,7 @@ const highRiskFacts = [
 function Logo() {
   return (
     <a href="/" className="flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-lg shadow-violet-200">
-        <PiPaperPlaneRightFill className="h-5 w-5" />
-      </div>
+      <img src="/images/Tripora-logo.png" alt="Tripora" className="h-10 w-auto" />
       <div>
         <div className="text-2xl font-bold tracking-tight text-slate-950">Tripora</div>
         <div className="text-xs font-medium text-slate-500">Visa readiness</div>

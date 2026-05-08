@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { PiArrowRightBold, PiGlobeFill, PiPaperPlaneRightFill, PiIdentificationCardFill, PiPlusBold, PiXBold } from "react-icons/pi";
+import { PiArrowRightBold, PiGlobeFill, PiIdentificationCardFill, PiPlusBold, PiXBold } from "react-icons/pi";
 import VisaStatusBadge from "../../components/VisaStatusBadge";
 import type { VisaStatus } from "../../components/VisaStatusBadge";
 
@@ -105,9 +105,7 @@ export default function ComparePage() {
       <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
           <a href="/" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-lg shadow-violet-200">
-              <PiPaperPlaneRightFill className="h-5 w-5" />
-            </div>
+            <img src="/images/Tripora-logo.png" alt="Tripora" className="h-10 w-auto" />
             <div>
               <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
               <div className="text-xs font-medium text-slate-500">Visa Comparison</div>

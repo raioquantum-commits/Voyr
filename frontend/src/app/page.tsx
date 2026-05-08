@@ -3,7 +3,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
-  PiPaperPlaneRightFill,
   PiCaretDownBold,
   PiGlobeFill,
   PiMagicWandFill,
@@ -65,9 +64,7 @@ const travelerAvatars = [
 function Logo() {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-lg shadow-violet-200">
-        <PiPaperPlaneRightFill className="h-5 w-5" />
-      </div>
+      <img src="/images/Tripora-logo.png" alt="Tripora" className="h-10 w-auto" />
       <div>
         <div className="text-2xl font-bold tracking-tight text-slate-950">Tripora</div>
         <div className="text-xs font-medium text-slate-500">Travel Beyond Limits</div>
@@ -595,7 +592,7 @@ export default function Home() {
           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-9 py-10 text-white shadow-2xl shadow-violet-200 md:px-12">
             <div className="absolute bottom-0 left-1/2 hidden -translate-x-1/2 opacity-10 md:block">
               <div className="flex items-center gap-5 text-7xl text-white">
-                <PiPaperPlaneRightFill className="h-16 w-16" />
+                <img src="/images/Tripora-logo.png" alt="Tripora" className="h-16 w-auto" />
                 <PiMagicWandFill className="h-12 w-12" />
                 <PiMapPinFill className="h-10 w-10" />
               </div>
@@ -622,9 +619,7 @@ export default function Home() {
           <div className="grid gap-8 md:grid-cols-4">
             <div>
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 text-white">
-                  <PiPaperPlaneRightFill className="h-4 w-4" />
-                </div>
+                <img src="/images/Tripora-logo.png" alt="Tripora" className="h-8 w-auto" />
                 <span className="text-lg font-bold text-slate-900">Tripora</span>
               </div>
               <p className="mt-3 text-sm leading-6 text-slate-500">AI-powered travel planning that creates personalized itineraries tailored to your style.</p>

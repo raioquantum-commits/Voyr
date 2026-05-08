@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { PiDatabaseFill, PiFlagBannerFill, PiPaperPlaneRightFill, PiFileFill, PiMoneyFill } from "react-icons/pi";
+import { PiDatabaseFill, PiFlagBannerFill, PiFileFill, PiMoneyFill } from "react-icons/pi";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
 const ADMIN_HEADER = { "x-admin-id": "admin", "Content-Type": "application/json" };
@@ -47,9 +47,7 @@ export default function VisaAdminPage() {
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <a href="/" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 text-white">
-              <PiPaperPlaneRightFill className="h-5 w-5" />
-            </div>
+            <img src="/images/Tripora-logo.png" alt="Tripora" className="h-10 w-auto" />
             <div>
               <div className="text-xl font-bold tracking-tight">Tripora</div>
               <div className="text-xs font-medium text-slate-500">Visa Admin</div>
