@@ -44,7 +44,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="mb-8 flex items-center justify-center gap-2.5 animate-fade-in">
-          <img src="/images/Tripora-logo.png" alt="Tripora" className="h-11 w-auto" />
+          <img src="/images/Tripora-logo.png" alt="Tripora" className="h-12 w-auto" />
           <div>
             <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
             <div className="text-[10px] font-medium text-slate-400">AI Travel Planner</div>

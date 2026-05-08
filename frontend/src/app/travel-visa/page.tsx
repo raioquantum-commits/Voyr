@@ -196,7 +196,7 @@ function TravelVisaContent() {
       <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
           <a href="/" className="flex items-center gap-3">
-            <img src="/images/Tripora-logo.png" alt="Tripora" className="h-11 w-auto" />
+            <img src="/images/Tripora-logo.png" alt="Tripora" className="h-12 w-auto" />
             <div>
               <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
               <div className="text-xs font-medium text-slate-500">Travel Visa Assistant</div>
