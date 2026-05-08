@@ -493,7 +493,7 @@ export default function Home() {
             <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-white to-transparent" />
           </div>
 
-          <div className="relative mx-auto max-w-7xl px-6 pb-36 pt-14 lg:px-10 lg:pt-36">
+          <div className="relative mx-auto max-w-7xl px-6 pb-36 pt-7 lg:px-10 lg:pt-18">
             <div className="max-w-2xl">
               <p className="mb-4 text-sm font-bold uppercase tracking-[0.25em] text-violet-600 animate-fade-in">AI-Powered Travel Planning</p>
               <h1 className="text-6xl font-semibold leading-normal tracking-tight text-slate-950 md:text-7xl animate-slide-up">
