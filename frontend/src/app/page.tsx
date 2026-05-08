@@ -64,7 +64,7 @@ const travelerAvatars = [
 function Logo() {
   return (
     <div className="flex items-center gap-3">
-       <img src="/images/Tripora-logo.png" alt="Tripora" className="h-11 w-auto" />
+       <img src="/images/Tripora-logo.png" alt="Tripora" className="h-12 w-auto" />
        <div>
         <div className="text-2xl font-bold tracking-tight text-slate-950">Tripora</div>
         <div className="text-xs font-medium text-slate-500">Travel Beyond Limits</div>
@@ -509,7 +509,7 @@ export default function Home() {
           </div>
         </section>
 
-         <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-24 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
+         <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-14 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
           {features.map((item, idx) => (
             <div key={item.title} className="flex items-center gap-5 animate-slide-up" style={{ animationDelay: `${idx * 100}ms` }}>
               <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${item.bg} ${item.color} transition-transform duration-300 hover:scale-110`}>
@@ -523,8 +523,8 @@ export default function Home() {
           ))}
         </section>
 
-         <section id="destinations" className="mx-auto max-w-7xl px-6 py-20 lg:px-10">
-           <div className="mb-9 flex items-end justify-between">
+         <section id="destinations" className="mx-auto max-w-7xl px-6 py-[130px] lg:px-10">
+            <div className="mb-9 flex items-end justify-between">
             <div>
               <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-violet-600">Popular Destinations</p>
               <h2 className="text-3xl font-extrabold tracking-tight text-slate-950 md:text-4xl">Explore Top Destinations</h2>
@@ -595,7 +595,11 @@ export default function Home() {
                 <PiMapPinFill className="h-10 w-10" />
               </div>
             </div>
-            <div className="grid items-center gap-8 md:grid-cols-2">
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/images/illustration.png" alt="Travel illustration" className="w-[336px] h-auto object-contain" />
+            </div>
+            <div className="relative z-10 grid items-center gap-8 md:grid-cols-2">
               <div>
                 <h2 className="max-w-md text-4xl font-extrabold leading-tight tracking-tight">Ready to plan your next adventure?</h2>
                 <p className="mt-5 max-w-md text-base leading-7 text-white/85">Join thousands of happy travelers and let our AI design your perfect trip.</p>

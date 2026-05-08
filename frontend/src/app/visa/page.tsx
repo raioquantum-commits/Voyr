@@ -113,7 +113,7 @@ const highRiskFacts = [
 function Logo() {
   return (
     <a href="/" className="flex items-center gap-3">
-      <img src="/images/Tripora-logo.png" alt="Tripora" className="h-11 w-auto" />
+      <img src="/images/Tripora-logo.png" alt="Tripora" className="h-12 w-auto" />
       <div>
         <div className="text-2xl font-bold tracking-tight text-slate-950">Tripora</div>
         <div className="text-xs font-medium text-slate-500">Visa readiness</div>
