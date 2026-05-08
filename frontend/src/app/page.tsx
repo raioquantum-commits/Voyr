@@ -19,6 +19,7 @@ import {
   PiArrowRightBold,
   PiMinusBold,
   PiPlusBold,
+  PiIdentificationCardFill,
 } from "react-icons/pi";
 
 
@@ -49,7 +50,9 @@ const budgetOptions = [
   { label: "₹30,000 – ₹60,000", value: "30000-60000" },
   { label: "₹60,000 – ₹1,00,000", value: "60000-100000" },
   { label: "₹1,00,000 – ₹2,00,000", value: "100000-200000" },
-  { label: "Above ₹2,00,000", value: "above 200000" },
+  { label: "₹2,00,000 – ₹5,00,000", value: "200000-500000" },
+  { label: "₹5,00,000 – ₹10,00,000", value: "500000-1000000" },
+  { label: "Above ₹10,00,000", value: "above 1000000" },
 ];
 
 const travelerAvatars = [
@@ -106,39 +109,33 @@ function TravelerPicker({
         <PiCaretDownBold className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-2 rounded-xl border border-slate-200 bg-white p-5 shadow-xl animate-scale-in">
-          <div className="space-y-4">
-            {/* Adults row */}
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-semibold text-slate-800">Adults</div>
-                <div className="text-xs text-slate-400">Age 13+</div>
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onChange(Math.max(1, value - 1))}
-                  disabled={value <= 1}
-                  className="btn-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all duration-150 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-500"
-                >
-                  <PiMinusBold className="h-3.5 w-3.5" />
-                </button>
-                <span className="w-8 text-center text-base font-bold text-slate-900">{value}</span>
-                <button
-                  type="button"
-                  onClick={() => onChange(Math.min(20, value + 1))}
-                  disabled={value >= 20}
-                  className="btn-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all duration-150 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-500"
-                >
-                  <PiPlusBold className="h-3.5 w-3.5" />
-                </button>
-              </div>
+        <div className="absolute inset-x-0 top-full z-20 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-800">Adults</span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onChange(Math.max(1, value - 1))}
+                disabled={value <= 1}
+                className="btn-press flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all duration-150 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30"
+              >
+                <PiMinusBold className="h-3 w-3" />
+              </button>
+              <span className="w-5 text-center text-sm font-bold text-slate-900">{value}</span>
+              <button
+                type="button"
+                onClick={() => onChange(Math.min(20, value + 1))}
+                disabled={value >= 20}
+                className="btn-press flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-all duration-150 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30"
+              >
+                <PiPlusBold className="h-3 w-3" />
+              </button>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="btn-press mt-4 w-full rounded-lg bg-violet-600 py-2.5 text-sm font-bold text-white shadow-sm shadow-violet-200 transition-all duration-200 hover:bg-violet-700"
+            className="btn-press mt-2 w-full rounded-lg bg-violet-600 py-1.5 text-xs font-bold text-white transition-all duration-200 hover:bg-violet-700"
           >
             Done
           </button>
@@ -292,13 +289,16 @@ function BudgetPicker({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm transition-all duration-200 hover:border-violet-300 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
+        className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm transition-all duration-200 hover:border-violet-300 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
       >
-        <span className="font-semibold text-slate-600">₹</span>
-        <span className={value ? "text-slate-700" : "text-slate-400"}>{selected.label}</span>
+        <div className="flex items-center gap-3">
+          <PiWalletFill className="h-5 w-5 text-slate-400" />
+          <span className={value ? "text-slate-700" : "text-slate-400"}>{selected.label}</span>
+        </div>
+        <PiCaretDownBold className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl animate-scale-in">
+        <div className="absolute left-0 right-0 top-full z-20 mt-2 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl animate-scale-in">
           {budgetOptions.map((opt) => (
             <button
               key={opt.value}
@@ -374,7 +374,7 @@ function TripForm() {
           <a href="/chat" className="px-8 py-5 text-sm font-semibold text-slate-600 hover:text-slate-950 transition-colors">Build Your Own</a>
         </div>
 
-        <div className="grid gap-5 px-6 py-7 lg:grid-cols-[1.2fr_1fr_1fr_1fr_auto]">
+        <div className="grid gap-5 px-6 py-7 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr_auto]">
           {/* Destination */}
           <label className="block">
             <span className="mb-3 block text-sm font-bold text-slate-700">Where to?</span>
@@ -410,7 +410,8 @@ function TripForm() {
           </div>
 
           {/* Submit */}
-          <div className="flex items-end">
+          <div>
+            <span className="invisible mb-3 block text-sm font-bold">Submit</span>
             <button
               onClick={handleSubmit}
               disabled={isSubmitting}
@@ -549,9 +550,9 @@ export default function Home() {
                   <a
                     href={`/travel-visa?destination=${d.code}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm hover:bg-white/30 transition-colors"
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-4 py-1.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/30 transition-colors"
                   >
-                    🛂 Check Visa
+                    <PiIdentificationCardFill className="h-4 w-4" /> Check Visa
                   </a>
                 </div>
               </article>

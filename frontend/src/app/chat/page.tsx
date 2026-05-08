@@ -19,6 +19,7 @@ import {
   PiMapPinFill,
   PiImageFill,
   PiXBold,
+  PiIdentificationCardFill,
 } from "react-icons/pi";
 import AppShell from "../components/AppShell";
 import type { SidebarConversation } from "../components/AppShell";
@@ -381,7 +382,7 @@ function RightPanel({ tripState, bookingState }: { tripState: TripState; booking
                 href={`/travel-visa?destination=${encodeURIComponent(tripState.destination || "")}`}
                 className="mt-4 flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-semibold text-violet-700 hover:bg-violet-100 transition-colors"
               >
-                <span>🛂</span>
+                <PiIdentificationCardFill className="h-5 w-5 text-violet-500" />
                 <span>Check Visa Requirements</span>
                 <span className="ml-auto text-violet-400">→</span>
               </a>
