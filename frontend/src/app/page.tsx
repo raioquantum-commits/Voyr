@@ -496,9 +496,9 @@ export default function Home() {
           <div className="relative mx-auto max-w-7xl px-6 pb-20 pt-12 lg:px-10 lg:pt-17">
             <div className="max-w-2xl">
               <p className="mb-4 text-sm font-bold uppercase tracking-[0.25em] text-violet-600 animate-fade-in">AI-Powered Travel Planning</p>
-              <h1 className="text-6xl font-extrabold leading-[1.05] tracking-tight text-slate-950 md:text-7xl animate-slide-up">
+              <h1 className="text-6xl font-semibold leading-[1.05] tracking-tight text-slate-950 md:text-7xl animate-slide-up">
                 Your Dream Trip,
-                <span className="block text-violet-600 animate-slide-up stagger-2">Designed by AI</span>
+                <span className="block animate-slide-up stagger-2 bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent">Designed by AI</span>
               </h1>
               <p className="mt-4 max-w-xl text-xl leading-8 text-slate-700 animate-fade-in stagger-6">
                 Tell us what you love and our AI creates the perfect custom itinerary, tailored to your style and budget.
