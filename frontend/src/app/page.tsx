@@ -493,14 +493,14 @@ export default function Home() {
             <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-white to-transparent" />
           </div>
 
-          <div className="relative mx-auto max-w-7xl px-6 pb-24 pt-17 lg:px-10 lg:pt-24">
+          <div className="relative mx-auto max-w-7xl px-6 pb-17 pt-12 lg:px-10 lg:pt-17">
             <div className="max-w-2xl">
-              <p className="mb-5 text-sm font-bold uppercase tracking-[0.25em] text-violet-600 animate-fade-in">AI-Powered Travel Planning</p>
+              <p className="mb-4 text-sm font-bold uppercase tracking-[0.25em] text-violet-600 animate-fade-in">AI-Powered Travel Planning</p>
               <h1 className="text-6xl font-extrabold leading-[1.05] tracking-tight text-slate-950 md:text-7xl animate-slide-up">
                 Your Dream Trip,
                 <span className="block text-violet-600 animate-slide-up stagger-2">Designed by AI</span>
               </h1>
-              <p className="mt-5 max-w-xl text-xl leading-8 text-slate-700 animate-fade-in stagger-6">
+              <p className="mt-4 max-w-xl text-xl leading-8 text-slate-700 animate-fade-in stagger-6">
                 Tell us what you love and our AI creates the perfect custom itinerary, tailored to your style and budget.
               </p>
             </div>
@@ -510,7 +510,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-14 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
+         <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-12 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
           {features.map((item, idx) => (
             <div key={item.title} className="flex items-center gap-5 animate-slide-up" style={{ animationDelay: `${idx * 100}ms` }}>
               <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${item.bg} ${item.color} transition-transform duration-300 hover:scale-110`}>
@@ -524,7 +524,7 @@ export default function Home() {
           ))}
         </section>
 
-        <section id="destinations" className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
+         <section id="destinations" className="mx-auto max-w-7xl px-6 py-10 lg:px-10">
           <div className="mb-7 flex items-end justify-between">
             <div>
               <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-violet-600">Popular Destinations</p>
@@ -559,7 +559,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
+         <section className="mx-auto max-w-7xl px-6 py-10 lg:px-10">
           <div className="text-center">
             <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-violet-600">How It Works</p>
             <h2 className="text-3xl font-extrabold tracking-tight text-slate-950 md:text-4xl">Plan. Book. Travel. Relax.</h2>
@@ -578,7 +578,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-6 py-8 lg:px-10">
+         <section className="mx-auto max-w-7xl px-6 py-6 lg:px-10">
           <div className="grid items-center gap-8 rounded-2xl bg-slate-50 px-9 py-8 shadow-sm md:grid-cols-[1.2fr_repeat(5,1fr)]">
             <p className="text-sm font-medium leading-6 text-slate-600">Trusted by 10,000+ travelers and powered by industry-leading partners</p>
             {["Razorpay", "Stripe", "AWS", "Cloudflare", "Resend"].map((logo) => (
@@ -587,8 +587,8 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-6 pb-16 pt-8 lg:px-10">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-9 py-10 text-white shadow-2xl shadow-violet-200 md:px-12">
+         <section className="mx-auto max-w-7xl px-6 pb-14 pt-6 lg:px-10">
+           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-9 py-8 text-white shadow-2xl shadow-violet-200 md:px-12">
             <div className="absolute bottom-0 left-1/2 hidden -translate-x-1/2 opacity-10 md:block">
               <div className="flex items-center gap-5 text-7xl text-white">
                  <img src="/images/Tripora-logo.png" alt="Tripora" className="h-17 w-auto" />
@@ -613,8 +613,8 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
+        <footer className="border-t border-slate-200 bg-white">
+          <div className="mx-auto max-w-7xl px-6 py-8 lg:px-10">
           <div className="grid gap-8 md:grid-cols-4">
             <div>
               <div className="flex items-center gap-2">
