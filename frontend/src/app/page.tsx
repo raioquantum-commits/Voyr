@@ -460,8 +460,8 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white text-slate-950">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-10">
+       <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/85 backdrop-blur-xl">
+         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3 lg:px-10">
           <Logo />
           <nav className="hidden items-center gap-10 text-sm font-medium text-slate-700 lg:flex">
             <a className="flex items-center gap-1 hover:text-violet-600" href="#destinations">Destinations <PiCaretDownBold className="h-4 w-4" /></a>
@@ -485,20 +485,20 @@ export default function Home() {
           <div className="absolute inset-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=90"
-              alt="Tropical island coastline"
+              src="/images/hero-section-bg.jpg"
+              alt="Travel background"
               className="h-full w-full object-cover object-center"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-white via-white/85 to-white/5" />
             <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-white to-transparent" />
           </div>
 
-          <div className="relative mx-auto max-w-7xl px-6 pb-20 pt-12 lg:px-10 lg:pt-17">
+          <div className="relative mx-auto max-w-7xl px-6 pb-36 pt-14 lg:px-10 lg:pt-36">
             <div className="max-w-2xl">
               <p className="mb-4 text-sm font-bold uppercase tracking-[0.25em] text-violet-600 animate-fade-in">AI-Powered Travel Planning</p>
-              <h1 className="text-6xl font-semibold leading-[1.05] tracking-tight text-slate-950 md:text-7xl animate-slide-up">
+              <h1 className="text-6xl font-semibold leading-relaxed tracking-tight text-slate-950 md:text-7xl animate-slide-up">
                 Your Dream Trip,
-                <span className="block animate-slide-up stagger-2 bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent">Designed by AI</span>
+                <span className="block animate-slide-up stagger-2 bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent py-1">Designed by AI</span>
               </h1>
               <p className="mt-4 max-w-xl text-xl leading-8 text-slate-700 animate-fade-in stagger-6">
                 Tell us what you love and our AI creates the perfect custom itinerary, tailored to your style and budget.
@@ -510,7 +510,7 @@ export default function Home() {
           </div>
         </section>
 
-         <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-19 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
+         <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-24 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
           {features.map((item, idx) => (
             <div key={item.title} className="flex items-center gap-5 animate-slide-up" style={{ animationDelay: `${idx * 100}ms` }}>
               <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${item.bg} ${item.color} transition-transform duration-300 hover:scale-110`}>
@@ -524,7 +524,7 @@ export default function Home() {
           ))}
         </section>
 
-         <section id="destinations" className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
+         <section id="destinations" className="mx-auto max-w-7xl px-6 py-20 lg:px-10">
            <div className="mb-9 flex items-end justify-between">
             <div>
               <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-violet-600">Popular Destinations</p>
@@ -559,7 +559,7 @@ export default function Home() {
           </div>
         </section>
 
-         <section className="mx-auto max-w-7xl px-6 py-13 lg:px-10">
+         <section className="mx-auto max-w-7xl px-6 py-17 lg:px-10">
           <div className="text-center">
             <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-violet-600">How It Works</p>
             <h2 className="text-3xl font-extrabold tracking-tight text-slate-950 md:text-4xl">Plan. Book. Travel. Relax.</h2>
@@ -587,7 +587,7 @@ export default function Home() {
           </div>
         </section>
 
-         <section className="mx-auto max-w-7xl px-6 pb-18 pt-8 lg:px-10">
+         <section className="mx-auto max-w-7xl px-6 pb-32 pt-14 lg:px-10">
            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-9 py-8 text-white shadow-2xl shadow-violet-200 md:px-12">
             <div className="absolute bottom-0 left-1/2 hidden -translate-x-1/2 opacity-10 md:block">
               <div className="flex items-center gap-5 text-7xl text-white">
@@ -614,7 +614,7 @@ export default function Home() {
 
       {/* Footer */}
         <footer className="border-t border-slate-200 bg-white">
-          <div className="mx-auto max-w-7xl px-6 py-8 lg:px-10">
+          <div className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
           <div className="grid gap-8 md:grid-cols-4">
             <div>
               <div className="flex items-center gap-2">
