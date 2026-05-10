@@ -509,7 +509,7 @@ export default function Home() {
           </div>
         </section>
 
-         <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-14 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
+         <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-24 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
           {features.map((item, idx) => (
             <div key={item.title} className="flex items-center gap-5 animate-slide-up" style={{ animationDelay: `${idx * 100}ms` }}>
               <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${item.bg} ${item.color} transition-transform duration-300 hover:scale-110`}>
@@ -523,7 +523,7 @@ export default function Home() {
           ))}
         </section>
 
-         <section id="destinations" className="mx-auto max-w-7xl px-6 py-[130px] lg:px-10">
+         <section id="destinations" className="mx-auto max-w-7xl px-6 py-[168px] lg:px-10">
             <div className="mb-9 flex items-end justify-between">
             <div>
               <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-violet-600">Popular Destinations</p>

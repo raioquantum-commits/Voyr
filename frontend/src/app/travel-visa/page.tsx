@@ -191,18 +191,15 @@ function TravelVisaContent() {
   const statusStyle = visaResult ? VISA_STATUS_STYLES[visaResult.visa_status] : null;
 
   return (
-    <main className="min-h-screen bg-white text-slate-950">
+    <main className="flex h-screen flex-col bg-white text-slate-950">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
-          <a href="/" className="flex items-center gap-3">
-            <img src="/images/Tripora-logo.png" alt="Tripora" className="h-12 w-auto" />
-            <div>
-              <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
-              <div className="text-xs font-medium text-slate-500">Travel Visa Assistant</div>
-            </div>
+      <header className="shrink-0 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-2 lg:px-10">
+          <a href="/" className="flex items-center gap-2">
+            <img src="/images/Tripora-logo.png" alt="Tripora" className="h-8 w-auto" />
+            <span className="text-base font-bold tracking-tight text-slate-950">Tripora</span>
           </a>
-          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-700 lg:flex">
+          <nav className="hidden items-center gap-6 text-xs font-medium text-slate-700 lg:flex">
             <a className="text-violet-600" href="/travel-visa">Single Check</a>
             <a className="hover:text-violet-600" href="/travel-visa/compare">Compare</a>
             <a className="hover:text-violet-600" href="/chat">AI Planner</a>
@@ -211,128 +208,104 @@ function TravelVisaContent() {
         </div>
       </header>
 
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-violet-50 via-white to-white" />
-        <div className="relative mx-auto max-w-7xl px-6 pb-12 pt-16 lg:px-10 lg:pt-20">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="mb-4 text-sm font-bold uppercase tracking-[0.25em] text-violet-600">
-              Free Visa Checker
-            </p>
-            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-slate-950 md:text-3xl lg:text-4xl">
-               Check Your Visa Requirements Instantly
-             </h1>
-             <p className="mt-4 text-base leading-relaxed text-slate-600">
-              Select your passport and destination to see visa requirements, processing times, and official sources.
-            </p>
-          </div>
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col overflow-hidden px-6 lg:px-10">
+        <div className="shrink-0 py-4">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-violet-600">Free Visa Checker</p>
+          <h1 className="mt-1 text-lg font-extrabold tracking-tight text-slate-950 md:text-xl">
+            Check Your Visa Requirements Instantly
+          </h1>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            Select your passport and destination to see visa requirements, processing times, and official sources.
+          </p>
         </div>
-      </section>
 
-      {/* Main Content */}
-      <section className="mx-auto max-w-7xl px-6 pb-20 lg:px-10">
-        <div className="grid gap-8 lg:grid-cols-[400px_1fr]">
-           {/* Left Panel - Selection */}
-           <div className="space-y-5">
-             {/* Passport Selection */}
-             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-               <div className="flex items-center gap-3 mb-3">
-                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-100 text-violet-600">
-                   <PiIdentificationCardFill className="h-4 w-4" />
-                 </div>
-                 <div>
-                   <h2 className="text-base font-semibold text-slate-950">Your Passport</h2>
-                   <p className="text-xs text-slate-500">Select your citizenship</p>
-                 </div>
+        <div className="flex flex-1 gap-4 overflow-hidden">
+           <div className="flex w-[340px] shrink-0 flex-col gap-3 overflow-y-auto pb-2">
+              {/* Passport Selection */}
+              <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+                <h2 className="mb-2 text-xs font-semibold text-slate-950">Your Passport</h2>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {COMMON_PASSPORTS.map((country) => (
+                    <button
+                      key={country.code}
+                      onClick={() => setPassportCountry(country.code)}
+                      className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-xs font-medium transition-all ${
+                        passportCountry === country.code
+                          ? "border-violet-300 bg-violet-50 text-violet-700"
+                          : "border-slate-200 hover:border-violet-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span className="text-base">{country.emoji}</span>
+                      <span className="text-xs">{country.name}</span>
+                    </button>
+                  ))}
                </div>
-               <div className="grid grid-cols-2 gap-2">
-                 {COMMON_PASSPORTS.map((country) => (
-                   <button
-                     key={country.code}
-                     onClick={() => setPassportCountry(country.code)}
-                     className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition-all ${
-                       passportCountry === country.code
-                         ? "border-violet-300 bg-violet-50 text-violet-700"
-                         : "border-slate-200 hover:border-violet-200 hover:bg-slate-50"
-                     }`}
-                   >
-                     <span className="text-xs font-bold text-slate-400 w-6 text-center">{country.code}</span>
-                     <span className="text-sm">{country.name}</span>
-                   </button>
-                 ))}
-              </div>
-            </div>
+             </div>
 
-             {/* Destination Selection */}
-             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-               <div className="flex items-center gap-3 mb-3">
-                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-100 text-sky-600">
-                   <PiGlobeFill className="h-4 w-4" />
-                 </div>
-                 <div>
-                   <h2 className="text-base font-semibold text-slate-950">Destination</h2>
-                   <p className="text-xs text-slate-500">Where are you traveling?</p>
-                 </div>
-               </div>
-               
-               {/* Search */}
-               <div className="relative mb-3">
-                 <PiMagnifyingGlassBold className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                 <input
-                   type="text"
-                   value={searchQuery}
-                   onChange={(e) => setSearchQuery(e.target.value)}
-                   placeholder="Search destinations..."
-                   className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-violet-500 focus:bg-white focus:ring-2 focus:ring-violet-200"
-                 />
-               </div>
+              {/* Destination Selection */}
+              <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm flex-1 flex flex-col min-h-0">
+                <h2 className="mb-2 text-xs font-semibold text-slate-950">Destination</h2>
+                
+                {/* Search */}
+                <div className="relative mb-2">
+                  <PiMagnifyingGlassBold className="absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search destinations..."
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs outline-none transition focus:border-violet-500 focus:bg-white focus:ring-2 focus:ring-violet-200"
+                  />
+                </div>
 
-               {/* Destination Grid */}
-               <div className="grid grid-cols-2 gap-2 max-h-[280px] overflow-y-auto">
-                 {filteredDestinations.map((country) => (
-                   <button
-                     key={country.code}
-                     onClick={() => handleCheckVisa(country.code)}
-                     disabled={isLoading}
-                     className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition-all ${
-                       destinationCountry === country.code
-                         ? "border-violet-300 bg-violet-50 text-violet-700"
-                         : "border-slate-200 hover:border-violet-200 hover:bg-slate-50"
-                     } ${isLoading ? "opacity-50 cursor-wait" : ""}`}
-                   >
-                     <span className="text-xs font-bold text-slate-400 w-6 text-center">{country.code}</span>
-                     <span className="truncate text-sm">{country.name}</span>
-                   </button>
-                 ))}
-              </div>
+                {/* Destination Grid */}
+                <div className="grid grid-cols-2 gap-1.5 overflow-y-auto">
+                  {filteredDestinations.map((country) => (
+                    <button
+                      key={country.code}
+                      onClick={() => handleCheckVisa(country.code)}
+                      disabled={isLoading}
+                      className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-xs font-medium transition-all ${
+                        destinationCountry === country.code
+                          ? "border-violet-300 bg-violet-50 text-violet-700"
+                          : "border-slate-200 hover:border-violet-200 hover:bg-slate-50"
+                      } ${isLoading ? "opacity-50 cursor-wait" : ""}`}
+                    >
+                      <span className="text-sm">{country.emoji}</span>
+                      <span className="truncate text-xs">{country.name}</span>
+                    </button>
+                  ))}
+                </div>
             </div>
           </div>
 
            {/* Right Panel - Results */}
-           <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-             {isLoading ? (
-               <div className="flex h-[300px] items-center justify-center">
-                 <div className="text-center">
-                   <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-violet-200 border-t-violet-600" />
-                   <p className="mt-3 text-sm text-slate-500">Checking visa requirements...</p>
-                 </div>
-               </div>
+           <div className="flex flex-1 flex-col overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+              {isLoading ? (
+                <div className="flex flex-1 items-center justify-center">
+                  <div className="text-center">
+                    <div className="mx-auto h-6 w-6 animate-spin rounded-full border-3 border-violet-200 border-t-violet-600" />
+                    <p className="mt-2 text-xs text-slate-500">Checking visa requirements...</p>
+                  </div>
+                </div>
              ) : error ? (
-               <div className="flex h-[300px] items-center justify-center p-6">
-                 <div className="text-center">
-                   <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-rose-100">
-                     <PiSealWarningFill className="h-5 w-5 text-rose-600" />
-                   </div>
-                   <h3 className="mt-3 text-base font-bold text-slate-950">Unable to Check</h3>
-                   <p className="mt-1.5 text-sm text-slate-500">{error}</p>
-                 </div>
-               </div>
-             ) : visaResult ? (
-               <div className="p-5 lg:p-6">
-                 {/* Status Header */}
-                 <div className={`rounded-xl ${statusStyle?.bg} ${statusStyle?.border} border p-5`}>
-                   <div className="flex items-start gap-3">
-                     <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${statusStyle?.text}`}>
-                       {statusStyle?.icon}
+                <div className="flex flex-1 items-center justify-center p-4">
+                  <div className="text-center">
+                    <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-rose-100">
+                      <PiSealWarningFill className="h-4 w-4 text-rose-600" />
+                    </div>
+                    <h3 className="mt-2 text-sm font-bold text-slate-950">Unable to Check</h3>
+                    <p className="mt-1 text-xs text-slate-500">{error}</p>
+                  </div>
+                </div>
+              ) : visaResult ? (
+                <div className="flex flex-col gap-3 p-4 overflow-y-auto">
+                  {/* Status Header */}
+                  <div className={`rounded-lg ${statusStyle?.bg} ${statusStyle?.border} border p-3`}>
+                    <div className="flex items-start gap-2">
+                      <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${statusStyle?.text}`}
+                      >
+                        {statusStyle?.icon}
                      </div>
                      <div className="flex-1 min-w-0">
                        <div className="flex items-center gap-2 flex-wrap">
@@ -414,21 +387,21 @@ function TravelVisaContent() {
                 </div>
               </div>
              ) : (
-               <div className="flex h-[300px] items-center justify-center p-6">
-                 <div className="text-center">
-                   <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-violet-100">
-                     <PiGlobeFill className="h-5 w-5 text-violet-600" />
-                   </div>
-                   <h3 className="mt-3 text-base font-bold text-slate-950">Select a Destination</h3>
-                   <p className="mt-1.5 text-sm text-slate-500 max-w-xs mx-auto">
-                     Choose your destination country to see visa requirements for your passport
-                   </p>
-                 </div>
-               </div>
-             )}
+                <div className="flex flex-1 items-center justify-center p-4">
+                  <div className="text-center">
+                    <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100">
+                      <PiGlobeFill className="h-4 w-4 text-violet-600" />
+                    </div>
+                    <h3 className="mt-2 text-sm font-bold text-slate-950">Select a Destination</h3>
+                    <p className="mt-1 text-xs text-slate-500 max-w-xs mx-auto">
+                      Choose your destination country to see visa requirements for your passport
+                    </p>
+                  </div>
+                </div>
+              )}
+           </div>
           </div>
         </div>
-      </section>
-    </main>
-  );
-}
+      </main>
+    );
+  }
