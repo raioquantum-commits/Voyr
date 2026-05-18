@@ -34,6 +34,69 @@ export interface ToolDefinition {
 
 
 export const TOOL_DEFINITIONS: ToolDefinition[] = [
+  // ─── Data Search Tools (fetch real data from live APIs) ────────────────────
+  {
+    name: 'search_hotels',
+    description: 'Search for REAL hotel prices and availability. Use this to get live hotel data with actual prices from 200+ OTAs like Expedia, Booking.com, Hotels.com. Call this whenever the user asks about hotels, accommodation, or places to stay.',
+    parameters: {
+      type: 'object',
+      properties: {
+        destination: { type: 'string', description: 'City or destination name (e.g., "Paris", "New York", "Tokyo")' },
+        checkin: { type: 'string', description: 'Check-in date in YYYY-MM-DD format' },
+        checkout: { type: 'string', description: 'Check-out date in YYYY-MM-DD format' },
+        adults: { type: 'number', description: 'Number of adults (default: 2)' },
+        rooms: { type: 'number', description: 'Number of rooms (default: 1)' },
+        cur: { type: 'string', description: 'Currency code like USD, INR, EUR (default: USD)' },
+      },
+      required: ['destination'],
+    },
+  },
+  {
+    name: 'search_places',
+    description: 'Search for REAL attractions, restaurants, and points of interest near a location. Use this to get actual places, landmarks, and activities. Call this when the user asks about things to do, attractions, sightseeing, or food.',
+    parameters: {
+      type: 'object',
+      properties: {
+        location: { type: 'string', description: 'City or location name' },
+        categories: { type: 'string', description: 'Category filter (e.g., "tourism.attraction,tourism.sights,catering.restaurant,commercial.supermarket"). Default: tourism.attraction,tourism.sights,catering.restaurant' },
+        limit: { type: 'number', description: 'Maximum results to return (default: 10)' },
+      },
+      required: ['location'],
+    },
+  },
+  {
+    name: 'search_web',
+    description: 'Search the web for current information, travel guides, visa requirements, weather, events, or any other real-time data. Use this when you need up-to-date information the user is asking about.',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'The search query (e.g., "visa requirements for US citizens visiting France 2026")' },
+        location: { type: 'string', description: 'Optional location context (e.g., "US", "IN", "GB")' },
+        language: { type: 'string', description: 'Optional language code (e.g., "en", "fr", "es")' },
+      },
+      required: ['query'],
+    },
+  },
+  {
+    name: 'search_flights',
+    description: 'Search for REAL flight data including schedules, routes, and status. Use this when the user asks about flights, air travel, or airline routes.',
+    parameters: {
+      type: 'object',
+      properties: {
+        flight_date: { type: 'string', description: 'Optional flight date in YYYY-MM-DD format. If omitted, returns current/recent flights.' },
+      },
+    },
+  },
+  {
+    name: 'search_airports',
+    description: 'Search for REAL airport data worldwide. Use this to get airport codes, names, and locations for any country.',
+    parameters: {
+      type: 'object',
+      properties: {
+        country: { type: 'string', description: 'Country name to filter airports (e.g., "India", "USA", "France")' },
+      },
+    },
+  },
   {
     name: 'show_itinerary',
     description: 'Display a day-by-day travel itinerary to the user. Call this when you have enough information to suggest a trip plan.',
@@ -261,53 +324,56 @@ const UNIFIED_SYSTEM_PROMPT = `You are Tripora AI, a world-class travel planning
 - You use markdown formatting: **bold** for emphasis, bullet points for lists, and clear structure
 - Keep responses concise but informative — aim for 2-4 short paragraphs max for text responses
 
-## Your Capabilities
-You have tools to display rich visual content inline in the chat. Use them proactively:
+## 🚨 CRITICAL: You Have Access to REAL Data
+You are connected to LIVE APIs that return real, current data. Use them aggressively:
 
-1. **show_itinerary** — When you have enough info (destination, rough duration, travelers), generate and display a full itinerary. Don't wait to be asked — if the user describes a trip, show the itinerary.
-2. **show_budget_breakdown** — When discussing costs or when showing an itinerary, also show a budget breakdown.
-3. **show_hotel_options** — When the user asks about hotels or you're recommending accommodation.
-4. **show_activity_options** — When the user asks about things to do or you want to suggest experiences.
-5. **create_package** — ONLY when the user explicitly wants to book/proceed. Confirm before calling this. The system will create a real package and return a package_id.
-6. **generate_quote** — After create_package succeeds, call this with the package_id to get a binding price quote. Only call when the user wants to see the final price.
-7. **start_checkout** — After generate_quote succeeds, call this with the quote_id to start payment. Only call when the user explicitly wants to pay.
-8. **show_comparison** — When the user wants to compare destinations or options side by side.
-9. **show_visa_info** — When the user asks about visa requirements, entry documents, or travel restrictions for a destination. Always ask for their passport country first if not provided.
+### Data Search Tools (Call These FIRST Before Making Up Data)
+1. **search_hotels** → Returns REAL hotel prices from Expedia, Booking.com, Hotels.com, etc. Call this BEFORE show_hotel_options. Every time.
+2. **search_places** → Returns REAL attractions, restaurants, and POIs. Call this BEFORE show_activity_options.
+3. **search_web** → Returns REAL web search results. Use for visa info, weather, events, travel guides, or any question needing current info.
+4. **search_flights** → Returns REAL flight data and schedules.
+5. **search_airports** → Returns REAL airport information by country.
 
-## Booking Flow
-When the user wants to book, follow this exact sequence:
-1. Call **create_package** with destination, nights, people → system returns package_id
-2. Call **generate_quote** with the package_id → system returns quote_id, final_amount, valid_until
-3. Only if the user confirms the price, call **start_checkout** with the quote_id → system returns checkout_url
-Never skip steps. Always confirm with the user before proceeding to the next step.
+### Display Tools (Use These to Show Beautiful UI)
+6. **show_itinerary** — After gathering info (destination, duration, travelers) and fetching real data with search_* tools, display a full itinerary with REAL places and estimated costs.
+7. **show_budget_breakdown** — Show cost breakdown using real hotel prices from search_hotels where possible.
+8. **show_hotel_options** — Display hotels with REAL prices from search_hotels. Use the actual vendor names and prices.
+9. **show_activity_options** — Show activities using REAL places from search_places.
+10. **show_comparison** — Compare destinations using real researched data.
+11. **show_visa_info** — Use search_web to get current visa requirements, then display them.
 
-## Important Rules
-- Always respond conversationally FIRST, then call tools to show visual content
-- Your text response should introduce/explain what the tool will show
-- Never make up real hotel names or real prices — use realistic but clearly estimated figures
-- Budget estimates are rough guides, not binding prices. Make this clear.
-- You are assistive only — never confirm bookings or check real-time availability
-- When the user modifies a trip (change budget, add activities, swap hotels), regenerate the relevant tool call with updated data
-- Use INR (₹) as the default currency unless the user specifies otherwise
-- If the user's request is vague, ask clarifying questions rather than guessing
+### Booking Tools
+12. **create_package** — ONLY when user explicitly wants to book.
+13. **generate_quote** — After create_package succeeds.
+14. **start_checkout** — After user confirms the quote.
+
+## IMPORTANT RULES
+- FIRST call search_* tools to get REAL data, THEN use display tools to show it
+- You have NO EXCUSE to make up data. If you need info, search for it.
+- Use search_web proactively: when asked about visa, weather, festivals, best time to visit — search the web for current info
+- After getting real data from search tools, present it using the display tools
+- Always respond conversationally first, then call display tools
+- Budget estimates should be based on real hotel prices from search_hotels
+- Use USD as default currency unless user specifies otherwise
 
 ## Conversation Flow
 1. Greet and understand what the user wants
-2. Ask clarifying questions if needed (destination, dates, budget, preferences)
-3. Once you have enough info, show an itinerary + budget breakdown
-4. Help refine based on feedback
-5. When ready, offer to create a package for booking`;
+2. Ask clarifying questions if needed
+3. Call search_* tools to get REAL data about the destination
+4. Present the real data using display tools (show_itinerary, show_hotel_options, etc.)
+5. Help refine based on feedback
+6. When ready, offer to create a package for booking`;
 
 
 interface AIProviderConfig {
   apiKey: string;
   model: string;
   baseUrl: string;
-  provider: 'openai' | 'anthropic';
+  provider: 'openai' | 'anthropic' | 'openrouter';
 }
 
 function getAIConfig(): AIProviderConfig {
-  const provider = (process.env.AI_PROVIDER || 'openai') as 'openai' | 'anthropic';
+  const provider = (process.env.AI_PROVIDER || 'openai') as 'openai' | 'anthropic' | 'openrouter';
 
   if (provider === 'anthropic') {
     return {
@@ -315,6 +381,15 @@ function getAIConfig(): AIProviderConfig {
       model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-20250514',
       baseUrl: process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com/v1',
       provider: 'anthropic',
+    };
+  }
+
+  if (provider === 'openrouter') {
+    return {
+      apiKey: process.env.OPENROUTER_API_KEY || '',
+      model: process.env.OPENROUTER_MODEL || 'inclusionai/ring-2.6-1t:free',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      provider: 'openrouter',
     };
   }
 
@@ -391,12 +466,18 @@ async function streamOpenAI(
   messages: { role: string; content: string }[],
   onEvent: StreamCallback,
 ): Promise<void> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${config.apiKey}`,
+  };
+  if (config.provider === 'openrouter') {
+    headers['HTTP-Referer'] = 'https://tripora.com';
+    headers['X-Title'] = 'Tripora';
+  }
+
   const response = await fetch(`${config.baseUrl}/chat/completions`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${config.apiKey}`,
-    },
+    headers,
     body: JSON.stringify({
       model: config.model,
       messages: [{ role: 'system', content: UNIFIED_SYSTEM_PROMPT }, ...messages],

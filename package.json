@@ -12,12 +12,16 @@
     "dev:gateway": "npm run dev --workspace=gateway",
     "build": "npm run build --workspaces",
     "test": "npm run test --workspaces",
-    "lint": "npm run lint --workspaces"
+    "lint": "npm run lint --workspaces",
+    "deploy": "npm run deploy --workspace=gateway"
   },
   "engines": {
     "node": ">=20.0.0"
   },
   "dependencies": {
     "aria-query": "^5.3.2"
+  },
+  "devDependencies": {
+    "wrangler": "^3.114.17"
   }
 }

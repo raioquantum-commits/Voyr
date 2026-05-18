@@ -1,0 +1,6 @@
+name = "tripora-gateway"
+main = "gateway/src/index.ts"
+compatibility_date = "2024-12-30"
+
+[vars]
+BACKEND_ORIGIN = "http://localhost:3001"

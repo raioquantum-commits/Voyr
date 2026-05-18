@@ -21,6 +21,10 @@ import { aiGatewayRoutes } from './modules/ai-gateway/index.js';
 import { adminOpsRoutes } from './modules/admin-ops/index.js';
 import { conversationRoutes } from './modules/conversation/index.js';
 import { travelVisaRoutes, visaCorrectionsRoutes, visaAdminRoutes } from './modules/travel-visa/index.js';
+import { geoapifyRoutes } from './modules/geoapify/index.js';
+import { makcorpsRoutes } from './modules/makcorps/index.js';
+import { aviationStackRoutes } from './modules/aviation-stack/index.js';
+import { tinyfishRoutes } from './modules/tinyfish/index.js';
 
 dotenv.config();
 
@@ -80,6 +84,12 @@ app.use('/conversations', conversationRoutes);
 app.use('/travel-visa', travelVisaRoutes);
 app.use('/travel-visa', visaCorrectionsRoutes);
 app.use('/admin', visaAdminRoutes);
+
+// Data source API routes
+app.use('/places', geoapifyRoutes);
+app.use('/hotels', makcorpsRoutes);
+app.use('/flights', aviationStackRoutes);
+app.use('/search', tinyfishRoutes);
 
 // Error handling middleware — must be registered after all routes
 app.use(errorHandler);

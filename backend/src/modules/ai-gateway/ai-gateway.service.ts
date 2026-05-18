@@ -54,11 +54,11 @@ interface AIProviderConfig {
   apiKey: string;
   model: string;
   baseUrl: string;
-  provider: 'openai' | 'anthropic';
+  provider: 'openai' | 'anthropic' | 'openrouter';
 }
 
 function getAIConfig(): AIProviderConfig {
-  const provider = (process.env.AI_PROVIDER || 'openai') as 'openai' | 'anthropic';
+  const provider = (process.env.AI_PROVIDER || 'openai') as 'openai' | 'anthropic' | 'openrouter';
 
   if (provider === 'anthropic') {
     return {
@@ -66,6 +66,15 @@ function getAIConfig(): AIProviderConfig {
       model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-20250514',
       baseUrl: process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com/v1',
       provider: 'anthropic',
+    };
+  }
+
+  if (provider === 'openrouter') {
+    return {
+      apiKey: process.env.OPENROUTER_API_KEY || '',
+      model: process.env.OPENROUTER_MODEL || 'inclusionai/ring-2.6-1t:free',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      provider: 'openrouter',
     };
   }
 
@@ -101,6 +110,9 @@ async function callAI(
       try {
         if (config.provider === 'anthropic') {
           return await callAnthropic(config, systemPrompt, messages.slice(1));
+        }
+        if (config.provider === 'openrouter') {
+          return await callOpenRouter(config, messages, systemPrompt);
         }
         return await callOpenAI(config, messages);
       } catch (error) {
@@ -184,6 +196,42 @@ async function callAnthropic(
   return data.content[0]?.text || '';
 }
 
+
+async function callOpenRouter(
+  config: AIProviderConfig,
+  messages: { role: string; content: string }[],
+  systemPrompt: string,
+): Promise<string> {
+  const response = await fetch(`${config.baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${config.apiKey}`,
+      'HTTP-Referer': 'https://tripora.com',
+      'X-Title': 'Tripora',
+    },
+    body: JSON.stringify({
+      model: config.model,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        ...messages.map((msg) => ({ role: msg.role, content: msg.content })),
+      ],
+      temperature: 0.7,
+      response_format: { type: 'json_object' },
+    }),
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.text();
+    throw new Error(`OpenRouter API error (${response.status}): ${errorBody}`);
+  }
+
+  const data = await response.json() as {
+    choices: { message: { content: string } }[];
+  };
+
+  return data.choices[0]?.message?.content || '';
+}
 
 const CONTENT_ENRICHMENT_PROMPT = `You are a content enrichment service for Tripora, an AI travel planning platform.
 Provide rich content about the given destination.
