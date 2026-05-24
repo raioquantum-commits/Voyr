@@ -1,33 +1,55 @@
 "use client";
 
 /**
- * useStreamChat — React hook for SSE-based AI chat with generative UI and booking flow.
+ * useStreamChat — Orchestrator hook for SSE-based AI chat with generative UI and booking flow.
+ *
+ * Wires together three focused hooks:
+ * - useConversations: conversation CRUD, persistence
+ * - useStreamSSE: SSE streaming connection
+ * - useBooking: booking state machine
  *
  * Manages:
- * - Connection to POST /ai/stream with SSE parsing
- * - Conversation persistence (create, load, save messages)
- * - Booking state machine (package → quote → checkout)
- * - Message regeneration and streaming abort
- * - Dynamic suggestion generation
- *
- * Stream events handled:
- *   text_delta  — Token-by-token content for progressive rendering
- *   tool_call   — Structured data for generative UI components
- *   tool_result — Server-side execution results (package, quote, checkout)
- *   suggestions — Context-aware follow-up suggestions
- *   done        — Stream complete
- *   error       — Server-side error
+ * - Messages state (user + assistant messages)
+ * - Suggestion state (context-aware follow-ups)
+ * - Message regeneration
+ * - Chat reset
  */
 
-import { useState, useRef, useCallback, useEffect } from "react";
-import type {
-  ToolCallData,
-  ChatMessage,
-  StreamEvent,
-  ToolResultData,
-  ConversationListItem,
-  BookingState,
-} from "@/types/chat";
+import { useState, useCallback } from "react";
+import type { ToolCallData, ChatMessage, BookingState, ConversationListItem } from "@/types/chat";
+
+import { useConversations } from "./useConversations";
+import { useStreamSSE, type SSEStreamCallbacks } from "./useStreamSSE";
+import { useBooking } from "./useBooking";
+
+const WELCOME_MESSAGE: ChatMessage = {
+  id: "welcome",
+  role: "assistant",
+  content:
+    "Hi there! 👋\n\nI'm your **Tripora AI** travel assistant. Tell me about your dream trip — where you want to go, how long, your budget, what kind of experiences you're after — and I'll craft the perfect plan for you.\n\nOr just say hi and we'll figure it out together!",
+  timestamp: new Date().toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }),
+  toolCalls: [],
+};
+
+const DEFAULT_SUGGESTIONS = [
+  "Plan a 5-night Bali trip for 2",
+  "Suggest adventure destinations in Asia",
+  "Help me plan a family trip to Europe",
+  "Compare Bali vs Thailand vs Vietnam",
+];
+
+function formatTime(date?: string): string {
+  const d = date ? new Date(date) : new Date();
+  return d.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
 
 interface UseStreamChatOptions {
   apiBaseUrl?: string;
@@ -52,219 +74,90 @@ interface UseStreamChatReturn {
   regenerateMessage: (messageId: string) => void;
 }
 
-
-function formatTime(date?: string): string {
-  const d = date ? new Date(date) : new Date();
-  return d.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
-}
-
-const WELCOME_MESSAGE: ChatMessage = {
-  id: "welcome",
-  role: "assistant",
-  content:
-    "Hi there! 👋\n\nI'm your **Tripora AI** travel assistant. Tell me about your dream trip — where you want to go, how long, your budget, what kind of experiences you're after — and I'll craft the perfect plan for you.\n\nOr just say hi and we'll figure it out together!",
-  timestamp: formatTime(),
-  toolCalls: [],
-};
-
-const DEFAULT_SUGGESTIONS = [
-  "Plan a 5-night Bali trip for 2",
-  "Suggest adventure destinations in Asia",
-  "Help me plan a family trip to Europe",
-  "Compare Bali vs Thailand vs Vietnam",
-];
-
-
 export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChatReturn {
-  const { apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "/api" } = options;
+  const apiBaseUrl = options.apiBaseUrl || process.env.NEXT_PUBLIC_API_URL || "/api";
 
+  // ─── Messages & Suggestions state ───
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
-  const [conversations, setConversations] = useState<ConversationListItem[]>([]);
-  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
-  const [bookingState, setBookingState] = useState<BookingState>({
-    packageId: null,
-    quoteId: null,
-    finalAmount: null,
-    validUntil: null,
-    checkoutUrl: null,
-    paymentId: null,
-    status: "idle",
-    error: null,
-  });
 
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const conversationHistoryRef = useRef<{ role: string; content: string }[]>([
-    {
-      role: "assistant",
-      content:
-        "Hi there! I'm your Tripora AI travel assistant. Tell me about your dream trip and I'll craft the perfect plan for you.",
-    },
-  ]);
+  // ─── Sub-hooks ───
+  const conv = useConversations(apiBaseUrl);
+  const sse = useStreamSSE(apiBaseUrl);
+  const booking = useBooking();
 
+  // ─── SSE callbacks builder ───
+  const buildSSECallbacks = useCallback(
+    (assistantId: string): SSEStreamCallbacks => {
+      let fullText = "";
+      const toolCalls: ToolCallData[] = [];
 
-  const refreshConversations = useCallback(async () => {
-    try {
-      const res = await fetch(`${apiBaseUrl}/conversations`, {
-        headers: { "x-user-id": "demo-user" },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setConversations(data);
-      }
-    } catch {
-      // Silently fail — conversations are optional enhancement
-    }
-  }, [apiBaseUrl]);
-
-  // Load conversations on mount
-  useEffect(() => {
-    refreshConversations();
-  }, [refreshConversations]);
-
-  const ensureConversation = useCallback(async (): Promise<string> => {
-    if (activeConversationId) return activeConversationId;
-
-    try {
-      const res = await fetch(`${apiBaseUrl}/conversations`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-id": "demo-user",
+      return {
+        onTextDelta: (text: string) => {
+          fullText += text;
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantId ? { ...msg, content: fullText } : msg,
+            ),
+          );
         },
-        body: JSON.stringify({ title: "New Trip" }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setActiveConversationId(data.id);
-        return data.id;
-      }
-    } catch {
-      // Fall through — persistence is best-effort
-    }
-    return "";
-  }, [apiBaseUrl, activeConversationId]);
+        onToolCall: (tc: ToolCallData) => {
+          toolCalls.push(tc);
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantId ? { ...msg, toolCalls: [...toolCalls] } : msg,
+            ),
+          );
+        },
+        onToolResult: (event) => {
+          booking.handleToolResult(event.data as any, toolCalls, assistantId, (tc) => {
+            setMessages((prev) =>
+              prev.map((msg) =>
+                msg.id === assistantId ? { ...msg, toolCalls: tc as ToolCallData[] } : msg,
+              ),
+            );
+          });
+        },
+        onSuggestions: (newSuggestions: string[]) => {
+          setSuggestions(newSuggestions);
+        },
+        onError: (_message: string) => {
+          // Error is also set in useStreamSSE
+        },
+        onDone: () => {
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantId
+                ? { ...msg, isStreaming: false, timestamp: formatTime() }
+                : msg,
+            ),
+          );
+          // Persist assistant message
+          conv.persistMessage(conv.activeConversationId || "", "assistant", fullText, toolCalls);
 
-  const persistMessage = useCallback(
-    async (
-      conversationId: string,
-      role: "user" | "assistant",
-      content: string,
-      toolCalls?: ToolCallData[],
-    ) => {
-      if (!conversationId) return;
-      try {
-        await fetch(`${apiBaseUrl}/conversations/${conversationId}/messages`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-user-id": "demo-user",
-          },
-          body: JSON.stringify({ role, content, tool_calls: toolCalls || [] }),
-        });
-      } catch {
-        // Best-effort persistence
-      }
+          // Update conversation history
+          conv.conversationHistoryRef.current.push({
+            role: "assistant",
+            content: fullText || "(tool calls only)",
+          });
+
+          // Refresh sidebar
+          conv.refreshConversations();
+        },
+      };
     },
-    [apiBaseUrl],
+    [conv, booking],
   );
 
-  const loadConversation = useCallback(
-    async (conversationId: string) => {
-      try {
-        const res = await fetch(`${apiBaseUrl}/conversations/${conversationId}/messages`, {
-          headers: { "x-user-id": "demo-user" },
-        });
-        if (!res.ok) return;
-
-        const dbMessages = await res.json();
-        const loaded: ChatMessage[] = dbMessages.map(
-          (m: { id: string; role: string; content: string; tool_calls: unknown[]; created_at: string }) => ({
-            id: m.id,
-            role: m.role as "user" | "assistant",
-            content: m.content,
-            timestamp: formatTime(m.created_at),
-            toolCalls: (m.tool_calls || []) as ToolCallData[],
-            isStreaming: false,
-          }),
-        );
-
-        // Rebuild conversation history
-        conversationHistoryRef.current = loaded.map((m) => ({
-          role: m.role,
-          content: m.content,
-        }));
-
-        setMessages(loaded.length > 0 ? loaded : [WELCOME_MESSAGE]);
-        setActiveConversationId(conversationId);
-        setSuggestions(DEFAULT_SUGGESTIONS);
-        setError(null);
-      } catch {
-        setError("Failed to load conversation");
-      }
-    },
-    [apiBaseUrl],
-  );
-
-
-  const stopStreaming = useCallback(() => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-    }
-    setIsStreaming(false);
-    setMessages((prev) =>
-      prev.map((msg, idx) =>
-        idx === prev.length - 1 && msg.role === "assistant"
-          ? { ...msg, isStreaming: false }
-          : msg,
-      ),
-    );
-  }, []);
-
-  const clearError = useCallback(() => setError(null), []);
-
-  const resetChat = useCallback(() => {
-    setMessages([WELCOME_MESSAGE]);
-    conversationHistoryRef.current = [
-      {
-        role: "assistant",
-        content:
-          "Hi there! I'm your Tripora AI travel assistant. Tell me about your dream trip and I'll craft the perfect plan for you.",
-      },
-    ];
-    setSuggestions(DEFAULT_SUGGESTIONS);
-    setError(null);
-    setIsStreaming(false);
-    setActiveConversationId(null);
-    setBookingState({
-      packageId: null,
-      quoteId: null,
-      finalAmount: null,
-      validUntil: null,
-      checkoutUrl: null,
-      paymentId: null,
-      status: "idle",
-      error: null,
-    });
-  }, []);
-
+  // ─── Core actions ───
   const sendMessage = useCallback(
     async (message: string, imageUrl?: string) => {
-      if (!message.trim() || isStreaming) return;
+      if (!message.trim() || sse.isStreaming) return;
 
-      setError(null);
+      // Ensure conversation
+      const convId = await conv.ensureConversation();
 
-      // Ensure we have a conversation for persistence
-      const convId = await ensureConversation();
-
-      // Build content with optional image reference
+      // Build content
       let fullContent = message.trim();
       if (imageUrl) {
         fullContent = `[Image attached: ${imageUrl}]\n\n${fullContent}`;
@@ -279,11 +172,12 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
         imageUrl,
       };
       setMessages((prev) => [...prev, userMsg]);
-      conversationHistoryRef.current.push({ role: "user", content: fullContent });
+      conv.conversationHistoryRef.current.push({ role: "user", content: fullContent });
 
-      // Persist user message
-      persistMessage(convId, "user", fullContent);
+      // Persist user message (best-effort)
+      conv.persistMessage(convId, "user", fullContent);
 
+      // Create assistant placeholder
       const assistantId = `ai-${Date.now()}`;
       const assistantMsg: ChatMessage = {
         id: assistantId,
@@ -294,217 +188,67 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
         isStreaming: true,
       };
       setMessages((prev) => [...prev, assistantMsg]);
-
-      setIsStreaming(true);
       setSuggestions([]);
 
-      const abortController = new AbortController();
-      abortControllerRef.current = abortController;
-
-      try {
-        const response = await fetch(`${apiBaseUrl}/ai/stream`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-user-id": "demo-user",
-          },
-          body: JSON.stringify({
-            message: fullContent,
-            conversation_history: conversationHistoryRef.current.slice(0, -1),
-          }),
-          signal: abortController.signal,
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(
-            (errorData as { message?: string }).message ||
-              `Request failed with status ${response.status}`,
-          );
-        }
-
-        const reader = response.body?.getReader();
-        if (!reader) throw new Error("No response body");
-
-        const decoder = new TextDecoder();
-        let buffer = "";
-        let fullText = "";
-        const toolCalls: ToolCallData[] = [];
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
-
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed || !trimmed.startsWith("data: ")) continue;
-            const data = trimmed.slice(6);
-
-            try {
-              const event: StreamEvent = JSON.parse(data);
-
-              switch (event.type) {
-                case "text_delta": {
-                  const { text } = event.data as { text: string };
-                  fullText += text;
-                  setMessages((prev) =>
-                    prev.map((msg) =>
-                      msg.id === assistantId ? { ...msg, content: fullText } : msg,
-                    ),
-                  );
-                  break;
-                }
-
-                case "tool_call": {
-                  const tc = event.data as ToolCallData;
-                  toolCalls.push(tc);
-                  setMessages((prev) =>
-                    prev.map((msg) =>
-                      msg.id === assistantId
-                        ? { ...msg, toolCalls: [...toolCalls] }
-                        : msg,
-                    ),
-                  );
-                  break;
-                }
-
-                case "tool_result": {
-                  const result = event.data as ToolResultData;
-                  if (result.success) {
-                    switch (result.tool_name) {
-                      case "create_package":
-                        setBookingState((prev) => ({
-                          ...prev,
-                          packageId: result.data.package_id as string,
-                          status: "package_created",
-                          error: null,
-                        }));
-                        // Update the tool call with the real package_id
-                        const pkgIdx = toolCalls.findIndex((tc) => tc.name === "create_package");
-                        if (pkgIdx >= 0) {
-                          toolCalls[pkgIdx] = {
-                            ...toolCalls[pkgIdx],
-                            arguments: {
-                              ...toolCalls[pkgIdx].arguments,
-                              package_id: result.data.package_id as string,
-                            },
-                          };
-                          setMessages((prev) =>
-                            prev.map((msg) =>
-                              msg.id === assistantId
-                                ? { ...msg, toolCalls: [...toolCalls] }
-                                : msg,
-                            ),
-                          );
-                        }
-                        break;
-                      case "generate_quote":
-                        setBookingState((prev) => ({
-                          ...prev,
-                          quoteId: result.data.quote_id as string,
-                          finalAmount: result.data.final_amount as number,
-                          validUntil: result.data.valid_until as string,
-                          status: "quote_generated",
-                          error: null,
-                        }));
-                        break;
-                      case "start_checkout":
-                        setBookingState((prev) => ({
-                          ...prev,
-                          checkoutUrl: result.data.checkout_url as string,
-                          paymentId: result.data.payment_id as string,
-                          status: "checkout_ready",
-                          error: null,
-                        }));
-                        break;
-                    }
-                  } else {
-                    setBookingState((prev) => ({
-                      ...prev,
-                      status: "error",
-                      error: result.data.error as string,
-                    }));
-                  }
-                  break;
-                }
-
-                case "suggestions": {
-                  const newSuggestions = event.data as string[];
-                  setSuggestions(newSuggestions);
-                  break;
-                }
-
-                case "error": {
-                  const { message: errMsg } = event.data as { message: string };
-                  setError(errMsg);
-                  break;
-                }
-
-                case "done": {
-                  setMessages((prev) =>
-                    prev.map((msg) =>
-                      msg.id === assistantId
-                        ? { ...msg, isStreaming: false, timestamp: formatTime() }
-                        : msg,
-                    ),
-                  );
-                  break;
-                }
-              }
-            } catch {
-              // Skip malformed JSON
-            }
-          }
-        }
-
-        // Update conversation history
-        conversationHistoryRef.current.push({
-          role: "assistant",
-          content: fullText || "(tool calls only)",
-        });
-
-        // Persist assistant message
-        persistMessage(convId, "assistant", fullText, toolCalls);
-
-        // Refresh sidebar conversations
-        refreshConversations();
-      } catch (err) {
-        if ((err as Error).name === "AbortError") {
-          conversationHistoryRef.current.push({
-            role: "assistant",
-            content: "(response stopped by user)",
-          });
-        } else {
-          const errorMessage =
-            err instanceof Error
-              ? err.message
-              : "Something went wrong. Please try again.";
-          setError(errorMessage);
-          setMessages((prev) => prev.filter((msg) => msg.id !== assistantId));
-        }
-      } finally {
-        setIsStreaming(false);
-        abortControllerRef.current = null;
-      }
+      // Stream
+      const callbacks = buildSSECallbacks(assistantId);
+      await sse.sendMessage(
+        fullContent,
+        conv.conversationHistoryRef.current.slice(0, -1),
+        callbacks,
+      );
     },
-    [apiBaseUrl, isStreaming, ensureConversation, persistMessage, refreshConversations],
+    [sse.isStreaming, conv, sse, buildSSECallbacks],
   );
 
+  const stopStreaming = useCallback(() => {
+    sse.stopStreaming();
+    setMessages((prev) =>
+      prev.map((msg, idx) =>
+        idx === prev.length - 1 && msg.role === "assistant"
+          ? { ...msg, isStreaming: false }
+          : msg,
+      ),
+    );
+    conv.conversationHistoryRef.current.push({
+      role: "assistant",
+      content: "(response stopped by user)",
+    });
+  }, [sse, conv]);
+
+  const clearError = sse.clearError;
+
+  const resetChat = useCallback(() => {
+    setMessages([WELCOME_MESSAGE]);
+    setSuggestions(DEFAULT_SUGGESTIONS);
+    conv.resetConversation();
+    booking.resetBooking();
+  }, [conv, booking]);
+
+  const loadConversation = useCallback(
+    async (conversationId: string) => {
+      const loaded = await conv.loadConversation(conversationId);
+      if (loaded) {
+        setMessages(loaded.length > 0 ? loaded : [WELCOME_MESSAGE]);
+        conv.setActiveConversationId(conversationId);
+        setSuggestions(DEFAULT_SUGGESTIONS);
+        sse.clearError();
+      }
+    },
+    [conv, sse],
+  );
+
+  const refreshConversations = conv.refreshConversations;
+
   const startBooking = useCallback(() => {
-    sendMessage("I'm ready to book this trip. Please create a package for me.");
-  }, [sendMessage]);
+    booking.startBooking(sendMessage);
+  }, [booking, sendMessage]);
 
   const regenerateMessage = useCallback(
     (messageId: string) => {
-      // Find the user message that preceded this assistant message
       const msgIndex = messages.findIndex((m) => m.id === messageId);
       if (msgIndex <= 0) return;
 
-      // Walk backwards to find the preceding user message
       let userMessage = "";
       for (let i = msgIndex - 1; i >= 0; i--) {
         if (messages[i].role === "user") {
@@ -515,25 +259,19 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
       if (!userMessage) return;
 
       // Remove the assistant message we're regenerating
-      setMessages((prev) => prev.filter((m) => m.id !== messageId));
-
-      // Also remove it from conversation history
-      const histIdx = conversationHistoryRef.current.length - 1;
-      if (histIdx >= 0 && conversationHistoryRef.current[histIdx].role === "assistant") {
-        conversationHistoryRef.current.pop();
+      const histLen = conv.conversationHistoryRef.current.length;
+      if (histLen > 0 && conv.conversationHistoryRef.current[histLen - 1].role === "assistant") {
+        conv.conversationHistoryRef.current.pop();
       }
-      // Also remove the user message from history so sendMessage re-adds it
-      if (conversationHistoryRef.current.length > 0) {
-        const lastUser = conversationHistoryRef.current[conversationHistoryRef.current.length - 1];
-        if (lastUser.role === "user") {
-          conversationHistoryRef.current.pop();
+      if (conv.conversationHistoryRef.current.length > 0) {
+        const last = conv.conversationHistoryRef.current[conv.conversationHistoryRef.current.length - 1];
+        if (last.role === "user") {
+          conv.conversationHistoryRef.current.pop();
         }
       }
 
-      // Remove the user message too so sendMessage re-adds it
       setMessages((prev) => {
         const filtered = prev.filter((m) => m.id !== messageId);
-        // Remove the last user message
         for (let i = filtered.length - 1; i >= 0; i--) {
           if (filtered[i].role === "user" && filtered[i].content === userMessage) {
             filtered.splice(i, 1);
@@ -543,20 +281,19 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
         return filtered;
       });
 
-      // Re-send the message
       sendMessage(userMessage);
     },
-    [messages, sendMessage],
+    [messages, conv, sendMessage],
   );
 
   return {
     messages,
-    isStreaming,
-    error,
+    isStreaming: sse.isStreaming,
+    error: sse.error,
     suggestions,
-    conversations,
-    activeConversationId,
-    bookingState,
+    conversations: conv.conversations,
+    activeConversationId: conv.activeConversationId,
+    bookingState: booking.bookingState,
     sendMessage,
     stopStreaming,
     clearError,

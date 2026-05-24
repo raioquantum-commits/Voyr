@@ -157,7 +157,7 @@ router.post('/:id/share', async (req: Request, res: Response, next: NextFunction
     const baseUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
     res.status(200).json({
       share_token: token,
-      share_url: `${baseUrl}/chat/shared/${token}`,
+      share_url: `${baseUrl}/chat/shared?token=${token}`,
     });
   } catch (err) {
     next(err);

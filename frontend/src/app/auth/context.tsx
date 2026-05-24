@@ -21,6 +21,18 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 const ACCESS_TOKEN_KEY = "tripora_access_token";
 const REFRESH_TOKEN_KEY = "tripora_refresh_token";
 const USER_KEY = "tripora_user";
+const USER_ID_KEY = "tripora_user_id";
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    const decoded = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+    return JSON.parse(decoded);
+  } catch {
+    return null;
+  }
+}
 
 function getStoredTokens() {
   if (typeof window === "undefined") return { accessToken: null, refreshToken: null };
@@ -33,12 +45,18 @@ function getStoredTokens() {
 function storeTokens(accessToken: string, refreshToken: string) {
   localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
   localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  // Extract userId from JWT payload and store it
+  const payload = decodeJwtPayload(accessToken);
+  if (payload?.sub && typeof payload.sub === "string") {
+    localStorage.setItem(USER_ID_KEY, payload.sub);
+  }
 }
 
 function clearTokens() {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  localStorage.removeItem(USER_ID_KEY);
 }
 
 function getStoredUser(): { email: string } | null {
@@ -57,6 +75,11 @@ function storeUser(user: { email: string }) {
   localStorage.setItem(USER_KEY, JSON.stringify(user));
 }
 
+function getStoredUserId(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(USER_ID_KEY);
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AuthState>({
     isAuthenticated: false,
@@ -67,9 +90,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const { accessToken } = getStoredTokens();
     const user = getStoredUser();
-    if (accessToken && user) {
+    const userId = getStoredUserId();
+    if (accessToken && user && userId) {
       setState({ isAuthenticated: true, isLoading: false, user });
     } else {
+      if (accessToken && user) {
+        // Token exists but no userId — extract from JWT
+        const payload = decodeJwtPayload(accessToken);
+        if (payload?.sub && typeof payload.sub === 'string') {
+          localStorage.setItem(USER_ID_KEY, payload.sub);
+        }
+      }
       setState({ isAuthenticated: false, isLoading: false, user: null });
     }
   }, []);
@@ -121,6 +152,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const { access_token } = await res.json();
     localStorage.setItem(ACCESS_TOKEN_KEY, access_token);
+    // Re-extract userId from refreshed token
+    const payload = decodeJwtPayload(access_token);
+    if (payload?.sub && typeof payload.sub === 'string') {
+      localStorage.setItem(USER_ID_KEY, payload.sub);
+    }
   }, []);
 
   const logout = useCallback(() => {

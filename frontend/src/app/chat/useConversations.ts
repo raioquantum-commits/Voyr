@@ -1,0 +1,165 @@
+"use client";
+
+/**
+ * useConversations — Conversation CRUD, persistence, and loading.
+ *
+ * Manages:
+ * - Fetching conversation list from the API
+ * - Creating conversations (for persistence)
+ * - Loading a conversation's messages
+ * - Persisting messages to a conversation
+ * - Conversation history ref (for AI context)
+ */
+
+import { useState, useCallback, useEffect, useRef } from "react";
+import { getAuthHeaders } from "../lib/utils";
+import type { ToolCallData, ChatMessage, ConversationListItem } from "@/types/chat";
+
+export interface UseConversationsReturn {
+  conversations: ConversationListItem[];
+  activeConversationId: string | null;
+  conversationHistoryRef: React.MutableRefObject<{ role: string; content: string }[]>;
+  refreshConversations: () => Promise<void>;
+  ensureConversation: () => Promise<string>;
+  persistMessage: (conversationId: string, role: "user" | "assistant", content: string, toolCalls?: ToolCallData[]) => Promise<void>;
+  loadConversation: (conversationId: string) => Promise<ChatMessage[] | null>;
+  setActiveConversationId: (id: string | null) => void;
+  resetConversation: () => void;
+}
+
+export function useConversations(apiBaseUrl: string): UseConversationsReturn {
+  const [conversations, setConversations] = useState<ConversationListItem[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const conversationHistoryRef = useRef<{ role: string; content: string }[]>([
+    {
+      role: "assistant",
+      content:
+        "Hi there! I'm your Tripora AI travel assistant. Tell me about your dream trip and I'll craft the perfect plan for you.",
+    },
+  ]);
+
+  const refreshConversations = useCallback(async () => {
+    try {
+      const res = await fetch(`${apiBaseUrl}/conversations`, {
+        headers: getAuthHeaders(),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setConversations(data);
+      }
+    } catch {
+      // Silently fail
+    }
+  }, [apiBaseUrl]);
+
+  const ensureConversation = useCallback(async (): Promise<string> => {
+    if (activeConversationId) return activeConversationId;
+    try {
+      const res = await fetch(`${apiBaseUrl}/conversations`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+        },
+        body: JSON.stringify({ title: "New Trip" }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setActiveConversationId(data.id);
+        return data.id;
+      }
+    } catch {
+      // best-effort
+    }
+    return "";
+  }, [apiBaseUrl, activeConversationId]);
+
+  const persistMessage = useCallback(
+    async (
+      conversationId: string,
+      role: "user" | "assistant",
+      content: string,
+      toolCalls?: ToolCallData[],
+    ) => {
+      if (!conversationId) return;
+      try {
+        await fetch(`${apiBaseUrl}/conversations/${conversationId}/messages`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...getAuthHeaders(),
+          },
+          body: JSON.stringify({ role, content, tool_calls: toolCalls || [] }),
+        });
+      } catch {
+        // best-effort
+      }
+    },
+    [apiBaseUrl],
+  );
+
+  const loadConversation = useCallback(
+    async (conversationId: string): Promise<ChatMessage[] | null> => {
+      try {
+        const res = await fetch(`${apiBaseUrl}/conversations/${conversationId}/messages`, {
+          headers: getAuthHeaders(),
+        });
+        if (!res.ok) return null;
+
+        const dbMessages = await res.json();
+        const loaded: ChatMessage[] = dbMessages.map(
+          (m: { id: string; role: string; content: string; tool_calls: unknown[]; created_at: string }) => ({
+            id: m.id,
+            role: m.role as "user" | "assistant",
+            content: m.content,
+            timestamp: new Date(m.created_at).toLocaleTimeString("en-US", {
+              hour: "numeric",
+              minute: "2-digit",
+              hour12: true,
+            }),
+            toolCalls: (m.tool_calls || []) as ToolCallData[],
+            isStreaming: false,
+          }),
+        );
+
+        conversationHistoryRef.current = loaded.map((m) => ({
+          role: m.role,
+          content: m.content,
+        }));
+
+        return loaded;
+      } catch {
+        return null;
+      }
+    },
+    [apiBaseUrl],
+  );
+
+  const resetConversation = useCallback(() => {
+    setActiveConversationId(null);
+    conversationHistoryRef.current = [
+      {
+        role: "assistant",
+        content:
+          "Hi there! I'm your Tripora AI travel assistant. Tell me about your dream trip and I'll craft the perfect plan for you.",
+      },
+    ];
+  }, []);
+
+  // Load conversations on mount
+  useEffect(() => {
+    refreshConversations();
+  }, [refreshConversations]);
+
+  return {
+    conversations,
+    activeConversationId,
+    conversationHistoryRef,
+    refreshConversations,
+    ensureConversation,
+    persistMessage,
+    loadConversation,
+    setActiveConversationId,
+    resetConversation,
+  };
+}

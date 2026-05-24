@@ -15,6 +15,7 @@ import {
   PiWarningCircleFill,
 } from "react-icons/pi";
 import CorrectionForm from "../components/CorrectionForm";
+import { getAuthHeaders } from "../lib/utils";
 
 import type { VisaStatus, Country, VisaCheckResponse } from "@/types/visa";
 
@@ -119,7 +120,6 @@ function TravelVisaContent() {
   const [passportCountry, setPassportCountry] = useState("IN");
   const [destinationCountry, setDestinationCountry] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [countries, setCountries] = useState<Country[]>([]);
   const [visaResult, setVisaResult] = useState<VisaCheckResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -131,17 +131,6 @@ function TravelVisaContent() {
       handleCheckVisa(destParam);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Fetch countries on mount
-  useEffect(() => {
-    fetch(`${API_BASE_URL}/travel-visa/countries`)
-      .then((res) => res.json())
-      .then((data) => setCountries(data.countries || []))
-      .catch(() => {
-        // Use fallback countries if API fails
-        setCountries([]);
-      });
   }, []);
 
   // Filter countries based on search
@@ -166,7 +155,7 @@ function TravelVisaContent() {
     try {
       const res = await fetch(`${API_BASE_URL}/travel-visa/check`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-user-id": "demo-user" },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         body: JSON.stringify({
           passport_country: passportCountry,
           destination_country: destination,
@@ -191,7 +180,7 @@ function TravelVisaContent() {
   const statusStyle = visaResult ? VISA_STATUS_STYLES[visaResult.visa_status] : null;
 
   return (
-    <main className="flex h-screen flex-col bg-white text-slate-950">
+    <main className="flex min-h-screen flex-col bg-white text-slate-950">
       {/* Header */}
       <header className="shrink-0 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-2 lg:px-10">
@@ -199,28 +188,28 @@ function TravelVisaContent() {
             <img src="/images/Tripora-logo.png" alt="Tripora" className="h-8 w-auto" />
             <span className="text-base font-bold tracking-tight text-slate-950">Tripora</span>
           </a>
-          <nav className="hidden items-center gap-6 text-xs font-medium text-slate-700 lg:flex">
+          <nav className="flex items-center gap-3 text-xs font-medium text-slate-700 flex-wrap justify-end">
             <a className="text-violet-600" href="/travel-visa">Single Check</a>
-            <a className="hover:text-violet-600" href="/travel-visa/compare">Compare</a>
-            <a className="hover:text-violet-600" href="/chat">AI Planner</a>
-            <a className="hover:text-violet-600" href="/trips">My Trips</a>
+            <a className="hover:text-violet-600 transition-colors" href="/travel-visa/compare">Compare</a>
+            <a className="hover:text-violet-600 transition-colors" href="/chat">AI Planner</a>
+            <a className="hover:text-violet-600 transition-colors" href="/trips">My Trips</a>
           </nav>
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col overflow-hidden px-6 lg:px-10">
-        <div className="shrink-0 py-4">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-violet-600">Free Visa Checker</p>
-          <h1 className="mt-1 text-lg font-extrabold tracking-tight text-slate-950 md:text-xl">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col overflow-hidden px-4 pb-4 sm:px-6 lg:px-10">
+        <div className="shrink-0 py-3 sm:py-4 animate-slide-up-sm" style={{ animationDelay: '0ms' }}>
+          <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-violet-600 sm:text-xs">Free Visa Checker</p>
+          <h1 className="mt-1 text-base font-extrabold tracking-tight text-slate-950 sm:text-lg md:text-xl">
             Check Your Visa Requirements Instantly
           </h1>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">
             Select your passport and destination to see visa requirements, processing times, and official sources.
           </p>
         </div>
 
-        <div className="flex flex-1 gap-4 overflow-hidden">
-           <div className="flex w-[340px] shrink-0 flex-col gap-3 overflow-y-auto pb-2">
+        <div className="flex flex-1 flex-col gap-3 overflow-hidden md:flex-row md:gap-4">
+           <div className="flex w-full shrink-0 flex-col gap-3 overflow-y-auto pb-2 md:w-[340px] animate-slide-up-sm" style={{ animationDelay: '100ms' }}>
               {/* Passport Selection */}
               <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
                 <h2 className="mb-2 text-xs font-semibold text-slate-950">Your Passport</h2>
@@ -229,10 +218,10 @@ function TravelVisaContent() {
                     <button
                       key={country.code}
                       onClick={() => setPassportCountry(country.code)}
-                      className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-xs font-medium transition-all ${
+                      className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-xs font-medium transition-all duration-150 active:scale-[0.97] ${
                         passportCountry === country.code
-                          ? "border-violet-300 bg-violet-50 text-violet-700"
-                          : "border-slate-200 hover:border-violet-200 hover:bg-slate-50"
+                          ? "border-violet-300 bg-violet-50 text-violet-700 shadow-sm"
+                          : "border-slate-200 hover:border-violet-200 hover:bg-slate-50 hover:shadow-sm"
                       }`}
                     >
                       <span className="text-base">{country.emoji}</span>
@@ -265,10 +254,10 @@ function TravelVisaContent() {
                       key={country.code}
                       onClick={() => handleCheckVisa(country.code)}
                       disabled={isLoading}
-                      className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-xs font-medium transition-all ${
+                      className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-xs font-medium transition-all duration-150 active:scale-[0.97] ${
                         destinationCountry === country.code
-                          ? "border-violet-300 bg-violet-50 text-violet-700"
-                          : "border-slate-200 hover:border-violet-200 hover:bg-slate-50"
+                          ? "border-violet-300 bg-violet-50 text-violet-700 shadow-sm"
+                          : "border-slate-200 hover:border-violet-200 hover:bg-slate-50 hover:shadow-sm"
                       } ${isLoading ? "opacity-50 cursor-wait" : ""}`}
                     >
                       <span className="text-sm">{country.emoji}</span>
@@ -280,128 +269,128 @@ function TravelVisaContent() {
           </div>
 
            {/* Right Panel - Results */}
-           <div className="flex flex-1 flex-col overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+           <div className="flex flex-1 flex-col overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm min-h-[300px] md:min-h-0 animate-fade-in" style={{ animationDelay: '200ms' }}>
               {isLoading ? (
                 <div className="flex flex-1 items-center justify-center">
                   <div className="text-center">
-                    <div className="mx-auto h-6 w-6 animate-spin rounded-full border-3 border-violet-200 border-t-violet-600" />
-                    <p className="mt-2 text-xs text-slate-500">Checking visa requirements...</p>
+                    <div className="mx-auto h-8 w-8 animate-spin rounded-full border-[3px] border-violet-100 border-t-violet-600" />
+                    <p className="mt-3 text-xs text-slate-500 animate-pulse-soft">Checking visa requirements...</p>
                   </div>
                 </div>
              ) : error ? (
-                <div className="flex flex-1 items-center justify-center p-4">
+                <div className="flex flex-1 items-center justify-center p-4 animate-shake">
                   <div className="text-center">
-                    <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-rose-100">
-                      <PiSealWarningFill className="h-4 w-4 text-rose-600" />
+                    <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-rose-100">
+                      <PiSealWarningFill className="h-5 w-5 text-rose-600" />
                     </div>
-                    <h3 className="mt-2 text-sm font-bold text-slate-950">Unable to Check</h3>
+                    <h3 className="mt-3 text-sm font-bold text-slate-950">Unable to Check</h3>
                     <p className="mt-1 text-xs text-slate-500">{error}</p>
                   </div>
                 </div>
               ) : visaResult ? (
-                <div className="flex flex-col gap-3 p-4 overflow-y-auto">
+                <div className="flex flex-col gap-3 p-4 overflow-y-auto animate-slide-up-sm" style={{ animationDelay: '100ms' }}>
                   {/* Status Header */}
-                  <div className={`rounded-lg ${statusStyle?.bg} ${statusStyle?.border} border p-3`}>
+                  <div className={`rounded-lg ${statusStyle?.bg} ${statusStyle?.border} border p-3 animate-fade-in`} style={{ animationDelay: '150ms' }}>
                     <div className="flex items-start gap-2">
                       <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${statusStyle?.text}`}
                       >
                         {statusStyle?.icon}
-                     </div>
-                     <div className="flex-1 min-w-0">
-                       <div className="flex items-center gap-2 flex-wrap">
-                         <span className="text-xl">{visaResult.destination_country.flag_emoji}</span>
-                         <h2 className="text-xl font-bold text-slate-950 truncate">
-                           {visaResult.destination_country.name}
-                         </h2>
-                       </div>
-                       <div className="mt-2 flex flex-wrap items-center gap-2">
-                         <span className={`rounded-full ${statusStyle?.bg} ${statusStyle?.text} ${statusStyle?.border} border px-3 py-1 text-xs font-bold`}>
-                          {visaResult.visa_status_label}
-                        </span>
-                        {visaResult.max_stay_label && (
-                          <span className="text-sm text-slate-600">
-                            Up to <strong>{visaResult.max_stay_label}</strong>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xl">{visaResult.destination_country.flag_emoji}</span>
+                          <h2 className="text-xl font-bold text-slate-950 truncate">
+                            {visaResult.destination_country.name}
+                          </h2>
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <span className={`rounded-full ${statusStyle?.bg} ${statusStyle?.text} ${statusStyle?.border} border px-3 py-1 text-xs font-bold`}>
+                            {visaResult.visa_status_label}
                           </span>
-                        )}
-                        {visaResult.visa_type && (
-                          <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-600 border border-slate-200">
-                            {visaResult.visa_type}
-                          </span>
-                        )}
+                          {visaResult.max_stay_label && (
+                            <span className="text-sm text-slate-600">
+                              Up to <strong>{visaResult.max_stay_label}</strong>
+                            </span>
+                          )}
+                          {visaResult.visa_type && (
+                            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-600 border border-slate-200">
+                              {visaResult.visa_type}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
 
-                 {/* Notes */}
-                 {visaResult.notes && (
-                   <div className="mt-4 rounded-lg bg-slate-50 p-3">
-                     <p className="text-sm text-slate-600">{visaResult.notes}</p>
-                   </div>
-                 )}
-
-                 {/* Recommendations */}
-                 <div className="mt-4">
-                   <h3 className="text-base font-semibold text-slate-950 mb-2">What You Need to Do</h3>
-                  <ul className="space-y-2">
-                    {visaResult.recommendations.map((rec, idx) => (
-                      <li key={idx} className="flex items-start gap-3 text-sm text-slate-600">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-600 mt-0.5">
-                          {idx + 1}
-                        </span>
-                        <span>{rec}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                 {/* Official Source */}
-                 {visaResult.official_source_url && (
-                   <div className="mt-4">
-                     <a
-                       href={visaResult.official_source_url}
-                       target="_blank"
-                       rel="noreferrer"
-                       className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:bg-violet-700"
-                     >
-                      Visit Official Portal
-                      <PiArrowRightBold className="h-4 w-4" />
-                    </a>
-                  </div>
-                )}
-
-                 {/* Last Verified */}
-                 {visaResult.last_verified && (
-                   <div className="mt-4 flex items-center gap-2 text-xs text-slate-400">
-                    <PiShieldCheckFill className="h-4 w-4" />
-                    Last verified: {new Date(visaResult.last_verified).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
-                  </div>
-                )}
-
-                {/* Correction Form */}
-                <div className="mt-4 border-t border-slate-100 pt-4">
-                  <CorrectionForm
-                    passportCountry={visaResult.passport_country.iso_code}
-                    destinationCountry={visaResult.destination_country.iso_code}
-                  />
-                </div>
-              </div>
-             ) : (
-                <div className="flex flex-1 items-center justify-center p-4">
-                  <div className="text-center">
-                    <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100">
-                      <PiGlobeFill className="h-4 w-4 text-violet-600" />
+                  {/* Notes */}
+                  {visaResult.notes && (
+                    <div className="rounded-lg bg-slate-50 p-3 animate-fade-in" style={{ animationDelay: '250ms' }}>
+                      <p className="text-sm text-slate-600">{visaResult.notes}</p>
                     </div>
-                    <h3 className="mt-2 text-sm font-bold text-slate-950">Select a Destination</h3>
+                  )}
+
+                  {/* Recommendations */}
+                  <div className="animate-fade-in" style={{ animationDelay: '350ms' }}>
+                    <h3 className="mb-2 text-base font-semibold text-slate-950">What You Need to Do</h3>
+                    <ul className="space-y-2">
+                      {visaResult.recommendations.map((rec, idx) => (
+                        <li key={idx} className="flex items-start gap-3 text-sm text-slate-600 animate-slide-up-sm" style={{ animationDelay: `${400 + idx * 100}ms` }}>
+                          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-600">
+                            {idx + 1}
+                          </span>
+                          <span>{rec}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Official Source */}
+                  {visaResult.official_source_url && (
+                    <div className="animate-fade-in" style={{ animationDelay: `${400 + (visaResult.recommendations?.length || 0) * 100 + 100}ms` }}>
+                      <a
+                        href={visaResult.official_source_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="group inline-flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all duration-150 hover:bg-violet-700 hover:shadow-lg active:scale-[0.97]"
+                      >
+                        Visit Official Portal
+                        <PiArrowRightBold className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+                      </a>
+                    </div>
+                  )}
+
+                  {/* Last Verified */}
+                  {visaResult.last_verified && (
+                    <div className="flex items-center gap-2 text-xs text-slate-400 animate-fade-in" style={{ animationDelay: `${400 + (visaResult.recommendations?.length || 0) * 100 + 250}ms` }}>
+                      <PiShieldCheckFill className="h-4 w-4" />
+                      Last verified: {new Date(visaResult.last_verified).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+                    </div>
+                  )}
+
+                  {/* Correction Form */}
+                  <div className="border-t border-slate-100 pt-4 animate-fade-in" style={{ animationDelay: `${400 + (visaResult.recommendations?.length || 0) * 100 + 400}ms` }}>
+                    <CorrectionForm
+                      passportCountry={visaResult.passport_country.iso_code}
+                      destinationCountry={visaResult.destination_country.iso_code}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-1 items-center justify-center p-4 sm:p-6 animate-scale-in">
+                  <div className="text-center">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-violet-100 animate-pulse-soft">
+                      <PiGlobeFill className="h-6 w-6 text-violet-600" />
+                    </div>
+                    <h3 className="mt-3 text-sm font-bold text-slate-950">Select a Destination</h3>
                     <p className="mt-1 text-xs text-slate-500 max-w-xs mx-auto">
                       Choose your destination country to see visa requirements for your passport
                     </p>
                   </div>
                 </div>
               )}
-           </div>
           </div>
         </div>
-      </main>
-    );
-  }
+      </div>
+    </main>
+  );
+}

@@ -13,6 +13,7 @@
  */
 
 import { queryOne, queryRows, transaction } from '../../db/index.js';
+import type { BookingState } from '../../infra/state-machine.engine.js';
 import {
   createIdempotencyService,
   createStateMachineEngine,
@@ -21,12 +22,40 @@ import {
   NotFoundError,
   getMetricsService,
 } from '../../infra/index.js';
-import type { BookingState } from '../../infra/index.js';
 import { logAudit } from '../../infra/audit.service.js';
 
 const logger = createLogger('booking-service');
 const idempotencyService = createIdempotencyService();
 const stateMachine = createStateMachineEngine();
+
+// ─── Type-safe state helpers ──────────────────────────────────────────────
+// Use these instead of raw string literals to ensure type safety.
+// The BookingState union type catches typos at compile time.
+
+const BS = {
+  DRAFT_PACKAGE: 'DRAFT_PACKAGE' as BookingState,
+  QUOTE_GENERATED: 'QUOTE_GENERATED' as BookingState,
+  QUOTE_EXPIRED: 'QUOTE_EXPIRED' as BookingState,
+  PAYMENT_PENDING: 'PAYMENT_PENDING' as BookingState,
+  PAYMENT_FAILED: 'PAYMENT_FAILED' as BookingState,
+  PAYMENT_PAID: 'PAYMENT_PAID' as BookingState,
+  BOOKING_PENDING_MANUAL_CONFIRMATION: 'BOOKING_PENDING_MANUAL_CONFIRMATION' as BookingState,
+  SUPPLIER_CONFIRMATION_PENDING: 'SUPPLIER_CONFIRMATION_PENDING' as BookingState,
+  BOOKING_CONFIRMED: 'BOOKING_CONFIRMED' as BookingState,
+  DOCUMENTS_GENERATING: 'DOCUMENTS_GENERATING' as BookingState,
+  DOCUMENTS_GENERATED: 'DOCUMENTS_GENERATED' as BookingState,
+  CUSTOMER_NOTIFIED: 'CUSTOMER_NOTIFIED' as BookingState,
+  CANCEL_REQUESTED: 'CANCEL_REQUESTED' as BookingState,
+  CANCELLED: 'CANCELLED' as BookingState,
+  REFUND_PENDING: 'REFUND_PENDING' as BookingState,
+  REFUNDED: 'REFUNDED' as BookingState,
+  FAILED: 'FAILED' as BookingState,
+} as const;
+
+function toBS(s: string | undefined | null, field = 'status'): BookingState {
+  if (!s) throw new NotFoundError(`Booking ${field} not found`);
+  return s as BookingState;
+}
 
 
 export interface Booking {
@@ -59,15 +88,7 @@ export interface BookingService {
 
 export function createBookingService(): BookingService {
   return {
-    /**
-     * Create a booking from a paid quote.
-     * - Checks idempotency to prevent duplicate bookings from retried webhooks
-     * - Snapshots all quote items into booking_items
-     * - Transitions booking to BOOKING_PENDING_MANUAL_CONFIRMATION
-     * - Inserts booking event and audit log
-     */
     async createBooking(quoteId: string, idempotencyKey: string): Promise<Booking> {
-      // 1. Check idempotency
       const requestHash = JSON.stringify({ quoteId });
       const idempotencyResult = await idempotencyService.start(
         idempotencyKey,
@@ -81,7 +102,6 @@ export function createBookingService(): BookingService {
       }
 
       try {
-        // 2. Validate quote exists and payment is completed
         const quote = await queryOne<{
           id: string;
           package_id: string;
@@ -98,7 +118,6 @@ export function createBookingService(): BookingService {
           throw new NotFoundError(`Quote ${quoteId} not found`);
         }
 
-        // Verify payment is PAID for this quote
         const payment = await queryOne<{ id: string; status: string }>(
           `SELECT id, status FROM payments WHERE quote_id = $1 ORDER BY created_at DESC LIMIT 1`,
           [quoteId],
@@ -108,23 +127,19 @@ export function createBookingService(): BookingService {
           throw new ValidationError(`Quote ${quoteId} does not have a completed payment`);
         }
 
-        // 3. Check if a booking already exists for this quote (defense-in-depth)
         const existingBooking = await queryOne<{ id: string; status: string }>(
           `SELECT id, status FROM bookings WHERE quote_id = $1`,
           [quoteId],
         );
 
-        // If a booking already exists in PAYMENT_PAID state, transition it
-        if (existingBooking && existingBooking.status === 'PAYMENT_PAID') {
-          // Transition from PAYMENT_PAID → BOOKING_PENDING_MANUAL_CONFIRMATION
+        if (existingBooking && toBS(existingBooking.status) === BS.PAYMENT_PAID) {
           await stateMachine.transition(
             existingBooking.id,
-            'PAYMENT_PAID',
-            'BOOKING_PENDING_MANUAL_CONFIRMATION',
+            BS.PAYMENT_PAID,
+            BS.BOOKING_PENDING_MANUAL_CONFIRMATION,
             'system_auto',
           );
 
-          // Snapshot quote items into booking_items
           await snapshotQuoteItems(existingBooking.id, quoteId);
 
           const booking = await queryOne<Booking>(
@@ -133,10 +148,9 @@ export function createBookingService(): BookingService {
           );
 
           await idempotencyService.complete(idempotencyKey, booking);
-
           await logAudit('system', 'booking.created', 'booking', existingBooking.id, {
             quote_id: quoteId,
-            transitioned_from: 'PAYMENT_PAID',
+            transitioned_from: BS.PAYMENT_PAID,
           });
 
           logger.info('Booking transitioned to pending confirmation', {
@@ -147,8 +161,7 @@ export function createBookingService(): BookingService {
           return booking!;
         }
 
-        // If a booking already exists in BOOKING_PENDING_MANUAL_CONFIRMATION or later, return it
-        if (existingBooking && existingBooking.status !== 'PAYMENT_PENDING') {
+        if (existingBooking && toBS(existingBooking.status) !== BS.PAYMENT_PENDING) {
           const booking = await queryOne<Booking>(
             `SELECT id, quote_id, status, created_at FROM bookings WHERE id = $1`,
             [existingBooking.id],
@@ -157,9 +170,7 @@ export function createBookingService(): BookingService {
           return booking!;
         }
 
-        // 4. Create new booking in a transaction
         const bookingId = await transaction(async (client) => {
-          // Insert booking with BOOKING_PENDING_MANUAL_CONFIRMATION status
           const bookingResult = await client.query<{ id: string }>(
             `INSERT INTO bookings (quote_id, status)
              VALUES ($1, 'BOOKING_PENDING_MANUAL_CONFIRMATION')
@@ -168,7 +179,6 @@ export function createBookingService(): BookingService {
           );
           const newBookingId = bookingResult.rows[0].id;
 
-          // Snapshot quote items into booking_items
           const quoteItems = await queryRows<{ id: string; service_snapshot: Record<string, unknown> }>(
             `SELECT id, service_snapshot FROM quote_items WHERE quote_id = $1`,
             [quoteId],
@@ -182,13 +192,12 @@ export function createBookingService(): BookingService {
             );
           }
 
-          // Insert booking event
           await client.query(
             `INSERT INTO booking_events (booking_id, event, created_at)
              VALUES ($1, $2, NOW())`,
             [newBookingId, JSON.stringify({
-              from: 'PAYMENT_PAID',
-              to: 'BOOKING_PENDING_MANUAL_CONFIRMATION',
+              from: BS.PAYMENT_PAID,
+              to: BS.BOOKING_PENDING_MANUAL_CONFIRMATION,
               trigger: 'system_auto',
             })],
           );
@@ -196,25 +205,21 @@ export function createBookingService(): BookingService {
           return newBookingId;
         });
 
-        // 5. Fetch the created booking
         const booking = await queryOne<Booking>(
           `SELECT id, quote_id, status, created_at FROM bookings WHERE id = $1`,
           [bookingId],
         );
 
-        // 6. Complete idempotency
         await idempotencyService.complete(idempotencyKey, booking);
-
-        // 7. Audit log
         await logAudit('system', 'booking.created', 'booking', bookingId, {
           quote_id: quoteId,
-          status: 'BOOKING_PENDING_MANUAL_CONFIRMATION',
+          status: BS.BOOKING_PENDING_MANUAL_CONFIRMATION,
         });
 
         logger.info('Booking created', {
           booking_id: bookingId,
           quote_id: quoteId,
-          status: 'BOOKING_PENDING_MANUAL_CONFIRMATION',
+          status: BS.BOOKING_PENDING_MANUAL_CONFIRMATION,
         });
 
         return booking!;
@@ -224,14 +229,7 @@ export function createBookingService(): BookingService {
       }
     },
 
-    /**
-     * Admin confirms a booking.
-     * - Transitions to BOOKING_CONFIRMED via state machine
-     * - Inserts booking event and audit log
-     * - Triggers document generation enqueue (BOOKING_CONFIRMED → DOCUMENTS_GENERATING)
-     */
     async confirmBooking(bookingId: string, adminId: string): Promise<Booking> {
-      // 1. Fetch current booking
       const booking = await queryOne<Booking>(
         `SELECT id, quote_id, status, created_at FROM bookings WHERE id = $1`,
         [bookingId],
@@ -241,44 +239,39 @@ export function createBookingService(): BookingService {
         throw new NotFoundError(`Booking ${bookingId} not found`);
       }
 
-      // 2. Transition via state machine: BOOKING_PENDING_MANUAL_CONFIRMATION → BOOKING_CONFIRMED
       await stateMachine.transition(
         bookingId,
-        booking.status,
-        'BOOKING_CONFIRMED',
+        toBS(booking.status),
+        BS.BOOKING_CONFIRMED,
         'admin_confirm',
       );
 
-      // 3. Insert booking event
       await transaction(async (client) => {
         await client.query(
           `INSERT INTO booking_events (booking_id, event, created_at)
            VALUES ($1, $2, NOW())`,
           [bookingId, JSON.stringify({
             from: booking.status,
-            to: 'BOOKING_CONFIRMED',
+            to: BS.BOOKING_CONFIRMED,
             trigger: 'admin_confirm',
             admin_id: adminId,
           })],
         );
       });
 
-      // 4. Audit log
       await logAudit(adminId, 'booking.confirmed', 'booking', bookingId, {
         previous_status: booking.status,
-        new_status: 'BOOKING_CONFIRMED',
+        new_status: BS.BOOKING_CONFIRMED,
       });
 
-      // 5. Trigger document generation: BOOKING_CONFIRMED → DOCUMENTS_GENERATING
       try {
         await stateMachine.transition(
           bookingId,
-          'BOOKING_CONFIRMED',
-          'DOCUMENTS_GENERATING',
+          BS.BOOKING_CONFIRMED,
+          BS.DOCUMENTS_GENERATING,
           'system_auto',
         );
 
-        // Enqueue document generation job
         await transaction(async (client) => {
           await client.query(
             `INSERT INTO document_jobs (booking_id, status)
@@ -290,8 +283,8 @@ export function createBookingService(): BookingService {
             `INSERT INTO booking_events (booking_id, event, created_at)
              VALUES ($1, $2, NOW())`,
             [bookingId, JSON.stringify({
-              from: 'BOOKING_CONFIRMED',
-              to: 'DOCUMENTS_GENERATING',
+              from: BS.BOOKING_CONFIRMED,
+              to: BS.DOCUMENTS_GENERATING,
               trigger: 'system_auto',
             })],
           );
@@ -299,14 +292,12 @@ export function createBookingService(): BookingService {
 
         logger.info('Document generation enqueued', { booking_id: bookingId });
       } catch (docError) {
-        // Log but don't fail the confirmation — document generation can be retried
         logger.error('Failed to enqueue document generation', {
           booking_id: bookingId,
           error: (docError as Error).message,
         });
       }
 
-      // 6. Return updated booking
       const updatedBooking = await queryOne<Booking>(
         `SELECT id, quote_id, status, created_at FROM bookings WHERE id = $1`,
         [bookingId],
@@ -317,20 +308,11 @@ export function createBookingService(): BookingService {
         admin_id: adminId,
       });
 
-      // Record booking confirmation metric
       getMetricsService().recordBookingEvent('CONFIRMED');
-
       return updatedBooking!;
     },
 
-    /**
-     * Admin rejects a booking.
-     * - Transitions to CANCEL_REQUESTED via state machine
-     * - Initiates refund flow (CANCEL_REQUESTED → REFUND_PENDING)
-     * - Inserts booking event and audit log
-     */
     async rejectBooking(bookingId: string, adminId: string, reason: string): Promise<Booking> {
-      // 1. Fetch current booking
       const booking = await queryOne<Booking>(
         `SELECT id, quote_id, status, created_at FROM bookings WHERE id = $1`,
         [bookingId],
@@ -340,22 +322,20 @@ export function createBookingService(): BookingService {
         throw new NotFoundError(`Booking ${bookingId} not found`);
       }
 
-      // 2. Transition via state machine: BOOKING_PENDING_MANUAL_CONFIRMATION → CANCEL_REQUESTED
       await stateMachine.transition(
         bookingId,
-        booking.status,
-        'CANCEL_REQUESTED',
+        toBS(booking.status),
+        BS.CANCEL_REQUESTED,
         'admin_reject',
       );
 
-      // 3. Insert booking event
       await transaction(async (client) => {
         await client.query(
           `INSERT INTO booking_events (booking_id, event, created_at)
            VALUES ($1, $2, NOW())`,
           [bookingId, JSON.stringify({
             from: booking.status,
-            to: 'CANCEL_REQUESTED',
+            to: BS.CANCEL_REQUESTED,
             trigger: 'admin_reject',
             admin_id: adminId,
             reason,
@@ -363,19 +343,17 @@ export function createBookingService(): BookingService {
         );
       });
 
-      // 4. Audit log
       await logAudit(adminId, 'booking.rejected', 'booking', bookingId, {
         previous_status: booking.status,
-        new_status: 'CANCEL_REQUESTED',
+        new_status: BS.CANCEL_REQUESTED,
         reason,
       });
 
-      // 5. Initiate refund flow: CANCEL_REQUESTED → REFUND_PENDING
       try {
         await stateMachine.transition(
           bookingId,
-          'CANCEL_REQUESTED',
-          'REFUND_PENDING',
+          BS.CANCEL_REQUESTED,
+          BS.REFUND_PENDING,
           'refund_initiated',
         );
 
@@ -384,8 +362,8 @@ export function createBookingService(): BookingService {
             `INSERT INTO booking_events (booking_id, event, created_at)
              VALUES ($1, $2, NOW())`,
             [bookingId, JSON.stringify({
-              from: 'CANCEL_REQUESTED',
-              to: 'REFUND_PENDING',
+              from: BS.CANCEL_REQUESTED,
+              to: BS.REFUND_PENDING,
               trigger: 'refund_initiated',
               admin_id: adminId,
               reason,
@@ -399,14 +377,12 @@ export function createBookingService(): BookingService {
 
         logger.info('Refund flow initiated', { booking_id: bookingId, reason });
       } catch (refundError) {
-        // Log but don't fail the rejection — refund can be retried
         logger.error('Failed to initiate refund flow', {
           booking_id: bookingId,
           error: (refundError as Error).message,
         });
       }
 
-      // 6. Return updated booking
       const updatedBooking = await queryOne<Booking>(
         `SELECT id, quote_id, status, created_at FROM bookings WHERE id = $1`,
         [bookingId],
@@ -418,15 +394,10 @@ export function createBookingService(): BookingService {
         reason,
       });
 
-      // Record booking failure metric
       getMetricsService().recordBookingEvent('FAILED');
-
       return updatedBooking!;
     },
 
-    /**
-     * Get a booking by ID.
-     */
     async getBooking(bookingId: string): Promise<Booking> {
       const booking = await queryOne<Booking>(
         `SELECT id, quote_id, status, created_at FROM bookings WHERE id = $1`,
@@ -443,11 +414,7 @@ export function createBookingService(): BookingService {
 }
 
 
-/**
- * Snapshot quote items into booking_items for an existing booking.
- */
 async function snapshotQuoteItems(bookingId: string, quoteId: string): Promise<void> {
-  // Check if booking items already exist
   const existingItems = await queryRows<{ id: string }>(
     `SELECT id FROM booking_items WHERE booking_id = $1`,
     [bookingId],

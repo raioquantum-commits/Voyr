@@ -328,7 +328,7 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
   let clientDisconnected = false;
   req.on('close', () => { clientDisconnected = true; });
 
-  const userId = (req.headers['x-user-id'] as string) || 'demo-user';
+  const userId = req.headers['x-user-id'] as string;
 
   try {
     const contextData = await fetchContextData(message);

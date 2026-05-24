@@ -10,7 +10,7 @@ import {
 import AppShell from "../components/AppShell";
 import ProtectedRoute from "../auth/ProtectedRoute";
 import type { ConversationListItem } from "@/types/chat";
-import { API_BASE_URL as API_BASE, formatDate } from "../lib/utils";
+import { API_BASE_URL as API_BASE, formatDate, getAuthHeaders } from "../lib/utils";
 
 function BookingsContent() {
   const [conversations, setConversations] = useState<ConversationListItem[]>([]);
@@ -20,7 +20,7 @@ function BookingsContent() {
   const fetchBookings = useCallback(async () => {
     try {
       const res = await fetch(`${API_BASE}/conversations?limit=50`, {
-        headers: { "x-user-id": "demo-user" },
+        headers: getAuthHeaders(),
       });
       if (res.ok) {
         const data: ConversationListItem[] = await res.json();

@@ -27,6 +27,8 @@ interface Notification {
 }
 
 
+import { getAuthHeaders } from "../lib/utils";
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
 
 function formatRelativeTime(dateStr: string): string {
@@ -67,7 +69,7 @@ function NotificationsContent() {
   const fetchNotifications = useCallback(async () => {
     try {
       const res = await fetch(`${API_BASE}/conversations?limit=20`, {
-        headers: { "x-user-id": "demo-user" },
+        headers: getAuthHeaders(),
       });
       if (res.ok) {
         const data: ConversationItem[] = await res.json();

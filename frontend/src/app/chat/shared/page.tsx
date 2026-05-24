@@ -1,16 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import React, { useEffect, useState, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   PiMagicWandFill,
   PiPaperPlaneRightFill,
   PiMapPinFill,
 } from "react-icons/pi";
-import MarkdownContent from "../../components/MarkdownContent";
-import ToolCallRenderer from "../../components/ToolCallRenderer";
+import MarkdownContent from "../components/MarkdownContent";
+import ToolCallRenderer from "../components/ToolCallRenderer";
 import type { ToolCallData } from "@/types/chat";
-
 
 interface SharedMessage {
   id: string;
@@ -27,10 +26,9 @@ interface SharedConversation {
   created_at: string;
 }
 
-
-export default function SharedConversationPage() {
-  const params = useParams();
-  const token = params.token as string;
+function SharedConversationContent() {
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token");
 
   const [conversation, setConversation] = useState<SharedConversation | null>(null);
   const [messages, setMessages] = useState<SharedMessage[]>([]);
@@ -39,6 +37,11 @@ export default function SharedConversationPage() {
 
   useEffect(() => {
     async function load() {
+      if (!token) {
+        setError("No shared trip token provided");
+        setLoading(false);
+        return;
+      }
       try {
         const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "/api";
         const res = await fetch(`${apiBaseUrl}/conversations/shared/${token}`);
@@ -188,5 +191,22 @@ export default function SharedConversationPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function SharedConversationPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex h-screen items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-violet-100">
+            <PiMagicWandFill className="h-6 w-6 animate-pulse text-violet-500" />
+          </div>
+          <p className="mt-4 text-sm text-slate-500">Loading...</p>
+        </div>
+      </div>
+    }>
+      <SharedConversationContent />
+    </Suspense>
   );
 }

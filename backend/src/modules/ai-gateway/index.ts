@@ -9,4 +9,5 @@ export type {
   UserPreferences,
   Recommendation,
 } from './ai-gateway.service.js';
-export type { StreamEvent, ToolCall, ToolDefinition } from './ai-stream.service.js';
+export type { StreamEvent, ToolCall } from './ai-stream.service.js';
+export type { ToolDefinition } from './tool-definitions.js';

@@ -13,7 +13,7 @@ import {
 import AppShell from "../components/AppShell";
 import ProtectedRoute from "../auth/ProtectedRoute";
 import type { ConversationListItem } from "@/types/chat";
-import { API_BASE_URL as API_BASE, formatDate, getDestinationImage } from "../lib/utils";
+import { API_BASE_URL as API_BASE, formatDate, getDestinationImage, getAuthHeaders } from "../lib/utils";
 
 const STATUS_STYLES: Record<string, string> = {
   active: "bg-violet-100 text-violet-700",
@@ -30,7 +30,7 @@ function TripsContent() {
   const fetchTrips = useCallback(async () => {
     try {
       const res = await fetch(`${API_BASE}/conversations?limit=50`, {
-        headers: { "x-user-id": "demo-user" },
+        headers: getAuthHeaders(),
       });
       if (res.ok) {
         const data = await res.json();
@@ -53,7 +53,7 @@ function TripsContent() {
     try {
       const res = await fetch(`${API_BASE}/conversations/${id}`, {
         method: "DELETE",
-        headers: { "x-user-id": "demo-user" },
+        headers: getAuthHeaders(),
       });
       if (!res.ok) {
         setError("Failed to delete trip");

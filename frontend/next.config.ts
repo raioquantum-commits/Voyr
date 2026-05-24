@@ -1,24 +1,21 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // Static export for Cloudflare Pages
+  output: 'export',
+  // Don't include trailing slashes — Cloudflare Pages handles this fine
+  skipTrailingSlashRedirect: true,
+
   reactStrictMode: true,
   eslint: {
     ignoreDuringBuilds: true,
   },
   images: {
+    unoptimized: true,
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },
       { protocol: 'https', hostname: 'images.tripora.com' },
     ],
-  },
-  async rewrites() {
-    const backendUrl = process.env.BACKEND_URL || 'http://localhost:3001';
-    return [
-      {
-        source: '/api/:path*',
-        destination: `${backendUrl}/:path*`,
-      },
-    ];
   },
 };
 

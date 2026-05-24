@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { PiArrowRightBold, PiGlobeFill, PiIdentificationCardFill, PiPlusBold, PiXBold } from "react-icons/pi";
+import { PiArrowRightBold, PiGlobeFill, PiIdentificationCardFill } from "react-icons/pi";
+import { getAuthHeaders } from "../../lib/utils";
 import VisaStatusBadge from "../../components/VisaStatusBadge";
 import type { VisaStatus } from "../../components/VisaStatusBadge";
 
@@ -76,7 +77,7 @@ export default function ComparePage() {
     try {
       const res = await fetch(`${API_BASE_URL}/travel-visa/check-multiple`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-user-id": "demo-user" },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         body: JSON.stringify({
           passport_country: passport,
           destinations: selected,
@@ -105,38 +106,39 @@ export default function ComparePage() {
       <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
           <a href="/" className="flex items-center gap-3">
-            <img src="/images/Tripora-logo.png" alt="Tripora" className="h-12 w-auto" />
+            <img src="/images/Tripora-logo.png" alt="Tripora" className="h-9 w-auto" />
             <div>
               <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
               <div className="text-xs font-medium text-slate-500">Visa Comparison</div>
             </div>
           </a>
-          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-700 lg:flex">
-            <a className="hover:text-violet-600" href="/travel-visa">Single Check</a>
+          <nav className="flex items-center gap-3 text-xs font-medium text-slate-700 flex-wrap justify-end">
+            <a className="hover:text-violet-600 transition-colors" href="/travel-visa">Single Check</a>
             <a className="text-violet-600" href="/travel-visa/compare">Compare</a>
-            <a className="hover:text-violet-600" href="/chat">AI Planner</a>
-            <a className="hover:text-violet-600" href="/trips">My Trips</a>
+            <a className="hover:text-violet-600 transition-colors" href="/chat">AI Planner</a>
+            <a className="hover:text-violet-600 transition-colors" href="/trips">My Trips</a>
           </nav>
         </div>
       </header>
 
-      <section className="mx-auto max-w-7xl px-6 pb-20 pt-12 lg:px-10">
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-950">Compare Visa Requirements</h1>
-          <p className="mt-3 text-slate-500">Select up to 6 destinations to compare visa rules side-by-side</p>
+      <section className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-10">
+        <div className="mb-6 text-center animate-slide-up-sm" style={{ animationDelay: '0ms' }}>
+          <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-violet-600 sm:text-xs">Visa Tools</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">Compare Visa Requirements</h1>
+          <p className="mt-2 text-sm text-slate-500">Select up to 6 destinations to compare visa rules side-by-side</p>
         </div>
 
-        <div className="mb-8">
+        <div className="mb-8 animate-slide-up-sm" style={{ animationDelay: '100ms' }}>
           <div className="flex items-center gap-3 mb-4">
             <PiIdentificationCardFill className="h-5 w-5 text-violet-600" />
             <span className="font-bold text-slate-800">Your Passport:</span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {COMMON_PASSPORTS.map((p) => (
                 <button
                   key={p.code}
                   onClick={() => { setPassport(p.code); setResult(null); }}
-                  className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-all ${
-                    passport === p.code ? "border-violet-300 bg-violet-50 text-violet-700" : "border-slate-200 hover:border-violet-200"
+                  className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-all duration-150 active:scale-[0.97] ${
+                    passport === p.code ? "border-violet-300 bg-violet-50 text-violet-700 shadow-sm" : "border-slate-200 hover:border-violet-200 hover:shadow-sm"
                   }`}
                 >
                   {p.emoji} {p.name}
@@ -156,10 +158,10 @@ export default function ComparePage() {
                     <button
                       key={d.code}
                       onClick={() => toggleDestination(d.code)}
-                      className={`rounded-xl border px-4 py-2 text-sm font-medium transition-all ${
+                      className={`rounded-xl border px-4 py-2 text-sm font-medium transition-all duration-150 active:scale-[0.97] ${
                         isSelected
-                          ? "border-violet-300 bg-violet-50 text-violet-700"
-                          : "border-slate-200 hover:border-violet-200 hover:bg-slate-50"
+                          ? "border-violet-300 bg-violet-50 text-violet-700 shadow-sm"
+                          : "border-slate-200 hover:border-violet-200 hover:bg-slate-50 hover:shadow-sm"
                       }`}
                     >
                       {d.emoji} {d.name}
@@ -179,43 +181,43 @@ export default function ComparePage() {
           <button
             onClick={handleCompare}
             disabled={selected.length < 2 || loading}
-            className="flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-200 transition-all hover:bg-violet-700 disabled:opacity-40"
+            className="flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-200 transition-all duration-150 hover:bg-violet-700 hover:shadow-xl active:scale-[0.97] disabled:opacity-40 disabled:hover:shadow-lg disabled:active:scale-100"
           >
             {loading ? (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-white border-t-transparent" />
             ) : (
               <PiArrowRightBold className="h-4 w-4" />
             )}
-            Compare {selected.length} Destination{selected.length > 1 ? "s" : ""}
+            {loading ? "Checking..." : `Compare ${selected.length} Destination${selected.length > 1 ? "s" : ""}`}
           </button>
         </div>
 
         {error && (
-          <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-600">{error}</div>
+          <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-600 animate-shake">{error}</div>
         )}
 
         {result && (
-          <>
-            <div className="mb-6 grid grid-cols-5 gap-4">
-              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center">
+          <div className="animate-slide-up-sm" style={{ animationDelay: '200ms' }}>
+            <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center animate-fade-in" style={{ animationDelay: '250ms' }}>
                 <div className="text-2xl font-extrabold text-emerald-700">{result.summary.visa_free_count}</div>
-                <div className="text-xs font-semibold text-emerald-600">Visa Free</div>
+                <div className="text-xs font-semibold text-emerald-600 mt-1">Visa Free</div>
               </div>
-              <div className="rounded-xl bg-sky-50 border border-sky-200 p-4 text-center">
+              <div className="rounded-xl bg-sky-50 border border-sky-200 p-4 text-center animate-fade-in" style={{ animationDelay: '300ms' }}>
                 <div className="text-2xl font-extrabold text-sky-700">{result.summary.visa_on_arrival_count}</div>
-                <div className="text-xs font-semibold text-sky-600">On Arrival</div>
+                <div className="text-xs font-semibold text-sky-600 mt-1">On Arrival</div>
               </div>
-              <div className="rounded-xl bg-blue-50 border border-blue-200 p-4 text-center">
+              <div className="rounded-xl bg-blue-50 border border-blue-200 p-4 text-center animate-fade-in" style={{ animationDelay: '350ms' }}>
                 <div className="text-2xl font-extrabold text-blue-700">{result.summary.eta_required_count + result.summary.visa_required_count}</div>
-                <div className="text-xs font-semibold text-blue-600">Action Needed</div>
+                <div className="text-xs font-semibold text-blue-600 mt-1">Action Needed</div>
               </div>
-              <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 text-center">
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 text-center animate-fade-in" style={{ animationDelay: '400ms' }}>
                 <div className="text-2xl font-extrabold text-amber-700">{result.summary.action_needed.length}</div>
-                <div className="text-xs font-semibold text-amber-600">Need Application</div>
+                <div className="text-xs font-semibold text-amber-600 mt-1">Need Application</div>
               </div>
-              <div className="rounded-xl bg-violet-50 border border-violet-200 p-4 text-center">
+              <div className="rounded-xl bg-violet-50 border border-violet-200 p-4 text-center animate-fade-in" style={{ animationDelay: '450ms' }}>
                 <div className="text-2xl font-extrabold text-violet-700">{sortedResults.length}</div>
-                <div className="text-xs font-semibold text-violet-600">Total Compared</div>
+                <div className="text-xs font-semibold text-violet-600 mt-1">Total Compared</div>
               </div>
             </div>
 
@@ -223,39 +225,39 @@ export default function ComparePage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50">
-                    <th className="px-6 py-4 text-left font-bold text-slate-700">Destination</th>
-                    <th className="px-6 py-4 text-left font-bold text-slate-700">Visa Status</th>
-                    <th className="px-6 py-4 text-left font-bold text-slate-700">Max Stay</th>
-                    <th className="px-6 py-4 text-left font-bold text-slate-700">Action Needed</th>
-                    <th className="px-6 py-4 text-center font-bold text-slate-700">Details</th>
+                    <th className="px-4 py-3 sm:px-6 sm:py-4 text-left font-bold text-slate-700">Destination</th>
+                    <th className="px-4 py-3 sm:px-6 sm:py-4 text-left font-bold text-slate-700">Visa Status</th>
+                    <th className="px-4 py-3 sm:px-6 sm:py-4 text-left font-bold text-slate-700">Max Stay</th>
+                    <th className="px-4 py-3 sm:px-6 sm:py-4 text-left font-bold text-slate-700">Action Needed</th>
+                    <th className="px-4 py-3 sm:px-6 sm:py-4 text-center font-bold text-slate-700">Details</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedResults.map((r) => (
-                    <tr key={r.destination_country.iso_code} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <span className="text-xl">{r.destination_country.flag_emoji || "🏳️"}</span>
-                          <span className="font-semibold text-slate-800">{r.destination_country.name}</span>
+                  {sortedResults.map((r, idx) => (
+                    <tr key={r.destination_country.iso_code} className="border-b border-slate-100 hover:bg-slate-50 transition-colors duration-150 animate-fade-in" style={{ animationDelay: `${500 + idx * 80}ms` }}>
+                      <td className="px-4 py-3 sm:px-6 sm:py-4">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                          <span className="text-lg sm:text-xl">{r.destination_country.flag_emoji || "🏳️"}</span>
+                          <span className="text-sm font-semibold text-slate-800">{r.destination_country.name}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4">
                         <VisaStatusBadge status={r.visa_status} size="sm" />
                       </td>
-                      <td className="px-6 py-4 text-slate-600">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-sm text-slate-600">
                         {r.max_stay_days ? `${r.max_stay_days} days` : "—"}
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4">
                         {r.requires_action ? (
                           <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-600">Yes</span>
                         ) : (
                           <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-600">No</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-center">
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-center">
                         <a
                           href={`/travel-visa/${r.destination_country.iso_code}`}
-                          className="text-xs font-semibold text-violet-600 hover:text-violet-700"
+                          className="text-xs font-semibold text-violet-600 hover:text-violet-700 transition-colors"
                         >
                           View →
                         </a>
@@ -265,14 +267,16 @@ export default function ComparePage() {
                 </tbody>
               </table>
             </div>
-          </>
+          </div>
         )}
 
-        {!result && !loading && (
-          <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
+        {!result && !loading && !error && (
+          <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 animate-scale-in">
             <div className="text-center">
-              <PiGlobeFill className="mx-auto h-10 w-10 text-slate-300" />
-              <p className="mt-3 text-sm text-slate-400">Select 2-6 destinations and click Compare</p>
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-violet-100 animate-pulse-soft">
+                <PiGlobeFill className="h-6 w-6 text-violet-600" />
+              </div>
+              <p className="mt-4 text-sm text-slate-500">Select 2-6 destinations and click Compare</p>
             </div>
           </div>
         )}

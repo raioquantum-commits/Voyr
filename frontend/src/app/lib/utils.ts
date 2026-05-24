@@ -1,5 +1,26 @@
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
+const USER_ID_KEY = "tripora_user_id";
+
+/**
+ * Get the current user ID from localStorage.
+ * Returns null if not authenticated or running server-side.
+ */
+export function getUserId(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(USER_ID_KEY);
+}
+
+/**
+ * Returns headers with x-user-id from the authenticated user.
+ * Falls back to empty object if not authenticated.
+ * Use this instead of hardcoding "demo-user".
+ */
+export function getAuthHeaders(): Record<string, string> {
+  const userId = getUserId();
+  return userId ? { "x-user-id": userId } : {};
+}
+
 export function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("en-US", {
     month: "short",

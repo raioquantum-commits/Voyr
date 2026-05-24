@@ -12,6 +12,7 @@
  * - Moves to dead-letter queue and transitions to FAILED on max retries
  */
 
+import PDFDocument from 'pdfkit';
 import { queryOne, queryRows, query } from '../../db/index.js';
 import {
   createIdempotencyService,
@@ -295,7 +296,7 @@ export function createDocumentService(
 
       // 4. Generate Invoice PDF
       try {
-        const invoiceBuffer = generateInvoicePdf(booking, quote, bookingItems);
+        const invoiceBuffer = await generateInvoicePdf(booking, quote, bookingItems);
         const invoiceKey = `bookings/${bookingId}/invoice-${Date.now()}.pdf`;
         const invoiceUrl = await r2.put(invoiceKey, invoiceBuffer, { contentType: 'application/pdf' });
 
@@ -315,7 +316,7 @@ export function createDocumentService(
 
       // 5. Generate Itinerary PDF
       try {
-        const itineraryBuffer = generateItineraryPdf(booking, bookingItems);
+        const itineraryBuffer = await generateItineraryPdf(booking, bookingItems);
         const itineraryKey = `bookings/${bookingId}/itinerary-${Date.now()}.pdf`;
         const itineraryUrl = await r2.put(itineraryKey, itineraryBuffer, { contentType: 'application/pdf' });
 
@@ -334,7 +335,7 @@ export function createDocumentService(
 
       // 6. Generate Voucher document
       try {
-        const voucherBuffer = generateVoucherPdf(booking, bookingItems);
+        const voucherBuffer = await generateVoucherPdf(booking, bookingItems);
         const voucherKey = `bookings/${bookingId}/voucher-${Date.now()}.pdf`;
         const voucherUrl = await r2.put(voucherKey, voucherBuffer, { contentType: 'application/pdf' });
 
@@ -530,9 +531,8 @@ export function createDocumentService(
 
 
 /**
- * Generate an invoice PDF buffer.
- * In production, use a PDF library (e.g., pdfkit, puppeteer, or a template engine).
- * This implementation creates a structured text-based PDF representation.
+ * Generate an invoice PDF buffer using pdfkit.
+ * Produces a proper, print-ready PDF with Tripora branding, line items, and pricing summary.
  */
 function generateInvoicePdf(
   booking: { id: string; quote_id: string },
@@ -547,72 +547,289 @@ function generateInvoicePdf(
     final_amount: number;
   },
   items: { id: string; snapshot: Record<string, unknown> }[],
-): Buffer {
-  const invoiceContent = {
-    title: 'INVOICE',
-    booking_id: booking.id,
-    quote_id: quote.id,
-    generated_at: new Date().toISOString(),
-    currency: quote.currency,
-    line_items: items.map((item, index) => ({
-      line: index + 1,
-      description: (item.snapshot.name as string) || `Service ${index + 1}`,
-      details: item.snapshot,
-    })),
-    summary: {
-      base_amount: quote.base_amount,
-      tax_amount: quote.tax_amount,
-      markup_amount: quote.markup_amount,
-      fee_amount: quote.fee_amount,
-      discount_amount: quote.discount_amount,
-      final_amount: quote.final_amount,
-    },
-  };
+): Promise<Buffer> {
+  return new Promise<Buffer>((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 50, size: 'A4' });
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
 
-  return Buffer.from(JSON.stringify(invoiceContent, null, 2), 'utf-8');
+    // ── Branding Header ──
+    doc.fontSize(24).font('Helvetica-Bold').text('TRIPORA', 50, 50);
+    doc.fontSize(10).font('Helvetica').fillColor('#666')
+      .text('Travel Operations • Invoice', 50, 78);
+
+    // Horizontal rule
+    doc.moveTo(50, 100).lineTo(545, 100).strokeColor('#ddd').stroke();
+
+    // ── Invoice Title ──
+    doc.fillColor('#111').fontSize(18).font('Helvetica-Bold')
+      .text('INVOICE', 50, 120);
+
+    // ── Booking / Quote Reference ──
+    doc.fontSize(9).font('Helvetica').fillColor('#555')
+      .text(`Booking ID: ${booking.id.slice(0, 8)}…`, 50, 150)
+      .text(`Quote ID: ${quote.id.slice(0, 8)}…`, 50, 165)
+      .text(`Date: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`, 50, 180);
+
+    // ── Line Items Table Header ──
+    const tableTop = 220;
+    doc.fillColor('#333').fontSize(10).font('Helvetica-Bold');
+    doc.text('#', 50, tableTop, { width: 30 });
+    doc.text('Description', 80, tableTop, { width: 250 });
+    doc.text('Amount', 400, tableTop, { width: 100, align: 'right' });
+
+    doc.moveTo(50, tableTop + 18).lineTo(545, tableTop + 18).strokeColor('#eee').stroke();
+
+    // ── Line Items ──
+    let yPos = tableTop + 28;
+    doc.font('Helvetica').fontSize(9).fillColor('#444');
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const name = (item.snapshot.name as string) || `Service ${i + 1}`;
+      const price =
+        typeof item.snapshot.price === 'number'
+          ? item.snapshot.price
+          : typeof item.snapshot.amount === 'number'
+            ? (item.snapshot.amount as number)
+            : 0;
+      const qty = (item.snapshot.quantity as number) || 1;
+      const total = price * qty;
+
+      doc.fillColor('#333').text(`${i + 1}`, 50, yPos, { width: 30 });
+      doc.fillColor('#444').text(name, 80, yPos, { width: 250 });
+      doc.fillColor('#333').text(
+        `${quote.currency} ${total.toFixed(2)}`,
+        400, yPos, { width: 100, align: 'right' },
+      );
+
+      if ((item.snapshot.description as string) || item.snapshot.type) {
+        const sub = item.snapshot.description as string || item.snapshot.type as string;
+        yPos += 14;
+        doc.fontSize(8).fillColor('#888').text(sub, 80, yPos, { width: 250 });
+        doc.fontSize(9).fillColor('#444');
+      }
+
+      yPos += 22;
+    }
+
+    // ── Pricing Summary ──
+    const summaryTop = Math.max(yPos + 20, 350);
+    doc.moveTo(350, summaryTop).lineTo(545, summaryTop).strokeColor('#ddd').stroke();
+
+    const summaryY = summaryTop + 10;
+    doc.fontSize(9).font('Helvetica').fillColor('#555');
+    doc.text('Base Amount', 355, summaryY, { width: 190, align: 'right' });
+    doc.fillColor('#333').text(`${quote.currency} ${quote.base_amount.toFixed(2)}`, 355, summaryY, { width: 190, align: 'right' });
+
+    doc.fillColor('#555').text('Tax (18%)', 355, summaryY + 16, { width: 190, align: 'right' });
+    doc.fillColor('#333').text(`${quote.currency} ${quote.tax_amount.toFixed(2)}`, 355, summaryY + 16, { width: 190, align: 'right' });
+
+    doc.fillColor('#555').text('Markup', 355, summaryY + 32, { width: 190, align: 'right' });
+    doc.fillColor('#333').text(`${quote.currency} ${quote.markup_amount.toFixed(2)}`, 355, summaryY + 32, { width: 190, align: 'right' });
+
+    if (quote.fee_amount > 0) {
+      doc.fillColor('#555').text('Fee', 355, summaryY + 48, { width: 190, align: 'right' });
+      doc.fillColor('#333').text(`${quote.currency} ${quote.fee_amount.toFixed(2)}`, 355, summaryY + 48, { width: 190, align: 'right' });
+    }
+
+    if (quote.discount_amount > 0) {
+      const discountY = quote.fee_amount > 0 ? summaryY + 64 : summaryY + 48;
+      doc.fillColor('#2a9d8f').text('Discount', 355, discountY, { width: 190, align: 'right' });
+      doc.fillColor('#2a9d8f').text(`-${quote.currency} ${quote.discount_amount.toFixed(2)}`, 355, discountY, { width: 190, align: 'right' });
+    }
+
+    // Total
+    const totalY = (quote.fee_amount > 0 ? summaryY + 64 : summaryY + 48) +
+      (quote.discount_amount > 0 ? 16 : 0) + 10;
+    doc.moveTo(350, totalY - 5).lineTo(545, totalY - 5).strokeColor('#333').stroke();
+    doc.fontSize(12).font('Helvetica-Bold').fillColor('#111');
+    doc.text('TOTAL', 355, totalY, { width: 100 });
+    doc.text(`${quote.currency} ${quote.final_amount.toFixed(2)}`, 400, totalY, { width: 145, align: 'right' });
+
+    // ── Footer ──
+    doc.fontSize(8).font('Helvetica').fillColor('#999');
+    doc.text(
+      'Tripora Travel Operations • Thank you for your business',
+      50, 780, { align: 'center', width: 495 },
+    );
+
+    doc.end();
+  });
 }
 
 /**
- * Generate an itinerary PDF buffer.
+ * Generate an itinerary PDF buffer using pdfkit.
  */
 function generateItineraryPdf(
   booking: { id: string },
   items: { id: string; snapshot: Record<string, unknown> }[],
-): Buffer {
-  const itineraryContent = {
-    title: 'TRAVEL ITINERARY',
-    booking_id: booking.id,
-    generated_at: new Date().toISOString(),
-    items: items.map((item, index) => ({
-      day: index + 1,
-      service: (item.snapshot.name as string) || `Activity ${index + 1}`,
-      type: (item.snapshot.type as string) || 'activity',
-      details: item.snapshot,
-    })),
-  };
+): Promise<Buffer> {
+  return new Promise<Buffer>((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 50, size: 'A4' });
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
 
-  return Buffer.from(JSON.stringify(itineraryContent, null, 2), 'utf-8');
+    // ── Title ──
+    doc.fontSize(24).font('Helvetica-Bold').text('TRIPORA', 50, 50);
+    doc.fontSize(10).font('Helvetica').fillColor('#666')
+      .text('Travel Itinerary', 50, 78);
+    doc.moveTo(50, 100).lineTo(545, 100).strokeColor('#ddd').stroke();
+
+    doc.fillColor('#111').fontSize(18).font('Helvetica-Bold')
+      .text('YOUR TRAVEL ITINERARY', 50, 120);
+
+    doc.fontSize(9).font('Helvetica').fillColor('#555')
+      .text(`Booking: ${booking.id.slice(0, 8)}…`, 50, 150)
+      .text(`Date: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`, 50, 165);
+
+    // ── Itinerary Items ──
+    let yPos = 210;
+    doc.font('Helvetica-Bold').fontSize(12).fillColor('#111');
+    doc.text('Daily Plan', 50, yPos);
+    yPos += 25;
+
+    doc.font('Helvetica').fontSize(10).fillColor('#444');
+
+    if (items.length === 0) {
+      doc.text('No itinerary details available.', 50, yPos);
+    }
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const name = (item.snapshot.name as string) || `Activity ${i + 1}`;
+      const type = (item.snapshot.type as string) || 'activity';
+      const description = (item.snapshot.description as string) || '';
+
+      // Check if we need a new page
+      if (yPos > 720) {
+        doc.addPage();
+        yPos = 50;
+      }
+
+      // Day header
+      doc.font('Helvetica-Bold').fontSize(11).fillColor('#1a73e8');
+      doc.text(`Day ${i + 1}: ${name}`, 50, yPos);
+      yPos += 20;
+
+      // Type badge
+      doc.fontSize(8).font('Helvetica').fillColor('#888');
+      doc.text(type.toUpperCase(), 60, yPos);
+      yPos += 16;
+
+      // Description
+      if (description) {
+        doc.fontSize(9).fillColor('#555');
+        doc.text(description, 60, yPos, { width: 450 });
+        yPos += doc.y - yPos + 8;
+      }
+
+      // Details
+      if (item.snapshot.duration_hours) {
+        doc.fontSize(9).fillColor('#777');
+        doc.text(`Duration: ${item.snapshot.duration_hours}h`, 60, yPos);
+        yPos += 14;
+      }
+      if (item.snapshot.location) {
+        doc.fontSize(9).fillColor('#777');
+        doc.text(`Location: ${item.snapshot.location as string}`, 60, yPos);
+        yPos += 14;
+      }
+
+      yPos += 12;
+
+      // Separator
+      if (i < items.length - 1) {
+        doc.moveTo(60, yPos).lineTo(545, yPos).strokeColor('#eee').stroke();
+        yPos += 10;
+      }
+    }
+
+    // ── Footer ──
+    doc.fontSize(8).font('Helvetica').fillColor('#999');
+    doc.text(
+      'Tripora Travel Operations • Have a great trip!',
+      50, 780, { align: 'center', width: 495 },
+    );
+
+    doc.end();
+  });
 }
 
 /**
- * Generate a voucher PDF buffer.
+ * Generate a voucher PDF buffer using pdfkit.
  */
 function generateVoucherPdf(
   booking: { id: string },
   items: { id: string; snapshot: Record<string, unknown> }[],
-): Buffer {
-  const voucherContent = {
-    title: 'TRAVEL VOUCHERS',
-    booking_id: booking.id,
-    generated_at: new Date().toISOString(),
-    vouchers: items.map((item, index) => ({
-      voucher_number: `V-${booking.id.slice(0, 8)}-${(index + 1).toString().padStart(3, '0')}`,
-      service: (item.snapshot.name as string) || `Service ${index + 1}`,
-      type: (item.snapshot.type as string) || 'general',
-      valid: true,
-      details: item.snapshot,
-    })),
-  };
+): Promise<Buffer> {
+  return new Promise<Buffer>((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 50, size: 'A4' });
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
 
-  return Buffer.from(JSON.stringify(voucherContent, null, 2), 'utf-8');
+    // ── Title ──
+    doc.fontSize(24).font('Helvetica-Bold').text('TRIPORA', 50, 50);
+    doc.fontSize(10).font('Helvetica').fillColor('#666')
+      .text('Travel Vouchers', 50, 78);
+    doc.moveTo(50, 100).lineTo(545, 100).strokeColor('#ddd').stroke();
+
+    let yPos = 130;
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const name = (item.snapshot.name as string) || `Service ${i + 1}`;
+      const type = (item.snapshot.type as string) || 'general';
+      const voucherNum = `V-${booking.id.slice(0, 8)}-${(i + 1).toString().padStart(3, '0')}`;
+
+      // Check page break
+      if (yPos > 700) {
+        doc.addPage();
+        yPos = 50;
+      }
+
+      // Voucher box
+      doc.roundedRect(50, yPos, 495, 130, 8).strokeColor('#1a73e8').lineWidth(1.5).stroke();
+
+      // Voucher header inside box
+      doc.fontSize(10).font('Helvetica-Bold').fillColor('#1a73e8');
+      doc.text('VOUCHER', 65, yPos + 10);
+
+      doc.fontSize(12).font('Helvetica-Bold').fillColor('#111');
+      doc.text(voucherNum, 65, yPos + 28);
+
+      doc.fontSize(10).font('Helvetica').fillColor('#333');
+      doc.text(name, 300, yPos + 10, { width: 230 });
+
+      doc.fontSize(8).fillColor('#888');
+      doc.text(type.toUpperCase(), 300, yPos + 28, { width: 230 });
+
+      doc.fontSize(10).fillColor('#555');
+      doc.text('Status: VALID', 65, yPos + 50);
+      doc.text(`Booking: ${booking.id.slice(0, 8)}…`, 65, yPos + 68);
+
+      // Description
+      if (item.snapshot.description) {
+        doc.fontSize(9).fillColor('#777');
+        doc.text((item.snapshot.description as string), 65, yPos + 86, { width: 430 });
+      }
+
+      yPos += 160;
+    }
+
+    // ── Footer ──
+    doc.fontSize(8).font('Helvetica').fillColor('#999');
+    doc.text(
+      'Tripora Travel Operations • Present this voucher at check-in',
+      50, 780, { align: 'center', width: 495 },
+    );
+
+    doc.end();
+  });
 }

@@ -172,7 +172,7 @@ describe('Integration — Full Booking Lifecycle', () => {
     it('should complete: package → quote → payment session → webhook success → booking PENDING', async () => {
       const packageService = createPackageService();
       const quoteService = createQuoteService();
-      const paymentService = createPaymentService();
+      const paymentService = createPaymentService(mockCreateBooking);
 
       // ── Step 1: Create Package ──────────────────────────────────────────
       mockQueryOne.mockResolvedValueOnce({ id: PACKAGE_ID });

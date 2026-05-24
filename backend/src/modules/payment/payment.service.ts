@@ -28,7 +28,8 @@ import {
   getMetricsService,
 } from '../../infra/index.js';
 import { logAudit } from '../../infra/audit.service.js';
-import { createBookingService } from '../booking/booking.service.js';
+import type { BookingState } from '../../infra/state-machine.engine.js';
+// No direct import of booking.service — coupling broken via DI callback below
 
 const logger = createLogger('payment-service');
 const idempotencyService = createIdempotencyService();
@@ -121,7 +122,20 @@ async function callPaymentProviderAPI(params: {
 }
 
 
-export function createPaymentService(): PaymentService {
+export interface CreateBookingCallback {
+  (quoteId: string, idempotencyKey: string): Promise<{ id: string }>;
+}
+
+/**
+ * Create a PaymentService with optional booking creation callback.
+ *
+ * If no callback is provided, auto-booking on payment success is skipped
+ * (the booking service is called externally after webhook processing).
+ * This breaks the circular/rigid coupling between payment ↔ booking modules.
+ */
+export function createPaymentService(
+  createBooking?: CreateBookingCallback,
+): PaymentService {
   return {
     async createSession(
       data: CreatePaymentSessionRequest,
@@ -221,15 +235,15 @@ export function createPaymentService(): PaymentService {
             await client.query(
               `INSERT INTO booking_events (booking_id, event, created_at)
                VALUES ($1, $2, NOW())`,
-              [bookingId, JSON.stringify({ from: 'QUOTE_GENERATED', to: 'PAYMENT_PENDING', trigger: 'checkout_initiated' })],
+              [bookingId, JSON.stringify({ from: 'QUOTE_GENERATED' satisfies BookingState, to: 'PAYMENT_PENDING' satisfies BookingState, trigger: 'checkout_initiated' })],
             );
           });
         } else if (booking.status === 'QUOTE_GENERATED' || booking.status === 'DRAFT_PACKAGE') {
           // Transition existing booking
           await stateMachine.transition(
             booking.id,
-            booking.status as 'QUOTE_GENERATED',
-            'PAYMENT_PENDING',
+            booking.status as BookingState,
+            'PAYMENT_PENDING' as BookingState,
             'checkout_initiated',
           );
         }
@@ -326,33 +340,34 @@ export function createPaymentService(): PaymentService {
           if (newStatus === 'PAID') {
             await stateMachine.transition(
               booking.id,
-              'PAYMENT_PENDING',
-              'PAYMENT_PAID',
+              'PAYMENT_PENDING' as BookingState,
+              'PAYMENT_PAID' as BookingState,
               'webhook_success',
             );
 
-            // Auto-create booking on PAYMENT_PAID
-            try {
-              const bookingService = createBookingService();
-              const bookingIdempotencyKey = `booking_from_payment_${payment_id}`;
-              await bookingService.createBooking(payment.quote_id, bookingIdempotencyKey);
-              logger.info('Auto-created booking from payment webhook', {
-                payment_id,
-                quote_id: payment.quote_id,
-              });
-            } catch (bookingError) {
-              // Log but don't fail the webhook — booking creation can be retried
-              logger.error('Failed to auto-create booking from webhook', {
-                payment_id,
-                quote_id: payment.quote_id,
-                error: (bookingError as Error).message,
-              });
+            // Auto-create booking on PAYMENT_PAID via injected callback
+            if (createBooking) {
+              try {
+                const bookingIdempotencyKey = `booking_from_payment_${payment_id}`;
+                await createBooking(payment.quote_id, bookingIdempotencyKey);
+                logger.info('Auto-created booking from payment webhook', {
+                  payment_id,
+                  quote_id: payment.quote_id,
+                });
+              } catch (bookingError) {
+                // Log but don't fail the webhook — booking creation can be retried
+                logger.error('Failed to auto-create booking from webhook', {
+                  payment_id,
+                  quote_id: payment.quote_id,
+                  error: (bookingError as Error).message,
+                });
+              }
             }
           } else {
             await stateMachine.transition(
               booking.id,
-              'PAYMENT_PENDING',
-              'PAYMENT_FAILED',
+              'PAYMENT_PENDING' as BookingState,
+              'PAYMENT_FAILED' as BookingState,
               'webhook_failure',
             );
           }

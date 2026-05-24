@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { PiCheckCircleFill, PiXBold, PiWarningCircleFill } from "react-icons/pi";
 
+import { getAuthHeaders } from "../lib/utils";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
 interface CorrectionFormProps {
@@ -41,7 +43,7 @@ export default function CorrectionForm({ passportCountry, destinationCountry, fi
     try {
       const res = await fetch(`${API_BASE_URL}/travel-visa/corrections`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-user-id": "demo-user" },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         body: JSON.stringify({
           passport_country: passportCountry,
           destination_country: destinationCountry,

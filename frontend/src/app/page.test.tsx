@@ -38,7 +38,7 @@ describe('Landing Page', () => {
   it('renders the hero section with headline', () => {
     render(<Home />);
     const headings = screen.getAllByRole('heading', { level: 1 });
-    const heroHeading = headings.find((h) => h.textContent?.includes('Your Dream Trip,'));
+    const heroHeading = headings.find((h: HTMLElement) => h.textContent?.includes('Your Dream Trip,'));
     expect(heroHeading).toBeDefined();
     expect(heroHeading!.textContent).toContain('Designed');
     expect(heroHeading!.textContent).toContain('by AI');

@@ -438,24 +438,12 @@ describe('Document Service — Unit Tests', () => {
 
       expect(capturedBuffers).toHaveLength(3);
 
-      // Verify invoice content includes pricing
-      const invoiceContent = JSON.parse(capturedBuffers[0].toString('utf-8'));
-      expect(invoiceContent.title).toBe('INVOICE');
-      expect(invoiceContent.booking_id).toBe(TEST_BOOKING_ID);
-      expect(invoiceContent.summary.final_amount).toBe(1100);
-      expect(invoiceContent.currency).toBe('USD');
-
-      // Verify itinerary content includes booking items
-      const itineraryContent = JSON.parse(capturedBuffers[1].toString('utf-8'));
-      expect(itineraryContent.title).toBe('TRAVEL ITINERARY');
-      expect(itineraryContent.items).toHaveLength(2);
-      expect(itineraryContent.items[0].service).toBe('Luxury Hotel');
-
-      // Verify voucher content includes voucher numbers
-      const voucherContent = JSON.parse(capturedBuffers[2].toString('utf-8'));
-      expect(voucherContent.title).toBe('TRAVEL VOUCHERS');
-      expect(voucherContent.vouchers).toHaveLength(2);
-      expect(voucherContent.vouchers[0].voucher_number).toMatch(/^V-/);
+      // Verify buffers are valid PDFs (start with %PDF header)
+      for (const buf of capturedBuffers) {
+        const header = buf.slice(0, 8).toString('utf-8');
+        expect(header).toMatch(/^%PDF/);
+        expect(buf.length).toBeGreaterThan(100);
+      }
     });
   });
 
