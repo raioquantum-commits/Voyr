@@ -4,7 +4,7 @@
  */
 
 import pg from 'pg';
-import { seedTravelVisaData } from './seed-travel-visa.ts';
+import { seedTravelVisaData } from './seed-travel-visa.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {

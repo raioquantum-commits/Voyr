@@ -92,6 +92,8 @@ export const TRANSITION_TABLE: Record<BookingState, TransitionTarget[]> = {
 };
 
 
+// ─── Pure state machine (no I/O, testable without a database) ────────────
+
 export interface StateMachineEngine {
   /**
    * Attempt a state transition. Validates against the transition table,
@@ -117,7 +119,43 @@ export interface StateMachineEngine {
 }
 
 
+/**
+ * Create a pure state machine — validates transitions without I/O.
+ * Ideal for unit tests that don't need a database.
+ */
+export function createStateMachine() {
+  return {
+    validTransitions(currentState: BookingState): TransitionTarget[] {
+      return TRANSITION_TABLE[currentState] ?? [];
+    },
+
+    isValidTransition(from: BookingState, to: BookingState): boolean {
+      const allowed = TRANSITION_TABLE[from];
+      return allowed?.some((t) => t.to === to) ?? false;
+    },
+
+    /**
+     * Validate a transition and return the matching target.
+     * Throws InvalidTransitionError if not allowed.
+     */
+    validateTransition(fromState: BookingState, toState: BookingState): TransitionTarget {
+      const allowed = TRANSITION_TABLE[fromState];
+      const match = allowed?.find((t) => t.to === toState);
+      if (!match) {
+        throw new InvalidTransitionError(fromState, toState);
+      }
+      return match;
+    },
+  };
+}
+
+
+/**
+ * Create a persistent state machine — wraps the pure machine with database writes.
+ */
 export function createStateMachineEngine(): StateMachineEngine {
+  const pure = createStateMachine();
+
   return {
     async transition(
       bookingId: string,
@@ -125,14 +163,8 @@ export function createStateMachineEngine(): StateMachineEngine {
       toState: BookingState,
       trigger: string,
     ): Promise<BookingState> {
-      // 1. Validate the transition
-      const allowed = TRANSITION_TABLE[fromState];
-      const match = allowed?.find((t) => t.to === toState);
-
-      if (!match) {
-        logger.warn('Invalid transition attempted', { bookingId, fromState, toState, trigger });
-        throw new InvalidTransitionError(fromState, toState);
-      }
+      // 1. Validate the transition (pure, no I/O)
+      pure.validateTransition(fromState, toState);
 
       // 2. Execute within a transaction: update status + insert event
       await transaction(async (client) => {
@@ -170,12 +202,11 @@ export function createStateMachineEngine(): StateMachineEngine {
     },
 
     validTransitions(currentState: BookingState): TransitionTarget[] {
-      return TRANSITION_TABLE[currentState] ?? [];
+      return pure.validTransitions(currentState);
     },
 
     isValidTransition(from: BookingState, to: BookingState): boolean {
-      const allowed = TRANSITION_TABLE[from];
-      return allowed?.some((t) => t.to === to) ?? false;
+      return pure.isValidTransition(from, to);
     },
   };
 }

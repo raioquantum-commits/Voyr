@@ -12,7 +12,8 @@
 
 import { useState, useRef, useCallback } from "react";
 import { getAuthHeaders } from "../lib/utils";
-import type { ToolCallData, StreamEvent, ChatMessage } from "@/types/chat";
+import { iterSSEDataLines } from "./sse-utils";
+import type { ToolCallData, StreamEvent } from "@/types/chat";
 
 export interface SSEStreamCallbacks {
   onTextDelta: (text: string) => void;
@@ -40,8 +41,6 @@ export function useStreamSSE(apiBaseUrl: string): UseStreamSSEReturn {
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const currentAssistantIdRef = useRef<string>("");
-
   const stopStreaming = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -90,52 +89,38 @@ export function useStreamSSE(apiBaseUrl: string): UseStreamSSEReturn {
         if (!reader) throw new Error("No response body");
 
         const decoder = new TextDecoder();
-        let buffer = "";
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+        for await (const data of iterSSEDataLines(reader, decoder)) {
+          try {
+            const event: StreamEvent = JSON.parse(data);
 
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
+            switch (event.type) {
+              case "text_delta":
+                callbacks.onTextDelta((event.data as { text: string }).text);
+                break;
 
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed || !trimmed.startsWith("data: ")) continue;
-            const data = trimmed.slice(6);
+              case "tool_call":
+                callbacks.onToolCall(event.data as ToolCallData);
+                break;
 
-            try {
-              const event: StreamEvent = JSON.parse(data);
+              case "tool_result":
+                callbacks.onToolResult(event as StreamEvent & { type: "tool_result" });
+                break;
 
-              switch (event.type) {
-                case "text_delta":
-                  callbacks.onTextDelta((event.data as { text: string }).text);
-                  break;
+              case "suggestions":
+                callbacks.onSuggestions(event.data as string[]);
+                break;
 
-                case "tool_call":
-                  callbacks.onToolCall(event.data as ToolCallData);
-                  break;
+              case "error":
+                callbacks.onError((event.data as { message: string }).message);
+                break;
 
-                case "tool_result":
-                  callbacks.onToolResult(event as StreamEvent & { type: "tool_result" });
-                  break;
-
-                case "suggestions":
-                  callbacks.onSuggestions(event.data as string[]);
-                  break;
-
-                case "error":
-                  callbacks.onError((event.data as { message: string }).message);
-                  break;
-
-                case "done":
-                  callbacks.onDone();
-                  break;
-              }
-            } catch {
-              // Skip malformed JSON
+              case "done":
+                callbacks.onDone();
+                break;
             }
+          } catch {
+            // Skip malformed JSON
           }
         }
       } catch (err) {

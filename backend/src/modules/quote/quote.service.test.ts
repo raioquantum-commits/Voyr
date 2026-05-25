@@ -379,15 +379,13 @@ describe('Quote Service — Unit Tests', () => {
 
   describe('immutability enforcement', () => {
     it('should not expose any update method on the QuoteService interface', () => {
-      // The QuoteService should only have: generateQuote, getQuote, checkExpiry,
-      // serializeQuote, deserializeQuote — no updateQuote, editQuote, or patchQuote
+      // The QuoteService should only have: generateQuote, getQuote, checkExpiry
+      // — no updateQuote, editQuote, or patchQuote
       const serviceKeys = Object.keys(service);
 
       expect(serviceKeys).toContain('generateQuote');
       expect(serviceKeys).toContain('getQuote');
       expect(serviceKeys).toContain('checkExpiry');
-      expect(serviceKeys).toContain('serializeQuote');
-      expect(serviceKeys).toContain('deserializeQuote');
 
       // Ensure no update/edit/patch methods exist
       expect(serviceKeys).not.toContain('updateQuote');
@@ -395,11 +393,13 @@ describe('Quote Service — Unit Tests', () => {
       expect(serviceKeys).not.toContain('patchQuote');
       expect(serviceKeys).not.toContain('modifyQuote');
       expect(serviceKeys).not.toContain('setQuote');
+      expect(serviceKeys).not.toContain('serializeQuote');
+      expect(serviceKeys).not.toContain('deserializeQuote');
     });
 
-    it('should have exactly 5 methods (no hidden mutation methods)', () => {
+    it('should have exactly 3 methods (no hidden mutation methods)', () => {
       const serviceKeys = Object.keys(service);
-      expect(serviceKeys).toHaveLength(5);
+      expect(serviceKeys).toHaveLength(3);
     });
 
     it('getQuote should only perform a SELECT query, never an UPDATE', async () => {
@@ -467,53 +467,5 @@ describe('Quote Service — Unit Tests', () => {
   });
 
 
-  describe('serializeQuote / deserializeQuote', () => {
-    it('should round-trip a quote correctly', () => {
-      const quote: Quote = {
-        id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
-        package_id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-        currency: 'INR',
-        base_amount: 13000,
-        tax_amount: 2340,
-        markup_amount: 1300,
-        fee_amount: 500,
-        discount_amount: 0,
-        final_amount: 17140,
-        valid_until: '2025-07-01T00:00:00.000Z',
-        status: 'ACTIVE',
-        created_at: '2025-06-29T00:00:00.000Z',
-      };
 
-      const serialized = service.serializeQuote(quote);
-      const deserialized = service.deserializeQuote(serialized);
-
-      expect(deserialized).toEqual(quote);
-    });
-
-    it('should preserve numeric types after deserialization', () => {
-      const quote: Quote = {
-        id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
-        package_id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-        currency: 'USD',
-        base_amount: 999.99,
-        tax_amount: 179.99,
-        markup_amount: 99.99,
-        fee_amount: 500,
-        discount_amount: 50.5,
-        final_amount: 1729.47,
-        valid_until: '2025-08-01T12:00:00.000Z',
-        status: 'EXPIRED',
-        created_at: '2025-06-01T08:30:00.000Z',
-      };
-
-      const deserialized = service.deserializeQuote(service.serializeQuote(quote));
-
-      expect(typeof deserialized.base_amount).toBe('number');
-      expect(typeof deserialized.tax_amount).toBe('number');
-      expect(typeof deserialized.markup_amount).toBe('number');
-      expect(typeof deserialized.fee_amount).toBe('number');
-      expect(typeof deserialized.discount_amount).toBe('number');
-      expect(typeof deserialized.final_amount).toBe('number');
-    });
-  });
 });

@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   PiMagicWandFill,
   PiPaperPlaneRightFill,
   PiMapPinFill,
 } from "react-icons/pi";
+import Link from "next/link";
 import MarkdownContent from "../components/MarkdownContent";
 import ToolCallRenderer from "../components/ToolCallRenderer";
 import type { ToolCallData } from "@/types/chat";
@@ -108,12 +109,12 @@ function SharedConversationContent() {
       {/* Header */}
       <header className="flex h-[64px] items-center justify-between border-b border-slate-200 bg-white px-8">
         <div className="flex items-center gap-3">
-          <a href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 text-white">
               <PiPaperPlaneRightFill className="h-3.5 w-3.5" />
             </div>
             <span className="text-base font-bold text-slate-900">Tripora</span>
-          </a>
+          </Link>
           <span className="text-slate-300">|</span>
           <div className="flex items-center gap-2">
             <PiMapPinFill className="h-4 w-4 text-violet-500" />

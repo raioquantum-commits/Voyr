@@ -159,7 +159,6 @@ export default function ChatArea({
                       {/* Image attachment */}
                       {msg.imageUrl && (
                         <div className="mb-3">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={msg.imageUrl}
                             alt="Attached"

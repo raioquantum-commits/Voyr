@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { PiCopyFill, PiArrowCounterClockwiseFill, PiCheckFill } from "react-icons/pi";
 import type { ChatMessage } from "@/types/chat";
 

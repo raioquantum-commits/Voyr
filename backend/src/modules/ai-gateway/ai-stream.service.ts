@@ -10,6 +10,7 @@
  */
 
 import { createLogger } from '../../infra/index.js';
+import { iterSSEDataLines } from '../../infra/sse-utils.js';
 import type { ChatMessage } from './ai-gateway.service.js';
 import { TOOL_DEFINITIONS } from './tool-definitions.js';
 import { UNIFIED_SYSTEM_PROMPT } from './system-prompt.js';
@@ -163,75 +164,58 @@ async function streamOpenAI(
   if (!reader) throw new Error('No response body');
 
   const decoder = new TextDecoder();
-  let buffer = '';
   const toolCalls: Map<number, { id: string; name: string; arguments: string }> = new Map();
 
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop() || '';
-
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed || !trimmed.startsWith('data: ')) continue;
-        const data = trimmed.slice(6);
-        if (data === '[DONE]') {
-          // Emit any accumulated tool calls
-          for (const [, tc] of toolCalls) {
-            try {
-              const args = JSON.parse(tc.arguments);
-              onEvent({
-                type: 'tool_call',
-                data: { id: tc.id, name: tc.name, arguments: args },
-              });
-            } catch {
-              logger.warn('Failed to parse tool call arguments', { name: tc.name });
-            }
-          }
-          // Generate context-aware suggestions
-          const fullText = messages[messages.length - 1]?.content || '';
-          const suggestions = generateSuggestions(toolCalls, fullText);
-          if (suggestions.length > 0) {
-            onEvent({ type: 'suggestions', data: suggestions });
-          }
-          onEvent({ type: 'done', data: {} });
-          return;
-        }
-
+  for await (const data of iterSSEDataLines(reader, decoder)) {
+    if (data === '[DONE]') {
+      // Emit any accumulated tool calls
+      for (const [, tc] of toolCalls) {
         try {
-          const parsed = JSON.parse(data);
-          const delta = parsed.choices?.[0]?.delta;
-          if (!delta) continue;
-
-          // Text content
-          if (delta.content) {
-            onEvent({ type: 'text_delta', data: { text: delta.content } });
-          }
-
-          // Tool calls (accumulated across chunks)
-          if (delta.tool_calls) {
-            for (const tc of delta.tool_calls) {
-              const idx = tc.index ?? 0;
-              if (!toolCalls.has(idx)) {
-                toolCalls.set(idx, { id: tc.id || '', name: tc.function?.name || '', arguments: '' });
-              }
-              const existing = toolCalls.get(idx)!;
-              if (tc.id) existing.id = tc.id;
-              if (tc.function?.name) existing.name = tc.function.name;
-              if (tc.function?.arguments) existing.arguments += tc.function.arguments;
-            }
-          }
+          const args = JSON.parse(tc.arguments);
+          onEvent({
+            type: 'tool_call',
+            data: { id: tc.id, name: tc.name, arguments: args },
+          });
         } catch {
-          logger.warn('Skipped malformed SSE JSON line from AI provider');
+          logger.warn('Failed to parse tool call arguments', { name: tc.name });
         }
       }
+      // Generate context-aware suggestions
+      const fullText = messages[messages.length - 1]?.content || '';
+      const suggestions = generateSuggestions(toolCalls, fullText);
+      if (suggestions.length > 0) {
+        onEvent({ type: 'suggestions', data: suggestions });
+      }
+      onEvent({ type: 'done', data: {} });
+      return;
     }
-  } finally {
-    reader.releaseLock();
+
+    try {
+      const parsed = JSON.parse(data);
+      const delta = parsed.choices?.[0]?.delta;
+      if (!delta) continue;
+
+      // Text content
+      if (delta.content) {
+        onEvent({ type: 'text_delta', data: { text: delta.content } });
+      }
+
+      // Tool calls (accumulated across chunks)
+      if (delta.tool_calls) {
+        for (const tc of delta.tool_calls) {
+          const idx = tc.index ?? 0;
+          if (!toolCalls.has(idx)) {
+            toolCalls.set(idx, { id: tc.id || '', name: tc.function?.name || '', arguments: '' });
+          }
+          const existing = toolCalls.get(idx)!;
+          if (tc.id) existing.id = tc.id;
+          if (tc.function?.name) existing.name = tc.function.name;
+          if (tc.function?.arguments) existing.arguments += tc.function.arguments;
+        }
+      }
+    } catch {
+      logger.warn('Skipped malformed SSE JSON line from AI provider');
+    }
   }
 
   // If we get here without [DONE], still emit accumulated tool calls
@@ -286,173 +270,135 @@ async function streamAnthropic(
   if (!reader) throw new Error('No response body');
 
   const decoder = new TextDecoder();
-  let buffer = '';
   let currentToolName = '';
   let currentToolId = '';
   let currentToolInput = '';
 
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
+  for await (const data of iterSSEDataLines(reader, decoder)) {
+    try {
+      const parsed = JSON.parse(data);
 
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop() || '';
-
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed || !trimmed.startsWith('data: ')) continue;
-        const data = trimmed.slice(6);
-
-        try {
-          const parsed = JSON.parse(data);
-
-          switch (parsed.type) {
-            case 'content_block_start':
-              if (parsed.content_block?.type === 'tool_use') {
-                currentToolName = parsed.content_block.name || '';
-                currentToolId = parsed.content_block.id || '';
-                currentToolInput = '';
-              }
-              break;
-
-            case 'content_block_delta':
-              if (parsed.delta?.type === 'text_delta' && parsed.delta.text) {
-                onEvent({ type: 'text_delta', data: { text: parsed.delta.text } });
-              }
-              if (parsed.delta?.type === 'input_json_delta' && parsed.delta.partial_json) {
-                currentToolInput += parsed.delta.partial_json;
-              }
-              break;
-
-            case 'content_block_stop':
-              if (currentToolName) {
-                try {
-                  const args = JSON.parse(currentToolInput);
-                  onEvent({
-                    type: 'tool_call',
-                    data: { id: currentToolId, name: currentToolName, arguments: args },
-                  });
-                } catch {
-                  logger.warn('Failed to parse Anthropic tool input', { name: currentToolName });
-                }
-                currentToolName = '';
-                currentToolId = '';
-                currentToolInput = '';
-              }
-              break;
-
-            case 'message_stop': {
-              const fullText = messages[messages.length - 1]?.content || '';
-              const suggestions = generateSuggestions(new Map(), fullText);
-              if (suggestions.length > 0) {
-                onEvent({ type: 'suggestions', data: suggestions });
-              }
-              onEvent({ type: 'done', data: {} });
-              return;
-            }
+      switch (parsed.type) {
+        case 'content_block_start':
+          if (parsed.content_block?.type === 'tool_use') {
+            currentToolName = parsed.content_block.name || '';
+            currentToolId = parsed.content_block.id || '';
+            currentToolInput = '';
           }
-        } catch {
-          logger.warn('Skipped malformed SSE JSON line from Anthropic provider');
+          break;
+
+        case 'content_block_delta':
+          if (parsed.delta?.type === 'text_delta' && parsed.delta.text) {
+            onEvent({ type: 'text_delta', data: { text: parsed.delta.text } });
+          }
+          if (parsed.delta?.type === 'input_json_delta' && parsed.delta.partial_json) {
+            currentToolInput += parsed.delta.partial_json;
+          }
+          break;
+
+        case 'content_block_stop':
+          if (currentToolName) {
+            try {
+              const args = JSON.parse(currentToolInput);
+              onEvent({
+                type: 'tool_call',
+                data: { id: currentToolId, name: currentToolName, arguments: args },
+              });
+            } catch {
+              logger.warn('Failed to parse Anthropic tool input', { name: currentToolName });
+            }
+            currentToolName = '';
+            currentToolId = '';
+            currentToolInput = '';
+          }
+          break;
+
+        case 'message_stop': {
+          const fullText = messages[messages.length - 1]?.content || '';
+          const suggestions = generateSuggestions(new Map(), fullText);
+          if (suggestions.length > 0) {
+            onEvent({ type: 'suggestions', data: suggestions });
+          }
+          onEvent({ type: 'done', data: {} });
+          return;
         }
       }
+    } catch {
+      logger.warn('Skipped malformed SSE JSON line from Anthropic provider');
     }
-  } finally {
-    reader.releaseLock();
   }
 
   onEvent({ type: 'done', data: {} });
 }
 
 
+// ─── Data-driven suggestions map ────────────────────────────────────────
+const SUGGESTIONS_BY_TOOL: Record<string, string[]> = {
+  show_itinerary: [
+    'Show me the budget breakdown',
+    'Suggest different hotels',
+    'Add more adventure activities',
+    'Make it more budget-friendly',
+  ],
+  show_budget_breakdown: [
+    'How can I reduce costs?',
+    'Upgrade to luxury hotels',
+    'Show activity options',
+    'I\'m ready to book this',
+  ],
+  show_hotel_options: [
+    'Show me the full itinerary',
+    'Compare with other destinations',
+    'What activities are nearby?',
+    'Book the mid-range option',
+  ],
+  show_activity_options: [
+    'Add these to my itinerary',
+    'Show me the updated budget',
+    'Any family-friendly options?',
+    'What about water sports?',
+  ],
+  create_package: [
+    'Generate a price quote',
+    'Show me the final itinerary',
+    'What\'s included in the package?',
+    'Share with my travel partner',
+  ],
+  generate_quote: [
+    'Proceed to payment',
+    'Can I get a discount?',
+    'How long is this quote valid?',
+    'Modify the package first',
+  ],
+  start_checkout: [
+    'Show me the booking details',
+    'What\'s the cancellation policy?',
+    'Add travel insurance',
+    'Start a new trip',
+  ],
+  show_visa_info: [
+    'What documents do I need?',
+    'How long can I stay?',
+    'Is there an e-visa option?',
+    'Check visa for another country',
+  ],
+} satisfies Record<string, string[]>;
+
+const DEFAULT_SUGGESTIONS = [
+  'Plan a beach vacation',
+  'Suggest adventure destinations',
+  'Help me plan a family trip',
+  'Compare Bali vs Thailand',
+];
+
 function generateSuggestions(
   toolCalls: Map<number, { id: string; name: string; arguments: string }>,
   _userMessage: string,
 ): string[] {
-  const toolNames = new Set<string>();
+  // Iterate tool calls and return the first matching group
   for (const [, tc] of toolCalls) {
-    toolNames.add(tc.name);
+    const group = SUGGESTIONS_BY_TOOL[tc.name];
+    if (group) return group;
   }
-
-  // Context-aware suggestions based on what tools were called
-  if (toolNames.has('show_itinerary')) {
-    return [
-      'Show me the budget breakdown',
-      'Suggest different hotels',
-      'Add more adventure activities',
-      'Make it more budget-friendly',
-    ];
-  }
-
-  if (toolNames.has('show_budget_breakdown')) {
-    return [
-      'How can I reduce costs?',
-      'Upgrade to luxury hotels',
-      'Show activity options',
-      'I\'m ready to book this',
-    ];
-  }
-
-  if (toolNames.has('show_hotel_options')) {
-    return [
-      'Show me the full itinerary',
-      'Compare with other destinations',
-      'What activities are nearby?',
-      'Book the mid-range option',
-    ];
-  }
-
-  if (toolNames.has('show_activity_options')) {
-    return [
-      'Add these to my itinerary',
-      'Show me the updated budget',
-      'Any family-friendly options?',
-      'What about water sports?',
-    ];
-  }
-
-  if (toolNames.has('create_package')) {
-    return [
-      'Generate a price quote',
-      'Show me the final itinerary',
-      'What\'s included in the package?',
-      'Share with my travel partner',
-    ];
-  }
-
-  if (toolNames.has('generate_quote')) {
-    return [
-      'Proceed to payment',
-      'Can I get a discount?',
-      'How long is this quote valid?',
-      'Modify the package first',
-    ];
-  }
-
-  if (toolNames.has('start_checkout')) {
-    return [
-      'Show me the booking details',
-      'What\'s the cancellation policy?',
-      'Add travel insurance',
-      'Start a new trip',
-    ];
-  }
-
-  if (toolNames.has('show_visa_info')) {
-    return [
-      'What documents do I need?',
-      'How long can I stay?',
-      'Is there an e-visa option?',
-      'Check visa for another country',
-    ];
-  }
-
-  // Default suggestions for conversational responses
-  return [
-    'Plan a beach vacation',
-    'Suggest adventure destinations',
-    'Help me plan a family trip',
-    'Compare Bali vs Thailand',
-  ];
+  return DEFAULT_SUGGESTIONS;
 }

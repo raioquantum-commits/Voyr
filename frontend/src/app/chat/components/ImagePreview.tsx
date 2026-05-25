@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { PiXBold } from "react-icons/pi";
 
 interface ImagePreviewProps {
@@ -11,7 +10,6 @@ interface ImagePreviewProps {
 export default function ImagePreview({ url, onRemove }: ImagePreviewProps) {
   return (
     <div className="relative inline-block rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={url}
         alt="Upload preview"

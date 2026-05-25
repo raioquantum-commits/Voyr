@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   PiMagicWandFill,
   PiCalendarBlankFill,
@@ -11,8 +11,8 @@ import {
 } from "react-icons/pi";
 import type { BookingState } from "@/types/chat";
 import TripMap from "./TripMap";
-import type { TripState } from "./chat-types";
 import { DAY_IMAGES } from "./chat-types";
+import type { TripState } from "./chat-types";
 
 interface RightPanelProps {
   tripState: TripState;
@@ -106,7 +106,6 @@ export default function RightPanel({ tripState, bookingState }: RightPanelProps)
               <div className="space-y-3">
                 {visibleDays.map((day, idx) => (
                   <div key={day.day_number} className="grid grid-cols-[72px_1fr] gap-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={DAY_IMAGES[idx % DAY_IMAGES.length]}
                       alt=""

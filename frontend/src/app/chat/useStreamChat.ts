@@ -51,6 +51,40 @@ function formatTime(date?: string): string {
   });
 }
 
+/**
+ * Pure function: compute the rollback state for message regeneration.
+ * Returns new history and messages arrays without mutating the inputs.
+ */
+function computeRegenerationRollback(
+  history: { role: string; content: string }[],
+  messages: ChatMessage[],
+  messageId: string,
+  userMessage: string,
+): { newHistory: { role: string; content: string }[]; newMessages: ChatMessage[] } {
+  const newHistory = [...history];
+  // Remove the last assistant response
+  if (newHistory.length > 0 && newHistory[newHistory.length - 1].role === "assistant") {
+    newHistory.pop();
+  }
+  // Remove the user message that triggered it
+  if (newHistory.length > 0 && newHistory[newHistory.length - 1].role === "user") {
+    newHistory.pop();
+  }
+
+  // Remove the target assistant message from display messages
+  const newMessages = messages.filter((m) => m.id !== messageId);
+  // Remove the corresponding user message too
+  const userMsgIndex = [...newMessages].reverse().findIndex(
+    (m) => m.role === "user" && m.content === userMessage,
+  );
+  if (userMsgIndex >= 0) {
+    const actualIndex = newMessages.length - 1 - userMsgIndex;
+    newMessages.splice(actualIndex, 1);
+  }
+
+  return { newHistory, newMessages };
+}
+
 interface UseStreamChatOptions {
   apiBaseUrl?: string;
   conversationId?: string | null;
@@ -110,7 +144,7 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
           );
         },
         onToolResult: (event) => {
-          booking.handleToolResult(event.data as any, toolCalls, assistantId, (tc) => {
+          booking.handleToolResult(event.data, toolCalls, assistantId, (tc) => {
             setMessages((prev) =>
               prev.map((msg) =>
                 msg.id === assistantId ? { ...msg, toolCalls: tc as ToolCallData[] } : msg,
@@ -136,10 +170,10 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
           conv.persistMessage(conv.activeConversationId || "", "assistant", fullText, toolCalls);
 
           // Update conversation history
-          conv.conversationHistoryRef.current.push({
-            role: "assistant",
-            content: fullText || "(tool calls only)",
-          });
+          conv.conversationHistoryRef.current = [
+            ...conv.conversationHistoryRef.current,
+            { role: "assistant", content: fullText || "(tool calls only)" },
+          ];
 
           // Refresh sidebar
           conv.refreshConversations();
@@ -172,7 +206,10 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
         imageUrl,
       };
       setMessages((prev) => [...prev, userMsg]);
-      conv.conversationHistoryRef.current.push({ role: "user", content: fullContent });
+      conv.conversationHistoryRef.current = [
+        ...conv.conversationHistoryRef.current,
+        { role: "user", content: fullContent },
+      ];
 
       // Persist user message (best-effort)
       conv.persistMessage(convId, "user", fullContent);
@@ -198,7 +235,7 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
         callbacks,
       );
     },
-    [sse.isStreaming, conv, sse, buildSSECallbacks],
+    [conv, sse, buildSSECallbacks],
   );
 
   const stopStreaming = useCallback(() => {
@@ -210,10 +247,10 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
           : msg,
       ),
     );
-    conv.conversationHistoryRef.current.push({
-      role: "assistant",
-      content: "(response stopped by user)",
-    });
+    conv.conversationHistoryRef.current = [
+      ...conv.conversationHistoryRef.current,
+      { role: "assistant", content: "(response stopped by user)" },
+    ];
   }, [sse, conv]);
 
   const clearError = sse.clearError;
@@ -249,6 +286,7 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
       const msgIndex = messages.findIndex((m) => m.id === messageId);
       if (msgIndex <= 0) return;
 
+      // Find the user message that preceded the target assistant message
       let userMessage = "";
       for (let i = msgIndex - 1; i >= 0; i--) {
         if (messages[i].role === "user") {
@@ -258,28 +296,17 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
       }
       if (!userMessage) return;
 
-      // Remove the assistant message we're regenerating
-      const histLen = conv.conversationHistoryRef.current.length;
-      if (histLen > 0 && conv.conversationHistoryRef.current[histLen - 1].role === "assistant") {
-        conv.conversationHistoryRef.current.pop();
-      }
-      if (conv.conversationHistoryRef.current.length > 0) {
-        const last = conv.conversationHistoryRef.current[conv.conversationHistoryRef.current.length - 1];
-        if (last.role === "user") {
-          conv.conversationHistoryRef.current.pop();
-        }
-      }
+      // Pure computation: compute rollback state without mutation
+      const { newHistory, newMessages } = computeRegenerationRollback(
+        conv.conversationHistoryRef.current,
+        messages,
+        messageId,
+        userMessage,
+      );
 
-      setMessages((prev) => {
-        const filtered = prev.filter((m) => m.id !== messageId);
-        for (let i = filtered.length - 1; i >= 0; i--) {
-          if (filtered[i].role === "user" && filtered[i].content === userMessage) {
-            filtered.splice(i, 1);
-            break;
-          }
-        }
-        return filtered;
-      });
+      // Apply the computed state immutably
+      conv.conversationHistoryRef.current = newHistory;
+      setMessages(newMessages);
 
       sendMessage(userMessage);
     },

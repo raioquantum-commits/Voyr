@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   PiBookmarkSimpleFill,
   PiHeartFill,
   PiMapPinFill,
-  PiTrashFill,
   PiPlusBold,
 } from "react-icons/pi";
 import AppShell from "../components/AppShell";
@@ -189,7 +188,6 @@ function SavedContent() {
                 className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-shadow"
               >
                 <div className="relative">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={item.image}
                     alt={item.title}

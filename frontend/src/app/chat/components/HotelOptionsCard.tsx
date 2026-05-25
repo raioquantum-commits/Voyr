@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { PiStarFill, PiMapPinFill } from "react-icons/pi";
+import { PiStarFill, PiMapPinFill, PiBuildingsFill } from "react-icons/pi";
+import { formatPrice } from "./chat-types";
 
 interface HotelOption {
   name: string;
@@ -29,16 +29,11 @@ function getStyle(category: string) {
   return CATEGORY_STYLES[category] || { bg: "bg-slate-50", border: "border-slate-200", badge: "bg-slate-100 text-slate-700" };
 }
 
-function formatPrice(amount: number, currency: string): string {
-  if (currency === "INR") return `₹${amount.toLocaleString("en-IN")}`;
-  return `${currency} ${amount.toLocaleString()}`;
-}
-
 export default function HotelOptionsCard({ destination, options }: HotelOptionsCardProps) {
   return (
     <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-scale-in">
       <div className="border-b border-slate-100 px-5 py-4">
-        <h3 className="font-bold text-slate-900">🏨 Hotel Options — {destination}</h3>
+        <h3 className="font-bold text-slate-900"><PiBuildingsFill className="mr-1.5 inline-block h-5 w-5 -mt-0.5 text-violet-500" /> Hotel Options — {destination}</h3>
       </div>
 
       <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">

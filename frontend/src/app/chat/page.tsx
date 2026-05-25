@@ -1,11 +1,10 @@
 "use client";
 
-import React, { Suspense, useRef, useEffect, useCallback } from "react";
+import { Suspense, useRef, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import AppShell from "../components/AppShell";
 import type { SidebarConversation } from "../components/AppShell";
 import { useStreamChat } from "./useStreamChat";
-import type { ChatMessage } from "@/types/chat";
 import { getAuthHeaders } from "../lib/utils";
 import ChatArea from "./components/ChatArea";
 import RightPanel from "./components/RightPanel";
@@ -55,8 +54,12 @@ function ChatPageContent() {
 
   // Share handler — generates share link via API
   const handleShare = useCallback(async () => {
+    const fallbackCopy = () => {
+      navigator.clipboard.writeText(window.location.href).catch((e) => console.error('Clipboard write failed:', e));
+    };
+
     if (!activeConversationId) {
-      navigator.clipboard.writeText(window.location.href).catch(() => {});
+      fallbackCopy();
       return;
     }
     try {
@@ -67,12 +70,13 @@ function ChatPageContent() {
       });
       if (res.ok) {
         const data = await res.json();
-        navigator.clipboard.writeText(data.share_url).catch(() => {});
+        navigator.clipboard.writeText(data.share_url).catch((e) => console.error('Clipboard write failed:', e));
       } else {
-        navigator.clipboard.writeText(window.location.href).catch(() => {});
+        fallbackCopy();
       }
-    } catch {
-      navigator.clipboard.writeText(window.location.href).catch(() => {});
+    } catch (err) {
+      console.error('Share link generation failed:', err);
+      fallbackCopy();
     }
   }, [activeConversationId]);
 

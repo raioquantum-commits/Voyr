@@ -11,6 +11,24 @@ import { createLogger, NotFoundError } from '../../infra/index.js';
 
 const logger = createLogger('inventory-service');
 
+// ─── Dynamic WHERE clause builder ────────────────────────────────────────
+// Collapses the repeated filter → conditions → params pattern across list methods.
+function buildWhereClause<T>(
+  filters: T,
+  columnMap: Record<string, string>,
+): { where: string; params: unknown[] } {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+  for (const [key, value] of Object.entries(filters as Record<string, unknown>)) {
+    if (value !== undefined && value !== null && columnMap[key]) {
+      params.push(value);
+      conditions.push(`${columnMap[key]} = $${params.length}`);
+    }
+  }
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  return { where, params };
+}
+
 
 export interface Supplier {
   id: string;
@@ -188,15 +206,7 @@ export function createInventoryService(): InventoryService {
     },
 
     async listSuppliers(filters: SupplierFilters): Promise<Supplier[]> {
-      const conditions: string[] = [];
-      const params: unknown[] = [];
-
-      if (filters.type) {
-        params.push(filters.type);
-        conditions.push(`type = $${params.length}`);
-      }
-
-      const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+      const { where, params } = buildWhereClause(filters, { type: 'type' });
       return queryRows<Supplier>(
         `SELECT id, name, type, metadata FROM suppliers ${where} ORDER BY name`,
         params,
@@ -225,23 +235,11 @@ export function createInventoryService(): InventoryService {
     },
 
     async listServices(filters: ServiceFilters): Promise<Service[]> {
-      const conditions: string[] = [];
-      const params: unknown[] = [];
-
-      if (filters.supplier_id) {
-        params.push(filters.supplier_id);
-        conditions.push(`supplier_id = $${params.length}`);
-      }
-      if (filters.location_id) {
-        params.push(filters.location_id);
-        conditions.push(`location_id = $${params.length}`);
-      }
-      if (filters.type) {
-        params.push(filters.type);
-        conditions.push(`type = $${params.length}`);
-      }
-
-      const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+      const { where, params } = buildWhereClause(filters, {
+        supplier_id: 'supplier_id',
+        location_id: 'location_id',
+        type: 'type',
+      });
       return queryRows<Service>(
         `SELECT id, supplier_id, location_id, type, name, metadata FROM services ${where} ORDER BY name`,
         params,
@@ -358,19 +356,10 @@ export function createInventoryService(): InventoryService {
     },
 
     async listLocations(filters: LocationFilters): Promise<Location[]> {
-      const conditions: string[] = [];
-      const params: unknown[] = [];
-
-      if (filters.country) {
-        params.push(filters.country);
-        conditions.push(`country = $${params.length}`);
-      }
-      if (filters.city) {
-        params.push(filters.city);
-        conditions.push(`city = $${params.length}`);
-      }
-
-      const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+      const { where, params } = buildWhereClause(filters, {
+        country: 'country',
+        city: 'city',
+      });
       return queryRows<Location>(
         `SELECT id, city, country, lat, lng FROM locations ${where} ORDER BY country, city`,
         params,

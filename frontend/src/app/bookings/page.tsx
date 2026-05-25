@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   PiCalendarCheckFill,
   PiReceiptFill,
   PiPackageFill,
-  PiArrowRightBold,
 } from "react-icons/pi";
 import AppShell from "../components/AppShell";
 import ProtectedRoute from "../auth/ProtectedRoute";

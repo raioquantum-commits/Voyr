@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
 import { PiReceiptFill, PiClockFill, PiCheckCircleFill } from "react-icons/pi";
+import { formatPrice } from "./chat-types";
 
 interface QuoteCardProps {
   package_id: string;
@@ -10,10 +10,6 @@ interface QuoteCardProps {
   valid_until?: string;
   success?: boolean;
   error?: string;
-}
-
-function formatCurrency(amount: number): string {
-  return `₹${amount.toLocaleString("en-IN")}`;
 }
 
 function formatDate(dateStr: string): string {
@@ -71,7 +67,7 @@ export default function QuoteCard({
             <div>
               <div className="text-xs font-semibold uppercase text-blue-400">Total Amount</div>
               <div className="mt-1 text-3xl font-extrabold text-blue-700">
-                {formatCurrency(final_amount)}
+                {formatPrice(final_amount)}
               </div>
               <div className="mt-1 text-xs text-slate-500">Including taxes & fees</div>
             </div>

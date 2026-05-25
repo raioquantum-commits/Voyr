@@ -38,12 +38,6 @@ Last updated: May 2026
 - [x] Admin panel for data management — `/travel-visa/admin` with CRUD tabs for requirements/documents/fees/corrections
 - [x] Automated data refresh from passport-index — `refresh-from-passport-index.ts` script fetching CSV from GitHub
 
-### Phase 5: Monetization
-- [ ] Research eVisa provider APIs
-- [ ] Implement eVisa purchase flow
-- [ ] Add application tracking
-- [ ] Partner with visa service providers
-
 ---
 
 ## Travel Visa — Data Coverage
@@ -70,17 +64,14 @@ Last updated: May 2026
 | AI Chat (streaming + tool calling) | ✅ 9 generative UI tools |
 | Booking Flow (chat → payment) | ✅ Full pipeline |
 | 10 Pages (Landing, Chat, Trips, etc.) | ✅ |
-| 12 Backend Modules (11 + travel-visa) | ✅ |
+| 16 Backend Modules | ✅ |
 | Auth (OTP + JWT) | ✅ |
 | Infrastructure (idempotency, retry, metrics, state machine) | ✅ |
 | Visa Integration | ✅ Chat links, AI visa Q&A, shared badge, admin panel |
-| All tests (246 backend / 43 frontend / 55 gateway) | ✅ 344 total |
+| All tests (321 backend / 43 frontend / 55 gateway) | ✅ 419 total |
 
 ---
 
-## Immigration OS (docs/immigration-os-roadmap.md)
+## Future Roadmap
 
-All three phases planned but **not yet started**:
-- Phase 1: Trustworthy MVP (F-1, H-1B, marriage-based green card)
-- Phase 2: Differentiated Product (8-10 pathways, risk engine, deadlines, collaboration)
-- Phase 3: Immigration Operating System (20+ pathways, B2B dashboards, API, SOC 2)
+See [ROADMAP.md](./ROADMAP.md) for planned future features (Travel Visa Phase 5, Immigration OS).

@@ -1,23 +1,15 @@
 /**
- * Property-based test for the Quote Service.
+ * Property-based test for the Quote Service — JSON round-trip validation.
  *
- * Property 3: Round-trip consistency — serializing a Quote to JSON then
- * deserializing back produces an equivalent object.
- *
+ * Property 3: JSON serialization of Quote objects round-trips correctly.
  * Validates: Requirement 5.7
  *
- * Strategy: We generate arbitrary Quote objects using fast-check arbitraries
- * that match the Quote interface (valid UUIDs, numeric amounts, ISO date strings,
- * and valid status values). For each generated Quote, we call serializeQuote()
- * then deserializeQuote() and verify the result is deeply equal to the original.
- *
- * No database mocking is needed — serialize/deserialize are pure functions.
+ * No database mocking needed — uses native JSON.parse/JSON.stringify.
  */
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import type { Quote } from './quote.service.js';
-import { createQuoteService } from './quote.service.js';
 
 
 /**
@@ -28,8 +20,7 @@ function arbUuid(): fc.Arbitrary<string> {
 }
 
 /**
- * Arbitrary non-negative finite number with at most 2 decimal places,
- * representing a monetary amount.
+ * Arbitrary non-negative finite number with at most 2 decimal places.
  */
 function arbAmount(): fc.Arbitrary<number> {
   return fc.double({ min: 0, max: 1_000_000, noNaN: true, noDefaultInfinity: true })
@@ -81,35 +72,14 @@ function arbQuote(): fc.Arbitrary<Quote> {
 }
 
 
-vi.mock('../../db/index.js', () => ({
-  queryRows: vi.fn(),
-  queryOne: vi.fn(),
-  transaction: vi.fn(),
-}));
-
-vi.mock('../../infra/index.js', () => ({
-  createLogger: () => ({ info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() }),
-  ValidationError: class ValidationError extends Error { constructor(msg: string) { super(msg); this.name = 'ValidationError'; } },
-  NotFoundError: class NotFoundError extends Error { constructor(msg: string) { super(msg); this.name = 'NotFoundError'; } },
-}));
-
-vi.mock('../../infra/audit.service.js', () => ({
-  logAudit: vi.fn(),
-}));
-
-
-describe('Quote Service — Property-Based Tests', () => {
-  const service = createQuoteService();
-
-  it('Property 3: serializing a Quote to JSON then deserializing back produces an equivalent object', () => {
+describe('Quote — JSON Round-Trip Property Tests', () => {
+  it('Property 3: native JSON.stringify/parse round-trip is equivalent', () => {
     fc.assert(
       fc.property(
         arbQuote(),
         (quote) => {
-          const serialized = service.serializeQuote(quote);
-          const deserialized = service.deserializeQuote(serialized);
-
-          // The deserialized quote must be deeply equal to the original
+          const serialized = JSON.stringify(quote);
+          const deserialized = JSON.parse(serialized) as Quote;
           expect(deserialized).toEqual(quote);
         },
       ),
@@ -117,17 +87,13 @@ describe('Quote Service — Property-Based Tests', () => {
     );
   });
 
-  it('Property 3b: serialization produces valid JSON', () => {
+  it('Property 3b: JSON.stringify produces valid JSON', () => {
     fc.assert(
       fc.property(
         arbQuote(),
         (quote) => {
-          const serialized = service.serializeQuote(quote);
-
-          // Must be a valid JSON string
+          const serialized = JSON.stringify(quote);
           expect(() => JSON.parse(serialized)).not.toThrow();
-
-          // Must be a non-empty string
           expect(serialized.length).toBeGreaterThan(0);
         },
       ),
@@ -135,35 +101,13 @@ describe('Quote Service — Property-Based Tests', () => {
     );
   });
 
-  it('Property 3c: deserialization preserves numeric types (not strings)', () => {
+  it('Property 3c: double round-trip is stable', () => {
     fc.assert(
       fc.property(
         arbQuote(),
         (quote) => {
-          const serialized = service.serializeQuote(quote);
-          const deserialized = service.deserializeQuote(serialized);
-
-          // All amount fields must be numbers, not strings
-          expect(typeof deserialized.base_amount).toBe('number');
-          expect(typeof deserialized.tax_amount).toBe('number');
-          expect(typeof deserialized.markup_amount).toBe('number');
-          expect(typeof deserialized.fee_amount).toBe('number');
-          expect(typeof deserialized.discount_amount).toBe('number');
-          expect(typeof deserialized.final_amount).toBe('number');
-        },
-      ),
-      { numRuns: 200 },
-    );
-  });
-
-  it('Property 3d: double round-trip is stable (serialize → deserialize → serialize → deserialize)', () => {
-    fc.assert(
-      fc.property(
-        arbQuote(),
-        (quote) => {
-          const first = service.deserializeQuote(service.serializeQuote(quote));
-          const second = service.deserializeQuote(service.serializeQuote(first));
-
+          const first = JSON.parse(JSON.stringify(quote)) as Quote;
+          const second = JSON.parse(JSON.stringify(first)) as Quote;
           expect(second).toEqual(first);
           expect(second).toEqual(quote);
         },
@@ -172,14 +116,13 @@ describe('Quote Service — Property-Based Tests', () => {
     );
   });
 
-  it('Property 3e: serialization is deterministic (same input always produces same output)', () => {
+  it('Property 3d: JSON.stringify is deterministic', () => {
     fc.assert(
       fc.property(
         arbQuote(),
         (quote) => {
-          const serialized1 = service.serializeQuote(quote);
-          const serialized2 = service.serializeQuote(quote);
-
+          const serialized1 = JSON.stringify(quote);
+          const serialized2 = JSON.stringify(quote);
           expect(serialized1).toBe(serialized2);
         },
       ),

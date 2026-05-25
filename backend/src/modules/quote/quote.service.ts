@@ -56,16 +56,15 @@ export interface QuoteService {
   generateQuote(data: GenerateQuoteRequest): Promise<GenerateQuoteResponse>;
   getQuote(quoteId: string): Promise<Quote>;
   checkExpiry(quoteId: string): Promise<boolean>;
-  serializeQuote(quote: Quote): string;
-  deserializeQuote(json: string): Quote;
 }
 
 
-const TAX_RATE = 0.18; // 18% tax
-const MARKUP_RATE = 0.10; // 10% markup
-const FEE_FLAT = 500; // flat platform fee (in currency units)
-const DISCOUNT_RATE = 0.0; // no default discount
-const QUOTE_VALIDITY_HOURS = 48; // quotes valid for 48 hours
+// ─── Configurable pricing constants ─────────────────────────────────────
+const TAX_RATE = Number(process.env.QUOTE_TAX_RATE) || 0.18;
+const MARKUP_RATE = Number(process.env.QUOTE_MARKUP_RATE) || 0.10;
+const FEE_FLAT = Number(process.env.QUOTE_FEE_FLAT) || 500;
+const DISCOUNT_RATE = Number(process.env.QUOTE_DISCOUNT_RATE) || 0.0;
+const QUOTE_VALIDITY_HOURS = Number(process.env.QUOTE_VALIDITY_HOURS) || 48
 
 
 interface PackageItemWithPrice {
@@ -292,26 +291,6 @@ export function createQuoteService(): QuoteService {
       return false;
     },
 
-    serializeQuote(quote: Quote): string {
-      return JSON.stringify(quote);
-    },
 
-    deserializeQuote(json: string): Quote {
-      const parsed = JSON.parse(json);
-      return {
-        id: parsed.id,
-        package_id: parsed.package_id,
-        currency: parsed.currency,
-        base_amount: Number(parsed.base_amount),
-        tax_amount: Number(parsed.tax_amount),
-        markup_amount: Number(parsed.markup_amount),
-        fee_amount: Number(parsed.fee_amount),
-        discount_amount: Number(parsed.discount_amount),
-        final_amount: Number(parsed.final_amount),
-        valid_until: parsed.valid_until,
-        status: parsed.status,
-        created_at: parsed.created_at,
-      };
-    },
   };
 }

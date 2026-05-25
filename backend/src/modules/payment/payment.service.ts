@@ -23,13 +23,13 @@ import {
   ValidationError,
   NotFoundError,
   withRetryOrThrow,
-  RETRY_EXTERNAL_API,
+  RETRY_PAYMENT_PROVIDER,
   isHttpRetryable,
   getMetricsService,
 } from '../../infra/index.js';
 import { logAudit } from '../../infra/audit.service.js';
 import type { BookingState } from '../../infra/state-machine.engine.js';
-// No direct import of booking.service — coupling broken via DI callback below
+// No direct import of booking.service — coupling broken via DI callbacks below
 
 const logger = createLogger('payment-service');
 const idempotencyService = createIdempotencyService();
@@ -74,7 +74,14 @@ export interface PaymentService {
 
 
 const PAYMENT_PROVIDER = process.env.PAYMENT_PROVIDER || 'stripe';
-const PAYMENT_WEBHOOK_SECRET = process.env.PAYMENT_WEBHOOK_SECRET || process.env.RAZORPAY_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET || '';
+const PAYMENT_WEBHOOK_SECRET = (() => {
+  const activeProvider = (process.env.PAYMENT_PROVIDER || 'stripe').toLowerCase();
+  const secrets: Record<string, string | undefined> = {
+    stripe: process.env.STRIPE_WEBHOOK_SECRET,
+    razorpay: process.env.RAZORPAY_WEBHOOK_SECRET,
+  };
+  return process.env.PAYMENT_WEBHOOK_SECRET || secrets[activeProvider] || '';
+})();
 const PAYMENT_CHECKOUT_BASE_URL = process.env.PAYMENT_CHECKOUT_BASE_URL || 'https://checkout.stripe.com/pay';
 
 
@@ -114,7 +121,7 @@ async function callPaymentProviderAPI(params: {
       return { checkout_url, provider_ref };
     },
     {
-      ...RETRY_EXTERNAL_API,
+      ...RETRY_PAYMENT_PROVIDER,
       operationName: 'payment-provider-create-session',
       isRetryable: isHttpRetryable,
     },
@@ -126,15 +133,23 @@ export interface CreateBookingCallback {
   (quoteId: string, idempotencyKey: string): Promise<{ id: string }>;
 }
 
+export interface CreatePaymentTrackingBookingCallback {
+  (quoteId: string): Promise<{ id: string }>;
+}
+
 /**
- * Create a PaymentService with optional booking creation callback.
+ * Create a PaymentService with optional booking creation callbacks.
  *
- * If no callback is provided, auto-booking on payment success is skipped
- * (the booking service is called externally after webhook processing).
- * This breaks the circular/rigid coupling between payment ↔ booking modules.
+ * - `createBooking` is called after PAYMENT_PAID to formalize the booking
+ * - `createPaymentTrackingBooking` is called during createSession to create
+ *   the initial tracking booking record
+ *
+ * Both are injected via DI to break the circular coupling between payment ↔ booking modules.
+ * If no callbacks are provided, raw SQL fallback is used (for backward compatibility).
  */
 export function createPaymentService(
   createBooking?: CreateBookingCallback,
+  createPaymentTrackingBooking?: CreatePaymentTrackingBookingCallback,
 ): PaymentService {
   return {
     async createSession(
@@ -222,22 +237,26 @@ export function createPaymentService(
 
         if (!booking) {
           // Create a booking record to track state
-          await transaction(async (client) => {
-            const bookingResult = await client.query<{ id: string }>(
-              `INSERT INTO bookings (quote_id, status)
-               VALUES ($1, 'PAYMENT_PENDING')
-               RETURNING id`,
-              [quote_id],
-            );
-            const bookingId = bookingResult.rows[0].id;
+          // Prefer the injected callback to keep booking table writes centralized
+          if (createPaymentTrackingBooking) {
+            await createPaymentTrackingBooking(quote_id);
+          } else {
+            await transaction(async (client) => {
+              const bookingResult = await client.query<{ id: string }>(
+                `INSERT INTO bookings (quote_id, status)
+                 VALUES ($1, 'PAYMENT_PENDING')
+                 RETURNING id`,
+                [quote_id],
+              );
+              const bookingId = bookingResult.rows[0].id;
 
-            // Insert booking event
-            await client.query(
-              `INSERT INTO booking_events (booking_id, event, created_at)
-               VALUES ($1, $2, NOW())`,
-              [bookingId, JSON.stringify({ from: 'QUOTE_GENERATED' satisfies BookingState, to: 'PAYMENT_PENDING' satisfies BookingState, trigger: 'checkout_initiated' })],
-            );
-          });
+              await client.query(
+                `INSERT INTO booking_events (booking_id, event, created_at)
+                 VALUES ($1, $2, NOW())`,
+                [bookingId, JSON.stringify({ from: 'QUOTE_GENERATED' satisfies BookingState, to: 'PAYMENT_PENDING' satisfies BookingState, trigger: 'checkout_initiated' })],
+              );
+            });
+          }
         } else if (booking.status === 'QUOTE_GENERATED' || booking.status === 'DRAFT_PACKAGE') {
           // Transition existing booking
           await stateMachine.transition(

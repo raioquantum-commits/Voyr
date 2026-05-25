@@ -98,6 +98,7 @@ vi.mock('../../infra/index.js', () => ({
   },
   withRetryOrThrow: vi.fn(async (fn: () => Promise<unknown>) => fn()),
   RETRY_EXTERNAL_API: { maxAttempts: 3, baseDelayMs: 1000 },
+  RETRY_PAYMENT_PROVIDER: { maxAttempts: 3, baseDelayMs: 500 },
   isHttpRetryable: vi.fn(() => true),
   getMetricsService: () => ({
     recordPaymentEvent: vi.fn(),
@@ -170,6 +171,15 @@ describe('Payment Service — Unit Tests', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    // Reset one-time mock chains to prevent bleeding between tests
+    mockQueryOne.mockReset();
+    mockQuery.mockReset();
+    mockTransaction.mockReset();
+    mockIdempotencyStart.mockReset();
+    mockIdempotencyComplete.mockReset();
+    mockIdempotencyFail.mockReset();
+    mockStateMachineTransition.mockReset();
+    mockLogAudit.mockReset();
     service = createPaymentService();
   });
 

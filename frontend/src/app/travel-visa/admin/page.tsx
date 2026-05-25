@@ -1,20 +1,61 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { PiDatabaseFill, PiFlagBannerFill, PiFileFill, PiMoneyFill } from "react-icons/pi";
+import Link from "next/link";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
-const ADMIN_HEADER = { "x-admin-id": "admin", "Content-Type": "application/json" };
+
+interface RequirementRow {
+  id: number;
+  passport_country: string;
+  destination_country: string;
+  visa_status: string;
+  visa_type: string | null;
+  max_stay_days: number | null;
+  last_verified: string | null;
+}
+
+interface DocumentRow {
+  id: number;
+  destination_country: string;
+  visa_type: string;
+  document_type: string;
+  is_required: boolean;
+  description: string | null;
+}
+
+interface FeeRow {
+  id: number;
+  destination_country: string;
+  visa_type: string;
+  fee_amount: number | null;
+  fee_currency: string;
+  processing_time_days_min: number | null;
+  processing_time_days_max: number | null;
+  notes: string | null;
+}
+
+interface CorrectionRow {
+  id: number;
+  field: string;
+  current_value: string | null;
+  suggested_value: string;
+  status: string;
+  created_at: string;
+}
+
+type VisaDataRow = Partial<RequirementRow & DocumentRow & FeeRow & CorrectionRow> & { id: number };
 
 export default function VisaAdminPage() {
   const [tab, setTab] = useState<"requirements" | "documents" | "fees" | "corrections">("requirements");
   const [passport, setPassport] = useState("IN");
-  const [data, setData] = useState<any[]>([]);
+  const [data, setData] = useState<VisaDataRow[]>([]);
   const [loading, setLoading] = useState(false);
 
   const PASSPORTS = ["IN", "US", "GB", "AE", "AU", "CA", "JP", "CN", "RU"];
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       let url = "";
@@ -31,9 +72,9 @@ export default function VisaAdminPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [tab, passport]);
 
-  useEffect(() => { fetchData(); }, [tab, passport]);
+  useEffect(() => { fetchData(); }, [fetchData]);
 
   const tabs = [
     { key: "requirements" as const, icon: <PiFlagBannerFill />, label: "Requirements" },
@@ -46,16 +87,16 @@ export default function VisaAdminPage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <a href="/" className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3">
             <img src="/images/Tripora-logo.png" alt="Tripora" className="h-9 w-auto" />
             <div>
               <div className="text-xl font-bold tracking-tight">Tripora</div>
               <div className="text-xs font-medium text-slate-500">Visa Admin</div>
             </div>
-          </a>
+          </Link>
           <nav className="flex items-center gap-4 text-sm">
-            <a href="/travel-visa" className="text-slate-500 hover:text-violet-600">Visa Checker</a>
-            <a href="/travel-visa/compare" className="text-slate-500 hover:text-violet-600">Compare</a>
+            <Link href="/travel-visa" className="text-slate-500 hover:text-violet-600">Visa Checker</Link>
+            <Link href="/travel-visa/compare" className="text-slate-500 hover:text-violet-600">Compare</Link>
             <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700">Admin</span>
           </nav>
         </div>
@@ -140,7 +181,7 @@ export default function VisaAdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {data.map((row: any, i: number) => (
+                {data.map((row: VisaDataRow, i: number) => (
                   <tr key={row.id || i} className="border-b border-slate-100 hover:bg-slate-50">
                     {tab === "requirements" && (
                       <>
@@ -188,7 +229,7 @@ export default function VisaAdminPage() {
                             "bg-rose-50 text-rose-700"
                           }`}>{row.status}</span>
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-400">{new Date(row.created_at).toLocaleDateString()}</td>
+                        <td className="px-4 py-3 text-xs text-slate-400">{row.created_at ? new Date(row.created_at).toLocaleDateString() : "—"}</td>
                       </>
                     )}
                   </tr>

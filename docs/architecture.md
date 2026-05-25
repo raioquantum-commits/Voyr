@@ -42,17 +42,20 @@ Tripora is a three-tier monorepo: a Next.js frontend, a Cloudflare Worker gatewa
                               │  ┌─── Modules ───┐ │
                               │  │ auth          │ │
                               │  │ ai-gateway    │ │
-                              │  │ conversation  │ │
-                              │  │ package       │ │
-                              │  │ quote         │ │
-                              │  │ payment       │ │
+                              │  │ aviation-stack│ │
                               │  │ booking       │ │
-                              │  │ inventory     │ │
+                              │  │ conversation  │ │
                               │  │ documents     │ │
+                              │  │ geoapify      │ │
+                              │  │ inventory     │ │
+                              │  │ makcorps      │ │
                               │  │ notifications │ │
-                              │  │ admin-ops     │ │
+                              │  │ package       │ │
+                              │  │ payment       │ │
+                              │  │ quote         │ │
+                              │  │ tinyfish      │ │
                               │  │ travel-visa   │ │
-                              │  │ visa (legacy) │ │
+                              │  │ admin-ops     │ │
                               │  └───────────────┘ │
                               └─────────┬─────────┘
                                         │
@@ -201,20 +204,23 @@ tripora/
 │       │   ├── logger.ts              # Structured JSON logger
 │       │   ├── request-context.middleware.ts # AsyncLocalStorage
 │       │   └── validation.ts          # Request validation helpers
-│       └── modules/          # Domain modules (12 total)
-│           ├── auth/         # OTP login, JWT tokens
-│           ├── ai-gateway/   # AI streaming + tool calling
-│           ├── conversation/ # Chat persistence
-│           ├── package/      # Trip package CRUD
-│           ├── quote/        # Immutable pricing
-│           ├── payment/      # Stripe/Razorpay
-│           ├── booking/      # State machine
-│           ├── inventory/    # Suppliers/services/options
-│           ├── documents/    # PDF generation + R2
-│           ├── notifications/# Email delivery
+│       └── modules/          # Domain modules (16 total)
 │           ├── admin-ops/    # Admin dashboard queries
-│           ├── travel-visa/  # Visa requirement checker
-│           └── visa/         # Legacy visa module
+│           ├── ai-gateway/   # AI streaming + tool calling
+│           ├── auth/         # OTP login, JWT tokens
+│           ├── aviation-stack/# Airport data lookup
+│           ├── booking/      # State machine
+│           ├── conversation/ # Chat persistence
+│           ├── documents/    # PDF generation + R2
+│           ├── geoapify/     # Geocoding services
+│           ├── inventory/    # Suppliers/services/options
+│           ├── makcorps/     # Hotel pricing data
+│           ├── notifications/# Email delivery
+│           ├── package/      # Trip package CRUD
+│           ├── payment/      # Stripe/Razorpay
+│           ├── quote/        # Immutable pricing
+│           ├── tinyfish/     # Third-party API abstraction
+│           └── travel-visa/  # Visa requirement checker
 │
 ├── gateway/                  # Cloudflare Worker
 │   └── src/index.ts          # JWT validation, routing, metadata
@@ -238,23 +244,6 @@ module-name/
 - Routes define HTTP methods and middleware
 - Services contain all business logic and database calls
 - The `index.ts` barrel file exports routes for mounting in `src/index.ts`
-
-## Database Migrations
-
-Migrations are managed with `node-pg-migrate` (NOT raw SQL files):
-
-```
-backend/src/db/migrations/
-├── 001_initial-schema.ts          # 18 core tables
-├── 002_otp-codes.ts               # OTP storage
-├── 003_inventory-constraints.ts   # Fix inventory relationships
-├── 004_packages-trip-details.ts   # Package enhancements
-├── 005_fix-quote-immutability-trigger.ts  # Quote write-once
-├── 006_fix-booking-default-status.ts      # Booking defaults
-├── 007_conversations.ts           # Chat persistence
-├── 008_travel_visa_requirements.ts        # Visa data (4 tables)
-└── 009_visa_corrections.ts        # User-submitted corrections
-```
 
 ## Security Architecture
 

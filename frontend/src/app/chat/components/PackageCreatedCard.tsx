@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { PiCheckCircleFill, PiPackageFill } from "react-icons/pi";
 
 interface PackageCreatedCardProps {

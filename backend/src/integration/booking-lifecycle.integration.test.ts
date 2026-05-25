@@ -103,6 +103,7 @@ vi.mock('../infra/index.js', () => ({
   }),
   withRetryOrThrow: vi.fn(async (fn: () => Promise<unknown>) => fn()),
   RETRY_EXTERNAL_API: { maxAttempts: 3, baseDelayMs: 100 },
+  RETRY_PAYMENT_PROVIDER: { maxAttempts: 3, baseDelayMs: 500 },
   RETRY_QUEUE_CONSUMER: { maxAttempts: 5, baseDelayMs: 100 },
   isHttpRetryable: vi.fn(() => true),
   getMetricsService: () => ({
@@ -161,6 +162,17 @@ function computeSignature(payload: unknown, secret: string): string {
 describe('Integration — Full Booking Lifecycle', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Reset one-time mock chains to prevent bleeding between tests
+    mockQueryOne.mockReset();
+    mockQuery.mockReset();
+    mockQueryRows.mockReset();
+    mockTransaction.mockReset();
+    mockIdempotencyStart.mockReset();
+    mockIdempotencyComplete.mockReset();
+    mockIdempotencyFail.mockReset();
+    mockStateMachineTransition.mockReset();
+    mockLogAudit.mockReset();
+    mockCreateBooking.mockReset();
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -540,7 +552,6 @@ describe('Integration — Full Booking Lifecycle', () => {
   describe('Scenario 5: Idempotency across critical operations', () => {
     it('should return cached response for duplicate payment session creation', async () => {
       const paymentService = createPaymentService();
-      const cachedResponse = { checkout_url: 'https://checkout.stripe.com/pay/cached', payment_id: PAYMENT_ID };
 
       // First call: new operation
       mockIdempotencyStart.mockResolvedValueOnce({ alreadyCompleted: false });

@@ -452,17 +452,44 @@ All endpoints require `x-admin-id` header.
 
 ---
 
-## 17. Legacy Visa — `/visa`
+## 17. Aviation Stack — `/aviation-stack`
 
-### `GET /visa/pathways`
-Get supported visa pathways (F-1 OPT, H-1B, Marriage Green Card).
-
-### `POST /visa/analyze`
-Analyze visa readiness for a given pathway.
-
-**Body** `{ "pathway": string, "applicant_name"?: string, ... }`
+### `GET /aviation-stack/airports?country=`
+Search for airports by country name.
 
 ---
+
+## 18. Geoapify — `/geoapify`
+
+### `GET /geoapify/geocode?q=`
+Geocode an address or location name.
+
+---
+
+## 19. Makcorps — `/makcorps`
+
+### `GET /makcorps/hotels?destination=&check_in=&check_out=`
+Search for hotel pricing data.
+
+---
+
+## 20. Tinyfish — `/tinyfish`
+
+### `GET /tinyfish/<resource>`
+Generic proxy to third-party travel API (hotels, flights, activities).
+
+---
+
+## Coverage
+
+| Dataset | Count |
+|---------|-------|
+| Countries | 40 |
+| Passport types | 9 (IN, US, GB, AE, AU, CA, JP, CN, RU) |
+| Visa requirements | 331 |
+| Document records | 216 (39 countries) |
+| Fee records | 40 (all 40 countries) |
+| API endpoints | 60+ total (including aviation-stack, geoapify, makcorps, tinyfish) |
 
 ## Error Responses
 
@@ -490,13 +517,4 @@ All endpoints return errors in a consistent format:
 | 500 | `INTERNAL_ERROR` | Unexpected server error |
 | 503 | `SERVICE_UNAVAILABLE` | Database or external dependency down |
 
-## Coverage
 
-| Dataset | Count |
-|---------|-------|
-| Countries | 40 |
-| Passport types | 9 (IN, US, GB, AE, AU, CA, JP, CN, RU) |
-| Visa requirements | 331 |
-| Document records | 216 (39 countries) |
-| Fee records | 40 (all 40 countries) |
-| API endpoints | 56 total |

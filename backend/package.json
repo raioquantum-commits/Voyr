@@ -9,12 +9,13 @@
     "start": "node dist/index.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint src/ --ext .ts",
+    "lint": "eslint src/",
     "migrate:up": "node-pg-migrate up --migrations-dir src/db/migrations --migration-file-language ts",
     "migrate:down": "node-pg-migrate down --migrations-dir src/db/migrations --migration-file-language ts",
     "migrate:create": "node-pg-migrate create --migrations-dir src/db/migrations --migration-file-language ts"
   },
   "dependencies": {
+    "@tripora/shared": "file:../shared",
     "@types/pdfkit": "^0.17.6",
     "dotenv": "16.4.7",
     "express": "4.21.2",

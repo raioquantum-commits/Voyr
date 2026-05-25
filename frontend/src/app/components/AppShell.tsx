@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import {
   PiPlusBold,
   PiChatCircleDotsFill,
@@ -96,13 +97,13 @@ export default function AppShell({
       {/* Sidebar */}
       <aside className="flex h-screen w-[260px] shrink-0 flex-col border-r border-slate-200 bg-white px-5 py-6">
         {/* Logo */}
-        <a href="/" className="mb-8 flex items-center gap-2.5">
+        <Link href="/" className="mb-8 flex items-center gap-2.5">
           <img src="/images/Tripora-logo.png" alt="Tripora" className="h-11 w-auto" />
           <div>
             <div className="text-lg font-bold leading-none text-slate-950">Tripora</div>
             <div className="mt-0.5 text-[10px] font-medium text-slate-400">AI Travel Planner</div>
           </div>
-        </a>
+        </Link>
 
         {/* New Trip */}
         <button
@@ -117,7 +118,7 @@ export default function AppShell({
           {navItems.map((item) => {
             const isActive = item.label === activePage;
             return (
-              <a
+              <Link
                 key={item.label}
                 href={item.href}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-all duration-200 ${
@@ -133,7 +134,7 @@ export default function AppShell({
                     2
                   </span>
                 )}
-              </a>
+              </Link>
             );
           })}
         </nav>
@@ -157,7 +158,6 @@ export default function AppShell({
                   style={{ animationDelay: `${idx * 50}ms` }}
                 >
                   {conv.destination ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={getImageForConversation(conv)}
                       alt=""
@@ -180,7 +180,6 @@ export default function AppShell({
                   href="/chat"
                   className="flex items-center gap-2.5 rounded-lg px-2 py-2 hover:bg-slate-50 transition-colors"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={chat.img} alt="" className="h-8 w-8 rounded-md object-cover" />
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-slate-700">{chat.title}</div>
@@ -206,7 +205,6 @@ export default function AppShell({
         {/* User */}
         <div className="mt-auto border-t border-slate-100 pt-4">
           <div className="flex items-center gap-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=80&q=80"
               alt="User"

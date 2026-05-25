@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
-import { PiBellFill, PiChatCircleDotsFill, PiMapPinFill } from "react-icons/pi";
+import { useState, useEffect, useCallback } from "react";
+import { PiBellFill } from "react-icons/pi";
 import AppShell from "../components/AppShell";
 import ProtectedRoute from "../auth/ProtectedRoute";
 

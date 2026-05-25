@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   PiCaretDownBold,
@@ -431,7 +431,6 @@ function TripForm() {
         <div className="flex items-center gap-4 px-8 pb-7 text-sm text-slate-500">
           <div className="flex -space-x-2">
             {travelerAvatars.map((src) => (
-              // eslint-disable-next-line @next/next/no-img-element
               <img key={src} src={src} alt="Traveler" className="h-8 w-8 rounded-full border-2 border-white object-cover" />
             ))}
           </div>
@@ -483,7 +482,6 @@ export default function Home() {
       <main>
         <section className="relative overflow-hidden">
           <div className="absolute inset-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/hero-section-background.jpg"
               alt="Travel background"
@@ -535,8 +533,7 @@ export default function Home() {
           <div className="relative grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
             {destinations.map((d, idx) => (
               <article key={d.name} className="group relative h-72 overflow-hidden rounded-xl shadow-xl shadow-slate-200 card-hover animate-slide-up" style={{ animationDelay: `${idx * 100}ms` }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={d.image} alt={d.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                  <img src={d.image} alt={d.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                 {d.tag && <div className="absolute left-5 top-5 rounded-full bg-violet-600 px-4 py-2 text-xs font-bold text-white">{d.tag}</div>}
                 <div className="absolute bottom-5 left-5 right-5 text-white">
@@ -596,7 +593,6 @@ export default function Home() {
               </div>
             </div>
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/illustration.png" alt="Travel illustration" className="w-[336px] h-auto object-contain" />
             </div>
             <div className="relative z-10 grid items-center gap-8 md:grid-cols-2">

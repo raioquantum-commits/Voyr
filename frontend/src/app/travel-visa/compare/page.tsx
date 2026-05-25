@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { PiArrowRightBold, PiGlobeFill, PiIdentificationCardFill } from "react-icons/pi";
+import Link from "next/link";
 import { getAuthHeaders } from "../../lib/utils";
 import VisaStatusBadge from "../../components/VisaStatusBadge";
 import type { VisaStatus } from "../../components/VisaStatusBadge";
@@ -105,18 +106,18 @@ export default function ComparePage() {
     <main className="min-h-screen bg-white text-slate-950">
       <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
-          <a href="/" className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3">
             <img src="/images/Tripora-logo.png" alt="Tripora" className="h-9 w-auto" />
             <div>
               <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
               <div className="text-xs font-medium text-slate-500">Visa Comparison</div>
             </div>
-          </a>
+          </Link>
           <nav className="flex items-center gap-3 text-xs font-medium text-slate-700 flex-wrap justify-end">
-            <a className="hover:text-violet-600 transition-colors" href="/travel-visa">Single Check</a>
-            <a className="text-violet-600" href="/travel-visa/compare">Compare</a>
-            <a className="hover:text-violet-600 transition-colors" href="/chat">AI Planner</a>
-            <a className="hover:text-violet-600 transition-colors" href="/trips">My Trips</a>
+            <Link className="hover:text-violet-600 transition-colors" href="/travel-visa">Single Check</Link>
+            <Link className="text-violet-600" href="/travel-visa/compare">Compare</Link>
+            <Link className="hover:text-violet-600 transition-colors" href="/chat">AI Planner</Link>
+            <Link className="hover:text-violet-600 transition-colors" href="/trips">My Trips</Link>
           </nav>
         </div>
       </header>

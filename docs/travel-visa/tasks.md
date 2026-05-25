@@ -49,60 +49,19 @@
 | Admin panel | Done | `/travel-visa/admin` with CRUD tabs |
 | Automated data refresh | Done | `refresh-from-passport-index.ts` script |
 
-## Phase 5: Monetization ❌ Not Started
+## Phase 5: Monetization 🗓️ Planned
 
-| Task | Priority | Notes |
-|------|----------|-------|
-| Research eVisa provider APIs | Medium | Evaluate providers, costs, integration |
-| Implement eVisa purchase flow | High | Payment + application forwarding |
-| Application tracking | Medium | Status tracking for submitted applications |
-| Partner with visa service providers | Low | B2B partnerships |
+> Future work — see [ROADMAP.md](../../ROADMAP.md) for details.
 
-## How to Run
+## Running the Travel Visa Tests
 
-### Prerequisites
-- Docker (for PostgreSQL)
-- Node.js 20+
-
-### Start Database
-```bash
-docker run -d --name tripora-postgres `
-  -e POSTGRES_PASSWORD=postgres `
-  -e POSTGRES_DB=tripora `
-  -p 5432:5432 postgres:16-alpine
-```
-
-### Run Migrations
 ```bash
 cd backend
-npm run migrate:up
-```
-
-### Seed Visa Data
-```bash
-cd backend
-npx tsx src/db/seed-travel-visa.ts
-```
-
-### Start Backend
-```bash
-cd backend
-$env:DATABASE_URL='postgresql://postgres:postgres@localhost:5432/tripora'
-npx tsx src/index.ts
-```
-
-### Run Travel-Visa Tests
-```bash
-cd backend
-$env:DATABASE_URL='postgresql://postgres:postgres@localhost:5432/tripora'
+DATABASE_URL='postgresql://postgres:postgres@localhost:5432/tripora'
 npx vitest run src/modules/travel-visa/
 ```
 
-### Start Frontend
-```bash
-cd frontend
-npm run dev
-```
+Requires a running PostgreSQL instance with seeded data.
 
 ## Automation
 
@@ -112,4 +71,8 @@ cd backend
 npx tsx src/db/refresh-from-passport-index.ts
 ```
 
-This fetches the latest visa requirement CSV from the passport-index GitHub repository and updates all 331 requirement records.
+Fetches the latest visa requirement CSV from the passport-index GitHub repository and updates all 331 requirement records.
+
+## Full Project Setup
+
+See [docs/setup.md](../../docs/setup.md) for complete project setup instructions.

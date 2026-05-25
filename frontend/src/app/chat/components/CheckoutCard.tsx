@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { PiCreditCardFill, PiArrowSquareOutFill, PiCheckCircleFill } from "react-icons/pi";
 
 interface CheckoutCardProps {

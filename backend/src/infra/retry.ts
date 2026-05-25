@@ -80,7 +80,7 @@ export const RETRY_PAYMENT_WEBHOOK: RetryOptions = {
 };
 
 /**
- * Retry profile for external API calls (AI provider, email provider, payment provider).
+ * Retry profile for external API calls (AI provider, email provider).
  * Requirements: 18.2
  */
 export const RETRY_EXTERNAL_API: RetryOptions = {
@@ -90,6 +90,19 @@ export const RETRY_EXTERNAL_API: RetryOptions = {
   backoffMultiplier: 2,
   jitter: true,
   operationName: 'external-api',
+};
+
+/**
+ * Retry profile for payment provider API calls (Stripe / Razorpay).
+ * Shorter backoff because idempotency keys make retries safe.
+ */
+export const RETRY_PAYMENT_PROVIDER: RetryOptions = {
+  maxAttempts: 3,
+  baseDelayMs: 500,
+  maxDelayMs: 10000,
+  backoffMultiplier: 2,
+  jitter: true,
+  operationName: 'payment-provider',
 };
 
 /**

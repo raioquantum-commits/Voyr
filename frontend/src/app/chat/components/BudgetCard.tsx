@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
 import { PiCurrencyInrFill, PiUsersFill } from "react-icons/pi";
+import { formatPrice } from "./chat-types";
 
 interface BudgetItem {
   category: string;
@@ -32,11 +32,6 @@ function getCategoryColor(category: string): string {
   return CATEGORY_COLORS[category] || "bg-slate-100 text-slate-700";
 }
 
-function formatCurrency(amount: number, currency: string): string {
-  if (currency === "INR") return `₹${amount.toLocaleString("en-IN")}`;
-  return `${currency} ${amount.toLocaleString()}`;
-}
-
 export default function BudgetCard({
   destination,
   currency,
@@ -46,7 +41,7 @@ export default function BudgetCard({
   travelers,
 }: BudgetCardProps) {
   const maxAmount = Math.max(...items.map((i) => i.amount), 1);
-  const computedTotal = total_trip || total_per_person * travelers;
+  const computedTotal = total_trip ?? total_per_person * travelers;
 
   return (
     <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-scale-in">
@@ -74,7 +69,7 @@ export default function BudgetCard({
                   {item.note && <span className="text-xs text-slate-400">{item.note}</span>}
                 </div>
                 <span className="font-semibold text-slate-700">
-                  {formatCurrency(item.amount, currency)}
+                  {formatPrice(item.amount, currency)}
                 </span>
               </div>
               {/* Progress bar */}
@@ -93,14 +88,14 @@ export default function BudgetCard({
           <div className="flex justify-between text-sm">
             <span className="text-slate-500">Per person</span>
             <span className="font-bold text-slate-900">
-              {formatCurrency(total_per_person, currency)}
+              {formatPrice(total_per_person, currency)}
             </span>
           </div>
           {travelers > 1 && (
             <div className="flex justify-between text-sm">
               <span className="text-slate-500">Total trip ({travelers} people)</span>
               <span className="text-lg font-extrabold text-violet-600">
-                {formatCurrency(computedTotal, currency)}
+                {formatPrice(computedTotal, currency)}
               </span>
             </div>
           )}

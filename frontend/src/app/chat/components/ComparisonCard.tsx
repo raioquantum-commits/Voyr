@@ -1,7 +1,6 @@
 "use client";
 
-import React from "react";
-import { PiCheckCircleFill, PiXCircleFill } from "react-icons/pi";
+import { PiCheckCircleFill, PiXCircleFill, PiArrowsLeftRightFill } from "react-icons/pi";
 
 interface ComparisonOption {
   name: string;
@@ -21,7 +20,7 @@ export default function ComparisonCard({ title, options }: ComparisonCardProps) 
   return (
     <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-scale-in">
       <div className="border-b border-slate-100 px-5 py-4">
-        <h3 className="font-bold text-slate-900">⚖️ {title}</h3>
+        <h3 className="font-bold text-slate-900"><PiArrowsLeftRightFill className="mr-1.5 inline-block h-5 w-5 -mt-0.5 text-violet-500" /> {title}</h3>
       </div>
 
       <div className="grid gap-4 p-4 sm:grid-cols-2">

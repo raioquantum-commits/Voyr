@@ -14,12 +14,20 @@ import {
   PiShieldCheckFill,
   PiWarningCircleFill,
 } from "react-icons/pi";
+import Link from "next/link";
 import CorrectionForm from "../components/CorrectionForm";
 import { getAuthHeaders } from "../lib/utils";
 
-import type { VisaStatus, Country, VisaCheckResponse } from "@/types/visa";
+import type { VisaStatus, VisaCheckResponse } from "@/types/visa";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
+
+// ─── Animation stagger helper ────────────────────────────────────────────
+const ANIMATION_BASE = 400;
+const ANIMATION_STEP = 100;
+function stagger(delays: number, offset = 0): string {
+  return `${ANIMATION_BASE + delays * ANIMATION_STEP + offset}ms`;
+}
 
 // Visa status styling
 const VISA_STATUS_STYLES: Record<VisaStatus, { bg: string; text: string; border: string; icon: React.ReactNode }> = {
@@ -124,24 +132,6 @@ function TravelVisaContent() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Auto-check visa when destination param is passed via URL
-  useEffect(() => {
-    const destParam = searchParams.get("destination");
-    if (destParam) {
-      handleCheckVisa(destParam);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Filter countries based on search
-  const filteredDestinations = useMemo(() => {
-    if (!searchQuery) return POPULAR_DESTINATIONS;
-    const query = searchQuery.toLowerCase();
-    return POPULAR_DESTINATIONS.filter(
-      (c) => c.name.toLowerCase().includes(query) || c.code.toLowerCase().includes(query)
-    );
-  }, [searchQuery]);
-
   const handleCheckVisa = async (destination: string) => {
     if (!passportCountry || !destination) {
       setError("Please select both passport and destination countries");
@@ -177,6 +167,24 @@ function TravelVisaContent() {
     }
   };
 
+  // Auto-check visa when destination param is passed via URL
+  useEffect(() => {
+    const destParam = searchParams.get("destination");
+    if (destParam) {
+      handleCheckVisa(destParam);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Filter countries based on search
+  const filteredDestinations = useMemo(() => {
+    if (!searchQuery) return POPULAR_DESTINATIONS;
+    const query = searchQuery.toLowerCase();
+    return POPULAR_DESTINATIONS.filter(
+      (c) => c.name.toLowerCase().includes(query) || c.code.toLowerCase().includes(query)
+    );
+  }, [searchQuery]);
+
   const statusStyle = visaResult ? VISA_STATUS_STYLES[visaResult.visa_status] : null;
 
   return (
@@ -184,15 +192,15 @@ function TravelVisaContent() {
       {/* Header */}
       <header className="shrink-0 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-2 lg:px-10">
-          <a href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2">
             <img src="/images/Tripora-logo.png" alt="Tripora" className="h-8 w-auto" />
             <span className="text-base font-bold tracking-tight text-slate-950">Tripora</span>
-          </a>
+          </Link>
           <nav className="flex items-center gap-3 text-xs font-medium text-slate-700 flex-wrap justify-end">
-            <a className="text-violet-600" href="/travel-visa">Single Check</a>
-            <a className="hover:text-violet-600 transition-colors" href="/travel-visa/compare">Compare</a>
-            <a className="hover:text-violet-600 transition-colors" href="/chat">AI Planner</a>
-            <a className="hover:text-violet-600 transition-colors" href="/trips">My Trips</a>
+            <Link className="text-violet-600" href="/travel-visa">Single Check</Link>
+            <Link className="hover:text-violet-600 transition-colors" href="/travel-visa/compare">Compare</Link>
+            <Link className="hover:text-violet-600 transition-colors" href="/chat">AI Planner</Link>
+            <Link className="hover:text-violet-600 transition-colors" href="/trips">My Trips</Link>
           </nav>
         </div>
       </header>
@@ -333,8 +341,7 @@ function TravelVisaContent() {
                   <div className="animate-fade-in" style={{ animationDelay: '350ms' }}>
                     <h3 className="mb-2 text-base font-semibold text-slate-950">What You Need to Do</h3>
                     <ul className="space-y-2">
-                      {visaResult.recommendations.map((rec, idx) => (
-                        <li key={idx} className="flex items-start gap-3 text-sm text-slate-600 animate-slide-up-sm" style={{ animationDelay: `${400 + idx * 100}ms` }}>
+                      {visaResult.recommendations.map((rec, idx) => (                          <li key={idx} className="flex items-start gap-3 text-sm text-slate-600 animate-slide-up-sm" style={{ animationDelay: stagger(idx) }}>
                           <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-600">
                             {idx + 1}
                           </span>
@@ -346,7 +353,7 @@ function TravelVisaContent() {
 
                   {/* Official Source */}
                   {visaResult.official_source_url && (
-                    <div className="animate-fade-in" style={{ animationDelay: `${400 + (visaResult.recommendations?.length || 0) * 100 + 100}ms` }}>
+                    <div className="animate-fade-in" style={{ animationDelay: stagger(visaResult.recommendations?.length || 0, 100) }}>
                       <a
                         href={visaResult.official_source_url}
                         target="_blank"
@@ -361,14 +368,14 @@ function TravelVisaContent() {
 
                   {/* Last Verified */}
                   {visaResult.last_verified && (
-                    <div className="flex items-center gap-2 text-xs text-slate-400 animate-fade-in" style={{ animationDelay: `${400 + (visaResult.recommendations?.length || 0) * 100 + 250}ms` }}>
+                    <div className="flex items-center gap-2 text-xs text-slate-400 animate-fade-in" style={{ animationDelay: stagger(visaResult.recommendations?.length || 0, 250) }}>
                       <PiShieldCheckFill className="h-4 w-4" />
                       Last verified: {new Date(visaResult.last_verified).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
                     </div>
                   )}
 
                   {/* Correction Form */}
-                  <div className="border-t border-slate-100 pt-4 animate-fade-in" style={{ animationDelay: `${400 + (visaResult.recommendations?.length || 0) * 100 + 400}ms` }}>
+                  <div className="border-t border-slate-100 pt-4 animate-fade-in" style={{ animationDelay: stagger(visaResult.recommendations?.length || 0, 400) }}>
                     <CorrectionForm
                       passportCountry={visaResult.passport_country.iso_code}
                       destinationCountry={visaResult.destination_country.iso_code}

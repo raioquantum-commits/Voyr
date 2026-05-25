@@ -13,6 +13,7 @@
  */
 
 import { queryOne, queryRows, transaction } from '../../db/index.js';
+import { TRANSITION_TABLE } from '../../infra/state-machine.engine.js';
 import type { BookingState } from '../../infra/state-machine.engine.js';
 import {
   createIdempotencyService,
@@ -29,31 +30,18 @@ const idempotencyService = createIdempotencyService();
 const stateMachine = createStateMachineEngine();
 
 // ─── Type-safe state helpers ──────────────────────────────────────────────
-// Use these instead of raw string literals to ensure type safety.
-// The BookingState union type catches typos at compile time.
+// Derived from TRANSITION_TABLE — single source of truth for state names.
+// TypeScript validates usage against the BookingState union.
 
-const BS = {
-  DRAFT_PACKAGE: 'DRAFT_PACKAGE' as BookingState,
-  QUOTE_GENERATED: 'QUOTE_GENERATED' as BookingState,
-  QUOTE_EXPIRED: 'QUOTE_EXPIRED' as BookingState,
-  PAYMENT_PENDING: 'PAYMENT_PENDING' as BookingState,
-  PAYMENT_FAILED: 'PAYMENT_FAILED' as BookingState,
-  PAYMENT_PAID: 'PAYMENT_PAID' as BookingState,
-  BOOKING_PENDING_MANUAL_CONFIRMATION: 'BOOKING_PENDING_MANUAL_CONFIRMATION' as BookingState,
-  SUPPLIER_CONFIRMATION_PENDING: 'SUPPLIER_CONFIRMATION_PENDING' as BookingState,
-  BOOKING_CONFIRMED: 'BOOKING_CONFIRMED' as BookingState,
-  DOCUMENTS_GENERATING: 'DOCUMENTS_GENERATING' as BookingState,
-  DOCUMENTS_GENERATED: 'DOCUMENTS_GENERATED' as BookingState,
-  CUSTOMER_NOTIFIED: 'CUSTOMER_NOTIFIED' as BookingState,
-  CANCEL_REQUESTED: 'CANCEL_REQUESTED' as BookingState,
-  CANCELLED: 'CANCELLED' as BookingState,
-  REFUND_PENDING: 'REFUND_PENDING' as BookingState,
-  REFUNDED: 'REFUNDED' as BookingState,
-  FAILED: 'FAILED' as BookingState,
-} as const;
+const BS = Object.fromEntries(
+  (Object.keys(TRANSITION_TABLE) as BookingState[]).map((k) => [k, k]),
+) as Record<BookingState, BookingState>;
 
 function toBS(s: string | undefined | null, field = 'status'): BookingState {
   if (!s) throw new NotFoundError(`Booking ${field} not found`);
+  if (!TRANSITION_TABLE[s as BookingState]) {
+    throw new ValidationError(`Invalid booking ${field}: "${s}"`);
+  }
   return s as BookingState;
 }
 
@@ -80,6 +68,7 @@ export interface BookingEvent {
 
 export interface BookingService {
   createBooking(quoteId: string, idempotencyKey: string): Promise<Booking>;
+  createPaymentTrackingBooking(quoteId: string): Promise<{ id: string }>;
   confirmBooking(bookingId: string, adminId: string): Promise<Booking>;
   rejectBooking(bookingId: string, adminId: string, reason: string): Promise<Booking>;
   getBooking(bookingId: string): Promise<Booking>;
@@ -409,6 +398,30 @@ export function createBookingService(): BookingService {
       }
 
       return booking;
+    },
+
+    async createPaymentTrackingBooking(quoteId: string): Promise<{ id: string }> {
+      return transaction(async (client) => {
+        const result = await client.query<{ id: string }>(
+          `INSERT INTO bookings (quote_id, status)
+           VALUES ($1, 'PAYMENT_PENDING')
+           RETURNING id`,
+          [quoteId],
+        );
+        const bookingId = result.rows[0].id;
+
+        await client.query(
+          `INSERT INTO booking_events (booking_id, event, created_at)
+           VALUES ($1, $2, NOW())`,
+          [bookingId, JSON.stringify({
+            from: 'QUOTE_GENERATED' satisfies BookingState,
+            to: 'PAYMENT_PENDING' satisfies BookingState,
+            trigger: 'checkout_initiated',
+          })],
+        );
+
+        return { id: bookingId };
+      });
     },
   };
 }

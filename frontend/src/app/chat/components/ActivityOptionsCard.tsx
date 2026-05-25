@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { PiClockFill, PiTagFill } from "react-icons/pi";
+import { PiClockFill, PiTagFill, PiCrosshairFill } from "react-icons/pi";
+import { formatPrice } from "./chat-types";
 
 interface ActivityOption {
   name: string;
@@ -29,16 +29,11 @@ const CATEGORY_ICONS: Record<string, string> = {
   Water: "🌊",
 };
 
-function formatPrice(amount: number, currency: string): string {
-  if (currency === "INR") return `₹${amount.toLocaleString("en-IN")}`;
-  return `${currency} ${amount.toLocaleString()}`;
-}
-
 export default function ActivityOptionsCard({ destination, activities }: ActivityOptionsCardProps) {
   return (
     <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-scale-in">
       <div className="border-b border-slate-100 px-5 py-4">
-        <h3 className="font-bold text-slate-900">🎯 Activities — {destination}</h3>
+        <h3 className="font-bold text-slate-900"><PiCrosshairFill className="mr-1.5 inline-block h-5 w-5 -mt-0.5 text-violet-500" /> Activities — {destination}</h3>
       </div>
 
       <div className="divide-y divide-slate-100">

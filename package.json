@@ -4,7 +4,8 @@
   "workspaces": [
     "frontend",
     "backend",
-    "gateway"
+    "gateway",
+    "shared"
   ],
   "scripts": {
     "dev:frontend": "npm run dev --workspace=frontend",
@@ -13,7 +14,8 @@
     "build": "npm run build --workspaces",
     "test": "npm run test --workspaces",
     "lint": "npm run lint --workspaces",
-    "deploy": "npm run deploy --workspace=gateway"
+    "deploy": "npm run deploy --workspace=gateway",
+    "prepare": "husky"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -21,7 +23,27 @@
   "dependencies": {
     "aria-query": "^5.3.2"
   },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix"
+    ],
+    "*.{css,md,json}": [
+      "prettier --write"
+    ],
+    "*.{yml,yaml}": [
+      "prettier --write"
+    ]
+  },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.5",
+    "@next/eslint-plugin-next": "^16.2.6",
+    "@typescript-eslint/typescript-estree": "^8.59.4",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.0.5",
+    "prettier": "^3.8.3",
     "wrangler": "^3.114.17"
   }
 }

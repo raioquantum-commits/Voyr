@@ -1,8 +1,7 @@
 "use client";
 
-import React from "react";
-import VisaStatusBadge from "../../components/VisaStatusBadge";
-import type { VisaStatus } from "../../components/VisaStatusBadge";
+import { PiIdentificationCardFill } from "react-icons/pi";
+import VisaStatusBadge, { type VisaStatus } from "../../components/VisaStatusBadge";
 
 interface VisaInfoCardProps {
   destination: string;
@@ -30,7 +29,7 @@ export default function VisaInfoCard({
   return (
     <div className="mt-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center gap-3 mb-4">
-        <span className="text-2xl">🛂</span>
+        <PiIdentificationCardFill className="h-7 w-7 text-violet-500 shrink-0" />
         <div>
           <h3 className="font-semibold text-slate-800">Visa Info: {destination}</h3>
           <p className="text-xs text-slate-500">For {passport_country} passport holders</p>

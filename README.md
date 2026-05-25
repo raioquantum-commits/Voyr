@@ -8,7 +8,7 @@ AI-powered travel planning platform with streaming chat, generative UI, real-tim
 ┌─────────────┐     ┌──────────────────┐     ┌──────────────────┐
 │   Frontend   │────▶│  Gateway (CF)    │────▶│     Backend      │
 │  Next.js 15  │     │  JWT + Routing   │     │  Express + TS    │
-│  React 19    │     │  Cloudflare      │     │  11 Modules      │
+│  React 19    │     │  Cloudflare      │     │  16 Modules      │
 │  Tailwind    │     │  Worker          │     │  PostgreSQL      │
 └─────────────┘     └──────────────────┘     └──────────────────┘
                                                      │
@@ -64,7 +64,7 @@ AI-powered travel planning platform with streaming chat, generative UI, real-tim
 - **Login / Verify** — Email OTP authentication
 - **Shared Trip** — Public read-only view at `/chat/shared/[token]`
 
-### Backend Modules (12)
+### Backend Modules (16)
 
 | Module | Purpose |
 |--------|---------|
@@ -80,6 +80,10 @@ AI-powered travel planning platform with streaming chat, generative UI, real-tim
 | `notifications` | Email delivery via Resend with retry |
 | `admin-ops` | Dashboard queries (pending bookings, failed payments, etc.) |
 | `travel-visa` | Visa requirement checks — 9 passport types, 40 countries, 331 requirements |
+| `aviation-stack` | Airport data lookup and aviation API integration |
+| `geoapify` | Geocoding and location services |
+| `makcorps` | Hotel pricing data integration |
+| `tinyfish` | Third-party travel API abstraction |
 
 ### Infrastructure
 - **State machine** — 17-state booking lifecycle with validated transitions
@@ -128,7 +132,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ```bash
 npm test                              # All workspaces
-npm run test --workspace=backend      # 246 unit + 12 DB-dependent
+npm run test --workspace=backend      # 321 tests
 npm run test --workspace=frontend     # 43 tests
 npm run test --workspace=gateway      # 55 tests
 ```
@@ -156,7 +160,7 @@ tripora/
 │       ├── index.ts       # Server setup, routes, middleware
 │       ├── db/            # PostgreSQL pool + 9 migrations
 │       ├── infra/         # Auth, idempotency, state machine, retry, metrics
-│       └── modules/       # 12 domain modules
+│       └── modules/       # 16 domain modules
 ├── gateway/               # Cloudflare Worker
 │   └── src/index.ts       # JWT validation, routing, metadata
 └── infra/                 # Queue + R2 config
@@ -196,11 +200,11 @@ See [docs/deployment.md](./docs/deployment.md) for detailed instructions.
 | Document | Description |
 |----------|-------------|
 | [docs/architecture.md](./docs/architecture.md) | System architecture, data flow, design decisions |
-| [docs/api.md](./docs/api.md) | Complete API reference (56 endpoints) |
+| [docs/api.md](./docs/api.md) | Complete API reference (60+ endpoints) |
 | [docs/setup.md](./docs/setup.md) | Development environment setup guide |
 | [docs/deployment.md](./docs/deployment.md) | Production deployment instructions |
 | [CHANGELOG.md](./CHANGELOG.md) | Release history |
-| [TODO.md](./TODO.md) | Future roadmap and improvements |
+| [ROADMAP.md](./ROADMAP.md) | Future roadmap and planned features |
 
 ## License
 

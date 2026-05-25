@@ -14,6 +14,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { getAuthHeaders } from "../lib/utils";
 import type { ToolCallData, ChatMessage, ConversationListItem } from "@/types/chat";
+import { WELCOME_INITIAL_CONTENT } from "./components/chat-types";
 
 export interface UseConversationsReturn {
   conversations: ConversationListItem[];
@@ -33,8 +34,7 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
   const conversationHistoryRef = useRef<{ role: string; content: string }[]>([
     {
       role: "assistant",
-      content:
-        "Hi there! I'm your Tripora AI travel assistant. Tell me about your dream trip and I'll craft the perfect plan for you.",
+      content: WELCOME_INITIAL_CONTENT,
     },
   ]);
 
@@ -47,8 +47,8 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
         const data = await res.json();
         setConversations(data);
       }
-    } catch {
-      // Silently fail
+    } catch (err) {
+      console.error('Failed to refresh conversations:', err);
     }
   }, [apiBaseUrl]);
 
@@ -68,8 +68,8 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
         setActiveConversationId(data.id);
         return data.id;
       }
-    } catch {
-      // best-effort
+    } catch (err) {
+      console.error('Failed to create conversation:', err);
     }
     return "";
   }, [apiBaseUrl, activeConversationId]);
@@ -90,10 +90,9 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
             ...getAuthHeaders(),
           },
           body: JSON.stringify({ role, content, tool_calls: toolCalls || [] }),
-        });
-      } catch {
-        // best-effort
-      }
+        });        } catch (err) {
+          console.error('Failed to persist message:', err);
+        }
     },
     [apiBaseUrl],
   );
@@ -128,7 +127,8 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
         }));
 
         return loaded;
-      } catch {
+      } catch (err) {
+        console.error('Failed to load conversation:', err);
         return null;
       }
     },
@@ -140,8 +140,7 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
     conversationHistoryRef.current = [
       {
         role: "assistant",
-        content:
-          "Hi there! I'm your Tripora AI travel assistant. Tell me about your dream trip and I'll craft the perfect plan for you.",
+        content: WELCOME_INITIAL_CONTENT,
       },
     ];
   }, []);

@@ -2,8 +2,9 @@
 export { createIdempotencyService } from './idempotency.service.js';
 export type { IdempotencyService, IdempotencyRecord } from './idempotency.service.js';
 
-export { createStateMachineEngine, TRANSITION_TABLE } from './state-machine.engine.js';
+export { createStateMachineEngine, createStateMachine, TRANSITION_TABLE } from './state-machine.engine.js';
 export type { StateMachineEngine, BookingState } from './state-machine.engine.js';
+export { iterSSEDataLines, consumeSSEJsonLines } from './sse-utils.js';
 
 export { logAudit } from './audit.service.js';
 
@@ -18,6 +19,7 @@ export {
   RETRY_PAYMENT_WEBHOOK,
   RETRY_EXTERNAL_API,
   RETRY_QUEUE_CONSUMER,
+  RETRY_PAYMENT_PROVIDER,
 } from './retry.js';
 export type { RetryOptions, RetryResult, DeadLetterMessage, DeadLetterQueueConsumer } from './retry.js';
 

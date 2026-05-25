@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   PiSuitcaseRollingFill,
   PiMapPinFill,
   PiCalendarBlankFill,
-  PiUsersFill,
   PiArrowRightBold,
   PiPlusBold,
   PiTrashFill,
@@ -125,7 +124,6 @@ function TripsContent() {
                 key={trip.id}
                 className="group flex overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-shadow"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={getDestinationImage(trip.destination)}
                   alt={trip.destination || "Trip"}

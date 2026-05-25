@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   PiCalendarBlankFill,
   PiUsersFill,
@@ -9,6 +9,7 @@ import {
   PiMapPinFill,
   PiSunFill,
 } from "react-icons/pi";
+import { DAY_IMAGES } from "./chat-types";
 
 interface Activity {
   name: string;
@@ -34,17 +35,6 @@ interface ItineraryCardProps {
   highlights: string[];
   days_plan: DayPlan[];
 }
-
-const DAY_IMAGES = [
-  "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80",
-  "https://images.unsplash.com/photo-1558005530-a7958896ec60?auto=format&fit=crop&w=400&q=80",
-  "https://images.unsplash.com/photo-1502680390469-be75c86b636f?auto=format&fit=crop&w=400&q=80",
-  "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=400&q=80",
-  "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=400&q=80",
-  "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=400&q=80",
-  "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=400&q=80",
-  "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=400&q=80",
-];
 
 export default function ItineraryCard({
   destination,
@@ -121,7 +111,6 @@ export default function ItineraryCard({
               className="flex gap-3 rounded-lg border border-slate-100 bg-white p-3 transition-all duration-200 hover:border-violet-100 hover:shadow-sm animate-slide-up-sm"
               style={{ animationDelay: `${idx * 80}ms` }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={DAY_IMAGES[idx % DAY_IMAGES.length]}
                 alt=""

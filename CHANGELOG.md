@@ -5,8 +5,7 @@ All notable changes to Tripora are documented here.
 ## [Unreleased]
 
 ### Planned
-- Travel Visa Phase 5: Monetization (eVisa purchase flow, application tracking)
-- Immigration OS phases (see [TODO.md](./TODO.md))
+- See [ROADMAP.md](./ROADMAP.md) for future feature plans.
 
 ## [2026-05-07]
 

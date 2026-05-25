@@ -1,22 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
-import { PiArrowLeftBold, PiWarningCircleFill, PiClockFill, PiFileTextFill, PiGlobeFill, PiIdentificationCardFill,
-  PiSealWarningFill, PiShieldCheckFill, PiCheckCircleFill,
+import { PiArrowLeftBold, PiClockFill, PiFileTextFill, PiGlobeFill, PiIdentificationCardFill,
+  PiSealWarningFill, PiShieldCheckFill,
 } from "react-icons/pi";
+import Link from "next/link";
 import VisaTimeline from "../../components/VisaTimeline";
-
-type VisaStatus =
-  | "visa_free"
-  | "visa_on_arrival"
-  | "eta_required"
-  | "evisa_available"
-  | "visa_required"
-  | "visa_free_restricted"
-  | "admission_refused"
-  | "covid_ban"
-  | "unknown";
 
 interface Country {
   iso_code: string;
@@ -55,18 +45,6 @@ interface VisaFee {
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
-
-const VISA_STATUS_ICONS: Record<VisaStatus, React.ReactNode> = {
-  visa_free: <PiCheckCircleFill className="h-5 w-5 text-emerald-600" />,
-  visa_on_arrival: <PiGlobeFill className="h-5 w-5 text-sky-600" />,
-  eta_required: <PiClockFill className="h-5 w-5 text-violet-600" />,
-  evisa_available: <PiGlobeFill className="h-5 w-5 text-blue-600" />,
-  visa_required: <PiIdentificationCardFill className="h-5 w-5 text-amber-600" />,
-  visa_free_restricted: <PiCheckCircleFill className="h-5 w-5 text-lime-600" />,
-  admission_refused: <PiSealWarningFill className="h-5 w-5 text-rose-600" />,
-  covid_ban: <PiWarningCircleFill className="h-5 w-5 text-orange-600" />,
-  unknown: <PiWarningCircleFill className="h-5 w-5 text-slate-600" />,
-};
 
 export default function DestinationVisaClient() {
   const params = useParams();
@@ -123,13 +101,13 @@ export default function DestinationVisaClient() {
           </div>
           <h2 className="mt-4 text-lg font-bold text-slate-950">Destination Not Found</h2>
           <p className="mt-2 text-sm text-slate-500">{error || "Unable to load destination info"}</p>
-          <a
+          <Link
             href="/travel-visa"
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-bold text-white"
           >
             <PiArrowLeftBold className="h-4 w-4" />
             Back to Visa Checker
-          </a>
+          </Link>
         </div>
       </main>
     );
@@ -140,17 +118,17 @@ export default function DestinationVisaClient() {
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
-          <a href="/" className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3">
             <img src="/images/Tripora-logo.png" alt="Tripora" className="h-9 w-auto" />
             <div>
               <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
               <div className="text-xs font-medium text-slate-500">Travel Visa Assistant</div>
             </div>
-          </a>
+          </Link>
           <nav className="hidden items-center gap-8 text-sm font-medium text-slate-700 lg:flex">
-            <a className="hover:text-violet-600" href="/travel-visa">Visa Check</a>
-            <a className="hover:text-violet-600" href="/chat">AI Planner</a>
-            <a className="hover:text-violet-600" href="/trips">My Trips</a>
+            <Link className="hover:text-violet-600" href="/travel-visa">Visa Check</Link>
+            <Link className="hover:text-violet-600" href="/chat">AI Planner</Link>
+            <Link className="hover:text-violet-600" href="/trips">My Trips</Link>
           </nav>
         </div>
       </header>
@@ -158,10 +136,10 @@ export default function DestinationVisaClient() {
       {/* Hero */}
       <section className="border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white">
         <div className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
-          <a href="/travel-visa" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-violet-600 mb-6">
+          <Link href="/travel-visa" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-violet-600 mb-6">
             <PiArrowLeftBold className="h-4 w-4" />
             Back to Visa Checker
-          </a>
+          </Link>
           <div className="flex items-center gap-4">
             <span className="text-5xl">{country.flag_emoji}</span>
             <div>
@@ -328,13 +306,13 @@ export default function DestinationVisaClient() {
               <p className="text-sm text-slate-600 mb-4">
                 Select your passport country to see specific visa requirements for {country.name}.
               </p>
-              <a
+              <Link
                 href={`/travel-visa?destination=${country.iso_code}`}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-violet-700"
               >
                 <PiIdentificationCardFill className="h-5 w-5" />
                 Check Visa Requirements
-              </a>
+              </Link>
             </div>
 
             {/* Disclaimer */}

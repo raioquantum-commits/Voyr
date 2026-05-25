@@ -6,17 +6,19 @@
 
 | Path | Purpose |
 |------|---------|
-| `CONTEXT.md` | Project domain language, glossary, invariants |
-| `docs/adr/` | Architecture Decision Records |
+| `CLAUDE.md` | Agent configuration and skill definitions at repo root |
+| `docs/architecture.md` | System architecture, data flow, design decisions |
+| `docs/api.md` | Complete API reference |
 
 ---
 
 ## Consumer rules
 
-1. **CONTEXT.md** — read before editing unfamiliar modules. Contains domain terms, key abstractions, and design intent.
-2. **docs/adr/** — read when making architectural decisions to avoid revisiting settled choices.
-3. If a module introduces new domain concepts, update `CONTEXT.md`.
-4. For significant structural choices, write a new ADR in `docs/adr/`.
+1. **CLAUDE.md** — read at session start for agent skill configuration.
+2. **docs/architecture.md** — read before editing unfamiliar modules. Contains system layout, key abstractions, and design intent.
+3. **docs/api.md** — read when adding or modifying API endpoints to maintain documentation.
+4. If a module introduces new domain concepts, update `docs/architecture.md`.
+5. For significant structural choices, write a new section in `docs/architecture.md`.
 
 ---
 

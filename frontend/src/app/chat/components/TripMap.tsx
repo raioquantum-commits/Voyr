@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { PiMapPinFill, PiNavigationArrowFill } from "react-icons/pi";
 
 interface DayLocation {
