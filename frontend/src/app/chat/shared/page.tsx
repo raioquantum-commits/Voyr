@@ -6,6 +6,7 @@ import {
   PiMagicWandFill,
   PiPaperPlaneRightFill,
   PiMapPinFill,
+  PiShareFatFill,
 } from "react-icons/pi";
 import Link from "next/link";
 import MarkdownContent from "../components/MarkdownContent";
@@ -130,9 +131,10 @@ function SharedConversationContent() {
       </header>
 
       {/* Shared badge */}
-      <div className="border-b border-slate-100 bg-violet-50 px-8 py-2 text-center text-xs font-medium text-violet-600">
-        🔗 You&apos;re viewing a shared trip plan
-        {conversation.destination && ` — ${conversation.destination}`}
+      <div className="flex items-center justify-center gap-2 border-b border-slate-100 bg-violet-50 px-8 py-2 text-center text-xs font-medium text-violet-600">
+        <PiShareFatFill className="h-3.5 w-3.5 shrink-0" />
+        <span>You&apos;re viewing a shared trip plan</span>
+        {conversation.destination && <span>— {conversation.destination}</span>}
       </div>
 
       {/* Messages */}

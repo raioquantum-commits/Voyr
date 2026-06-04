@@ -1,6 +1,6 @@
 "use client";
 
-import { PiIdentificationCardFill } from "react-icons/pi";
+import { PiIdentificationCardFill, PiPaperclipFill, PiClipboardFill } from "react-icons/pi";
 import VisaStatusBadge, { type VisaStatus } from "../../components/VisaStatusBadge";
 
 interface VisaInfoCardProps {
@@ -63,7 +63,7 @@ export default function VisaInfoCard({
           <ul className="space-y-1">
             {documents.map((d, i) => (
               <li key={i} className="text-sm text-slate-600 flex items-center gap-2">
-                <span>{d.is_required ? "📋" : "📎"}</span>
+                {d.is_required ? <PiClipboardFill className="h-4 w-4 text-amber-500 shrink-0" /> : <PiPaperclipFill className="h-4 w-4 text-slate-400 shrink-0" />}
                 <span>{d.document_type}</span>
                 {d.description && <span className="text-slate-400 text-xs">— {d.description}</span>}
               </li>

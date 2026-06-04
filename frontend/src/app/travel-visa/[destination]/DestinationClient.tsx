@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
-import { PiArrowLeftBold, PiClockFill, PiFileTextFill, PiGlobeFill, PiIdentificationCardFill,
+import { PiArrowLeftBold, PiClockFill, PiFileTextFill, PiFlagFill, PiGlobeFill, PiIdentificationCardFill,
   PiSealWarningFill, PiShieldCheckFill,
 } from "react-icons/pi";
 import Link from "next/link";
@@ -141,7 +141,7 @@ export default function DestinationVisaClient() {
             Back to Visa Checker
           </Link>
           <div className="flex items-center gap-4">
-            <span className="text-5xl">{country.flag_emoji}</span>
+            <PiFlagFill className="h-10 w-10 text-violet-600" />
             <div>
               <h1 className="text-3xl font-extrabold tracking-tight text-slate-950 lg:text-4xl">
                 {country.name}

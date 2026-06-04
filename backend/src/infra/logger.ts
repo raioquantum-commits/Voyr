@@ -1,43 +1,33 @@
-/**
- * Structured JSON logger for the Tripora backend.
- * Emits logs with request ID, timestamp, module, level, and message.
- * Automatically includes request ID from AsyncLocalStorage when available.
- */
-
+import pino from 'pino';
 import { getRequestContext } from './request-context.middleware.js';
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
-interface LogEntry {
-  level: LogLevel;
-  timestamp: string;
-  module: string;
-  message: string;
-  requestId?: string;
-  [key: string]: unknown;
-}
+const baseLogger = pino({
+  level: process.env.LOG_LEVEL || 'info',
+  formatters: {
+    level: (label) => ({ level: label }),
+  },
+  timestamp: pino.stdTimeFunctions.isoTime,
+});
 
 class Logger {
+  private pinoLogger: pino.Logger;
   private module: string;
   private requestId?: string;
 
-  constructor(module: string, requestId?: string) {
+  constructor(module: string, requestId?: string, parentLogger?: pino.Logger) {
     this.module = module;
     this.requestId = requestId;
+    this.pinoLogger = (parentLogger || baseLogger).child({ module });
   }
 
-  /**
-   * Create a child logger with a specific request ID.
-   */
   withRequestId(requestId: string): Logger {
-    return new Logger(this.module, requestId);
+    return new Logger(this.module, requestId, this.pinoLogger);
   }
 
-  /**
-   * Create a child logger for a specific module.
-   */
   withModule(module: string): Logger {
-    return new Logger(module, this.requestId);
+    return new Logger(module, this.requestId, this.pinoLogger);
   }
 
   debug(message: string, meta?: Record<string, unknown>): void {
@@ -57,37 +47,17 @@ class Logger {
   }
 
   private emit(level: LogLevel, message: string, meta?: Record<string, unknown>): void {
-    // Auto-resolve request ID from AsyncLocalStorage if not explicitly set
     const effectiveRequestId = this.requestId || getRequestContext()?.requestId;
-
-    const entry: LogEntry = {
-      level,
-      timestamp: new Date().toISOString(),
-      module: this.module,
-      message,
-      ...(effectiveRequestId && { requestId: effectiveRequestId }),
+    
+    const obj = {
       ...meta,
+      ...(effectiveRequestId && { requestId: effectiveRequestId }),
     };
-
-    const output = JSON.stringify(entry);
-
-    switch (level) {
-      case 'error':
-        process.stderr.write(output + '\n');
-        break;
-      case 'warn':
-        process.stderr.write(output + '\n');
-        break;
-      default:
-        process.stdout.write(output + '\n');
-        break;
-    }
+    
+    this.pinoLogger[level](obj, message);
   }
 }
 
-/**
- * Create a logger instance for a given module.
- */
 export function createLogger(module: string): Logger {
   return new Logger(module);
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { PiDatabaseFill, PiFlagBannerFill, PiFileFill, PiMoneyFill } from "react-icons/pi";
+import { PiCheckCircleFill, PiDatabaseFill, PiFlagBannerFill, PiFileFill, PiMoneyFill } from "react-icons/pi";
 import Link from "next/link";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -204,7 +204,7 @@ export default function VisaAdminPage() {
                         <td className="px-4 py-3 font-semibold">{row.destination_country}</td>
                         <td className="px-4 py-3 text-xs">{row.visa_type}</td>
                         <td className="px-4 py-3">{row.document_type}</td>
-                        <td className="px-4 py-3">{row.is_required ? "✅" : "—"}</td>
+                        <td className="px-4 py-3">{row.is_required ? <PiCheckCircleFill className="h-4 w-4 text-emerald-500" /> : "—"}</td>
                         <td className="px-4 py-3 text-xs text-slate-500 max-w-xs truncate">{row.description || "—"}</td>
                       </>
                     )}

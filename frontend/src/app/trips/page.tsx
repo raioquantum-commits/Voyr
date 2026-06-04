@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import {
+  PiIdentificationCardFill,
   PiSuitcaseRollingFill,
   PiMapPinFill,
   PiCalendarBlankFill,
@@ -170,7 +171,7 @@ function TripsContent() {
                         className="rounded-lg p-2 text-slate-300 opacity-0 transition-all hover:bg-violet-50 hover:text-violet-600 group-hover:opacity-100"
                         title="Check visa"
                       >
-                        <span className="text-lg">🛂</span>
+                        <PiIdentificationCardFill className="h-4 w-4" />
                       </a>
                     )}
                     <button

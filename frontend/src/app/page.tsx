@@ -434,7 +434,7 @@ function TripForm() {
               <img key={src} src={src} alt="Traveler" className="h-8 w-8 rounded-full border-2 border-white object-cover" />
             ))}
           </div>
-          <span>10,000+ travelers already planned their dream trips with AI</span>
+          <span>10,000+ travelers have planned their dream trips with AI</span>
         </div>
       </div>
 
@@ -473,8 +473,8 @@ export default function Home() {
             <span className="hidden items-center gap-1.5 text-sm font-medium text-slate-500 md:flex">
               <PiGlobeFill className="h-4 w-4" /> INR
             </span>
-            <a href="/login" className="rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Log in</a>
-            <a href="/login" className="rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-200 hover:bg-violet-700">Sign up</a>
+            <a href="/login" className="interactive rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 hover:border-slate-300">Log in</a>
+            <a href="/login" className="interactive rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-200 hover:bg-violet-700 hover:shadow-xl hover:-translate-y-0.5">Sign up</a>
           </div>
         </div>
       </header>
@@ -498,7 +498,7 @@ export default function Home() {
                 <span className="block animate-slide-up stagger-2 bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent py-4">Designed by AI</span>
               </h1>
               <p className="mt-4 max-w-xl text-xl leading-8 text-slate-700 animate-fade-in stagger-6">
-                Tell us what you love and our AI creates the perfect custom itinerary, tailored to your style and budget.
+                Tell us your preferences and our AI creates a custom itinerary tailored to your style and budget.
               </p>
             </div>
 

@@ -7,6 +7,7 @@ import {
   PiArrowRightBold,
   PiCheckCircleFill,
   PiClockFill,
+  PiFlagFill,
   PiGlobeFill,
   PiMagnifyingGlassBold,
   PiIdentificationCardFill,
@@ -88,31 +89,32 @@ const VISA_STATUS_STYLES: Record<VisaStatus, { bg: string; text: string; border:
 };
 
 // Popular destinations for quick selection
+
 const POPULAR_DESTINATIONS = [
-  { code: "TH", name: "Thailand", emoji: "🇹🇭" },
-  { code: "VN", name: "Vietnam", emoji: "🇻🇳" },
-  { code: "MY", name: "Malaysia", emoji: "🇲🇾" },
-  { code: "SG", name: "Singapore", emoji: "🇸🇬" },
-  { code: "ID", name: "Indonesia", emoji: "🇮🇩" },
-  { code: "AE", name: "UAE", emoji: "🇦🇪" },
-  { code: "JP", name: "Japan", emoji: "🇯🇵" },
-  { code: "KR", name: "South Korea", emoji: "🇰🇷" },
-  { code: "TR", name: "Turkey", emoji: "🇹🇷" },
-  { code: "AU", name: "Australia", emoji: "🇦🇺" },
-  { code: "NZ", name: "New Zealand", emoji: "🇳🇿" },
-  { code: "US", name: "USA", emoji: "🇺🇸" },
-  { code: "GB", name: "UK", emoji: "🇬🇧" },
-  { code: "FR", name: "France", emoji: "🇫🇷" },
-  { code: "DE", name: "Germany", emoji: "🇩🇪" },
-  { code: "IT", name: "Italy", emoji: "🇮🇹" },
+  { code: "TH", name: "Thailand" },
+  { code: "VN", name: "Vietnam" },
+  { code: "MY", name: "Malaysia" },
+  { code: "SG", name: "Singapore" },
+  { code: "ID", name: "Indonesia" },
+  { code: "AE", name: "UAE" },
+  { code: "JP", name: "Japan" },
+  { code: "KR", name: "South Korea" },
+  { code: "TR", name: "Turkey" },
+  { code: "AU", name: "Australia" },
+  { code: "NZ", name: "New Zealand" },
+  { code: "US", name: "USA" },
+  { code: "GB", name: "UK" },
+  { code: "FR", name: "France" },
+  { code: "DE", name: "Germany" },
+  { code: "IT", name: "Italy" },
 ];
 
 const COMMON_PASSPORTS = [
-  { code: "IN", name: "India", emoji: "🇮🇳" },
-  { code: "US", name: "USA", emoji: "🇺🇸" },
-  { code: "GB", name: "UK", emoji: "🇬🇧" },
-  { code: "AE", name: "UAE", emoji: "🇦🇪" },
-  { code: "SA", name: "Saudi Arabia", emoji: "🇸🇦" },
+  { code: "IN", name: "India" },
+  { code: "US", name: "USA" },
+  { code: "GB", name: "UK" },
+  { code: "AE", name: "UAE" },
+  { code: "SA", name: "Saudi Arabia" },
 ];
 
 export default function TravelVisaPage() {
@@ -232,7 +234,7 @@ function TravelVisaContent() {
                           : "border-slate-200 hover:border-violet-200 hover:bg-slate-50 hover:shadow-sm"
                       }`}
                     >
-                      <span className="text-base">{country.emoji}</span>
+                      <PiFlagFill className="h-4 w-4 shrink-0 text-violet-400" />
                       <span className="text-xs">{country.name}</span>
                     </button>
                   ))}
@@ -268,7 +270,7 @@ function TravelVisaContent() {
                           : "border-slate-200 hover:border-violet-200 hover:bg-slate-50 hover:shadow-sm"
                       } ${isLoading ? "opacity-50 cursor-wait" : ""}`}
                     >
-                      <span className="text-sm">{country.emoji}</span>
+                      <PiFlagFill className="h-4 w-4 shrink-0 text-violet-400" />
                       <span className="truncate text-xs">{country.name}</span>
                     </button>
                   ))}
@@ -306,7 +308,7 @@ function TravelVisaContent() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xl">{visaResult.destination_country.flag_emoji}</span>
+                          <PiFlagFill className="h-6 w-6 shrink-0 text-violet-500" />
                           <h2 className="text-xl font-bold text-slate-950 truncate">
                             {visaResult.destination_country.name}
                           </h2>

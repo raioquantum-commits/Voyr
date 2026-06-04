@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { PiArrowRightBold, PiGlobeFill, PiIdentificationCardFill } from "react-icons/pi";
+import { PiArrowRightBold, PiFlagFill, PiGlobeFill, PiIdentificationCardFill } from "react-icons/pi";
 import Link from "next/link";
 import { getAuthHeaders } from "../../lib/utils";
 import VisaStatusBadge from "../../components/VisaStatusBadge";
@@ -32,30 +32,30 @@ type MultiResult = {
 };
 
 const POPULAR_DESTINATIONS = [
-  { code: "TH", name: "Thailand", emoji: "🇹🇭" },
-  { code: "VN", name: "Vietnam", emoji: "🇻🇳" },
-  { code: "MY", name: "Malaysia", emoji: "🇲🇾" },
-  { code: "SG", name: "Singapore", emoji: "🇸🇬" },
-  { code: "ID", name: "Indonesia", emoji: "🇮🇩" },
-  { code: "AE", name: "UAE", emoji: "🇦🇪" },
-  { code: "JP", name: "Japan", emoji: "🇯🇵" },
-  { code: "KR", name: "South Korea", emoji: "🇰🇷" },
-  { code: "TR", name: "Turkey", emoji: "🇹🇷" },
-  { code: "AU", name: "Australia", emoji: "🇦🇺" },
-  { code: "NZ", name: "New Zealand", emoji: "🇳🇿" },
-  { code: "US", name: "USA", emoji: "🇺🇸" },
-  { code: "GB", name: "UK", emoji: "🇬🇧" },
-  { code: "FR", name: "France", emoji: "🇫🇷" },
-  { code: "DE", name: "Germany", emoji: "🇩🇪" },
-  { code: "IT", name: "Italy", emoji: "🇮🇹" },
+  { code: "TH", name: "Thailand" },
+  { code: "VN", name: "Vietnam" },
+  { code: "MY", name: "Malaysia" },
+  { code: "SG", name: "Singapore" },
+  { code: "ID", name: "Indonesia" },
+  { code: "AE", name: "UAE" },
+  { code: "JP", name: "Japan" },
+  { code: "KR", name: "South Korea" },
+  { code: "TR", name: "Turkey" },
+  { code: "AU", name: "Australia" },
+  { code: "NZ", name: "New Zealand" },
+  { code: "US", name: "USA" },
+  { code: "GB", name: "UK" },
+  { code: "FR", name: "France" },
+  { code: "DE", name: "Germany" },
+  { code: "IT", name: "Italy" },
 ];
 
 const COMMON_PASSPORTS = [
-  { code: "IN", name: "India", emoji: "🇮🇳" },
-  { code: "US", name: "USA", emoji: "🇺🇸" },
-  { code: "GB", name: "UK", emoji: "🇬🇧" },
-  { code: "AE", name: "UAE", emoji: "🇦🇪" },
-  { code: "CN", name: "China", emoji: "🇨🇳" },
+  { code: "IN", name: "India" },
+  { code: "US", name: "USA" },
+  { code: "GB", name: "UK" },
+  { code: "AE", name: "UAE" },
+  { code: "CN", name: "China" },
 ];
 
 export default function ComparePage() {
@@ -142,7 +142,7 @@ export default function ComparePage() {
                     passport === p.code ? "border-violet-300 bg-violet-50 text-violet-700 shadow-sm" : "border-slate-200 hover:border-violet-200 hover:shadow-sm"
                   }`}
                 >
-                  {p.emoji} {p.name}
+                  <PiFlagFill className="mr-1 inline-block h-4 w-4 text-violet-500" /> {p.name}
                 </button>
               ))}
             </div>
@@ -165,7 +165,7 @@ export default function ComparePage() {
                           : "border-slate-200 hover:border-violet-200 hover:bg-slate-50 hover:shadow-sm"
                       }`}
                     >
-                      {d.emoji} {d.name}
+                      <PiFlagFill className="mr-1 inline-block h-4 w-4 text-violet-500" /> {d.name}
                     </button>
                   );
                 })}
@@ -238,7 +238,7 @@ export default function ComparePage() {
                     <tr key={r.destination_country.iso_code} className="border-b border-slate-100 hover:bg-slate-50 transition-colors duration-150 animate-fade-in" style={{ animationDelay: `${500 + idx * 80}ms` }}>
                       <td className="px-4 py-3 sm:px-6 sm:py-4">
                         <div className="flex items-center gap-2 sm:gap-3">
-                          <span className="text-lg sm:text-xl">{r.destination_country.flag_emoji || "🏳️"}</span>
+                          <PiFlagFill className="h-5 w-5 shrink-0 text-violet-500" />
                           <span className="text-sm font-semibold text-slate-800">{r.destination_country.name}</span>
                         </div>
                       </td>

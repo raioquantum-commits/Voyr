@@ -1,6 +1,6 @@
 "use client";
 
-import { PiClockFill, PiTagFill, PiCrosshairFill } from "react-icons/pi";
+import { PiClockFill, PiTagFill, PiCrosshairFill, PiMountainsFill, PiBuildingsFill, PiSpaFill, PiTreeFill, PiForkKnifeFill, PiMoonFill, PiShoppingBagFill, PiDropsFill } from "react-icons/pi";
 import { formatPrice } from "./chat-types";
 
 interface ActivityOption {
@@ -18,15 +18,15 @@ interface ActivityOptionsCardProps {
   activities: ActivityOption[];
 }
 
-const CATEGORY_ICONS: Record<string, string> = {
-  Adventure: "🏄",
-  Cultural: "🏛️",
-  Relaxation: "🧘",
-  Nature: "🌿",
-  Food: "🍜",
-  Nightlife: "🌙",
-  Shopping: "🛍️",
-  Water: "🌊",
+const CATEGORY_ICONS: Record<string, React.ReactNode> = {
+  Adventure: <PiMountainsFill className="h-5 w-5" />,
+  Cultural: <PiBuildingsFill className="h-5 w-5" />,
+  Relaxation: <PiSpaFill className="h-5 w-5" />,
+  Nature: <PiTreeFill className="h-5 w-5" />,
+  Food: <PiForkKnifeFill className="h-5 w-5" />,
+  Nightlife: <PiMoonFill className="h-5 w-5" />,
+  Shopping: <PiShoppingBagFill className="h-5 w-5" />,
+  Water: <PiDropsFill className="h-5 w-5" />,
 };
 
 export default function ActivityOptionsCard({ destination, activities }: ActivityOptionsCardProps) {
@@ -43,8 +43,8 @@ export default function ActivityOptionsCard({ destination, activities }: Activit
             className="flex items-start gap-4 px-5 py-3.5 transition-all duration-200 hover:bg-slate-50 hover:translate-x-0.5 animate-slide-up-sm"
             style={{ animationDelay: `${idx * 60}ms` }}
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg">
-              {CATEGORY_ICONS[activity.category] || "✨"}
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+              {CATEGORY_ICONS[activity.category] || <PiTagFill className="h-5 w-5" />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">

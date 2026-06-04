@@ -12,6 +12,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@sentry/nextjs": "^10.56.0",
     "@tripora/shared": "file:../shared",
     "next": "15.1.4",
     "react": "19.0.0",
