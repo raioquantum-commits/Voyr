@@ -6,7 +6,7 @@
  * Key behaviors:
  * - Creates payment sessions with idempotency protection
  * - Validates quote is active and not expired before creating a session
- * - Calls payment provider API (Razorpay/Stripe) to generate checkout URL
+ * - Calls payment provider API (Razorpay) to generate checkout URL
  * - Processes webhooks as the sole source of truth for payment status
  * - Validates webhook HMAC signatures before processing
  * - Records payment events with full provider payload
@@ -73,16 +73,9 @@ export interface PaymentService {
 }
 
 
-const PAYMENT_PROVIDER = process.env.PAYMENT_PROVIDER || 'stripe';
-const PAYMENT_WEBHOOK_SECRET = (() => {
-  const activeProvider = (process.env.PAYMENT_PROVIDER || 'stripe').toLowerCase();
-  const secrets: Record<string, string | undefined> = {
-    stripe: process.env.STRIPE_WEBHOOK_SECRET,
-    razorpay: process.env.RAZORPAY_WEBHOOK_SECRET,
-  };
-  return process.env.PAYMENT_WEBHOOK_SECRET || secrets[activeProvider] || '';
-})();
-const PAYMENT_CHECKOUT_BASE_URL = process.env.PAYMENT_CHECKOUT_BASE_URL || 'https://checkout.stripe.com/pay';
+const PAYMENT_PROVIDER = 'razorpay';
+const PAYMENT_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || '';
+const PAYMENT_CHECKOUT_BASE_URL = process.env.PAYMENT_CHECKOUT_BASE_URL || 'https://checkout.razorpay.com/pay';
 
 
 /**
@@ -95,7 +88,7 @@ function computeHmacSignature(payload: unknown, secret: string): string {
 
 /**
  * Call the payment provider API to create a checkout session.
- * In production, this would make an HTTP call to Stripe/Razorpay.
+ * In production, this would make an HTTP call to Razorpay.
  * Retries up to 3 times with exponential backoff for transient failures.
  */
 async function callPaymentProviderAPI(params: {
@@ -106,7 +99,7 @@ async function callPaymentProviderAPI(params: {
 }): Promise<{ checkout_url: string; provider_ref: string }> {
   return withRetryOrThrow(
     async () => {
-      // In production: HTTP call to Stripe/Razorpay API
+      // In production: HTTP call to Razorpay API
       // For now, generate a deterministic URL for testability
       const provider_ref = `${PAYMENT_PROVIDER}_${params.payment_id}`;
       const checkout_url = `${PAYMENT_CHECKOUT_BASE_URL}/${provider_ref}`;

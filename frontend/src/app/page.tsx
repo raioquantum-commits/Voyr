@@ -577,7 +577,7 @@ export default function Home() {
          <section className="mx-auto max-w-7xl px-6 py-8 lg:px-10">
           <div className="grid items-center gap-8 rounded-2xl bg-slate-50 px-9 py-8 shadow-sm md:grid-cols-[1.2fr_repeat(5,1fr)]">
             <p className="text-sm font-medium leading-6 text-slate-600">Trusted by 10,000+ travelers and powered by industry-leading partners</p>
-            {["Razorpay", "Stripe", "AWS", "Cloudflare", "Resend"].map((logo) => (
+            {["Razorpay", "AWS", "Cloudflare", "Resend"].map((logo) => (
               <div key={logo} className="text-center text-lg font-bold tracking-tight text-slate-400">{logo}</div>
             ))}
           </div>

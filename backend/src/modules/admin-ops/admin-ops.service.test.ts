@@ -75,7 +75,7 @@ const FAILED_PAYMENT: Payment = {
 const FAILED_PAYMENT_2: Payment = {
   id: '55555555-5555-5555-5555-555555555555',
   quote_id: '66666666-6666-6666-6666-666666666666',
-  provider: 'stripe',
+  provider: 'razorpay',
   provider_ref: null,
   amount: 15000,
   status: 'FAILED',

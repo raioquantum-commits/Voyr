@@ -262,7 +262,7 @@ describe('Integration — Full Booking Lifecycle', () => {
       // ── Step 5: Simulate Webhook Success ────────────────────────────────
       mockIdempotencyStart.mockResolvedValueOnce({ alreadyCompleted: false });
       mockQueryOne.mockResolvedValueOnce({
-        id: PAYMENT_ID, quote_id: QUOTE_ID, provider: 'stripe',
+        id: PAYMENT_ID, quote_id: QUOTE_ID, provider: 'razorpay',
         provider_ref: null, amount: quote.final_amount, status: 'PENDING',
         created_at: new Date().toISOString(),
       });
@@ -282,7 +282,7 @@ describe('Integration — Full Booking Lifecycle', () => {
 
       const webhookPayload = {
         event: 'payment.completed', payment_id: PAYMENT_ID,
-        provider_ref: 'stripe_ref_001', status: 'paid' as const,
+        provider_ref: 'razorpay_ref_001', status: 'paid' as const,
         amount: quote.final_amount, currency: 'INR',
       };
       const sig = computeSignature(webhookPayload, WEBHOOK_SECRET);
@@ -408,7 +408,7 @@ describe('Integration — Full Booking Lifecycle', () => {
 
       mockIdempotencyStart.mockResolvedValueOnce({ alreadyCompleted: false });
       mockQueryOne.mockResolvedValueOnce({
-        id: 'fail-pay', quote_id: QUOTE_ID, provider: 'stripe',
+        id: 'fail-pay', quote_id: QUOTE_ID, provider: 'razorpay',
         provider_ref: null, amount: 10000, status: 'PENDING',
         created_at: new Date().toISOString(),
       });
@@ -424,7 +424,7 @@ describe('Integration — Full Booking Lifecycle', () => {
 
       const failPayload = {
         event: 'payment.failed', payment_id: 'fail-pay',
-        provider_ref: 'stripe_fail_ref', status: 'failed' as const,
+        provider_ref: 'razorpay_fail_ref', status: 'failed' as const,
         amount: 10000, currency: 'INR',
       };
       const sig = computeSignature(failPayload, WEBHOOK_SECRET);

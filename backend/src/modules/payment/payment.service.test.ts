@@ -157,7 +157,7 @@ function webhookPayload(overrides: Partial<PaymentWebhookPayload> = {}): Payment
   return {
     event: 'payment.completed',
     payment_id: TEST_PAYMENT_ID,
-    provider_ref: 'stripe_ref_123',
+    provider_ref: 'razorpay_ref_123',
     status: 'paid',
     amount: 1500,
     currency: 'USD',
@@ -235,7 +235,7 @@ describe('Payment Service — Unit Tests', () => {
 
     it('should return cached response on duplicate request with same idempotency key', async () => {
       const cachedResponse = {
-        checkout_url: 'https://checkout.stripe.com/pay/cached_ref',
+        checkout_url: 'https://checkout.razorpay.com/pay/cached_ref',
         payment_id: TEST_PAYMENT_ID,
       };
 
@@ -365,7 +365,7 @@ describe('Payment Service — Unit Tests', () => {
       mockQueryOne.mockResolvedValueOnce({
         id: TEST_PAYMENT_ID,
         quote_id: TEST_QUOTE_ID,
-        provider: 'stripe',
+        provider: 'razorpay',
         provider_ref: null,
         amount: 1500,
         status: 'PENDING',
@@ -423,7 +423,7 @@ describe('Payment Service — Unit Tests', () => {
       mockQueryOne.mockResolvedValueOnce({
         id: TEST_PAYMENT_ID,
         quote_id: TEST_QUOTE_ID,
-        provider: 'stripe',
+        provider: 'razorpay',
         provider_ref: null,
         amount: 1500,
         status: 'PENDING',
@@ -483,7 +483,7 @@ describe('Payment Service — Unit Tests', () => {
       mockQueryOne.mockResolvedValueOnce({
         id: TEST_PAYMENT_ID,
         quote_id: TEST_QUOTE_ID,
-        provider: 'stripe',
+        provider: 'razorpay',
         provider_ref: null,
         amount: 1500,
         status: 'PENDING',
@@ -541,7 +541,7 @@ describe('Payment Service — Unit Tests', () => {
       mockQueryOne.mockResolvedValueOnce({
         id: TEST_PAYMENT_ID,
         quote_id: TEST_QUOTE_ID,
-        provider: 'stripe',
+        provider: 'razorpay',
         provider_ref: null,
         amount: 1500,
         status: 'PENDING',
@@ -583,7 +583,7 @@ describe('Payment Service — Unit Tests', () => {
       mockQueryOne.mockResolvedValueOnce({
         id: TEST_PAYMENT_ID,
         quote_id: TEST_QUOTE_ID,
-        provider: 'stripe',
+        provider: 'razorpay',
         provider_ref: null,
         amount: 1500,
         status: 'PENDING',
