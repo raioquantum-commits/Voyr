@@ -1,4 +1,4 @@
-name = "tripora-gateway"
+name = "tripora-travel-ops"
 main = "gateway/src/index.ts"
 compatibility_date = "2024-12-30"
 
