@@ -41,9 +41,11 @@ export { requestLatencyMiddleware } from './metrics.middleware.js';
 export { getAlertingService, createAlertingService } from './alerting.service.js';
 export type { AlertingService, AlertConfig, Alert, AlertType, AlertHandler } from './alerting.service.js';
 
-export { requireAuth } from './auth.middleware.js';
-export { requireAdmin } from './admin.middleware.js';
-export { requestContextMiddleware, getRequestContext } from './request-context.middleware.js';
+export * from './admin.middleware.js';
+export * from './auth.middleware.js';
+export * from './metrics.middleware.js';
+export * from './request-context.middleware.js';
+export * from './cache.middleware.js';
 
 export {
   requireString,

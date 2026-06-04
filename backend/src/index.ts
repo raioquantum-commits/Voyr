@@ -22,6 +22,7 @@ import {
   getMetricsService,
   requireAuth,
   requestContextMiddleware,
+  cacheMiddleware,
 } from './infra/index.js';
 import { authRoutes } from './modules/auth/index.js';
 import { inventoryRoutes } from './modules/inventory/index.js';
@@ -95,14 +96,14 @@ app.use('/notifications', notificationRoutes);
 app.use('/ai', aiGatewayRoutes);
 app.use('/admin', adminOpsRoutes);
 app.use('/conversations', conversationRoutes);
-app.use('/travel-visa', travelVisaRoutes);
+app.use('/travel-visa', cacheMiddleware(86400), travelVisaRoutes);
 app.use('/travel-visa', visaCorrectionsRoutes);
 app.use('/admin', visaAdminRoutes);
 
 // Data source API routes
-app.use('/places', geoapifyRoutes);
-app.use('/hotels', makcorpsRoutes);
-app.use('/flights', aviationStackRoutes);
+app.use('/places', cacheMiddleware(86400), geoapifyRoutes);
+app.use('/hotels', cacheMiddleware(86400), makcorpsRoutes);
+app.use('/flights', cacheMiddleware(86400), aviationStackRoutes);
 app.use('/search', tinyfishRoutes);
 
 // Sentry error handler must be before any other error middleware and after all controllers
