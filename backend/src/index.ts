@@ -40,6 +40,7 @@ import { geoapifyRoutes } from './modules/geoapify/index.js';
 import { makcorpsRoutes } from './modules/makcorps/index.js';
 import { aviationStackRoutes } from './modules/aviation-stack/index.js';
 import { tinyfishRoutes } from './modules/tinyfish/index.js';
+import { savedTripsRoutes } from './modules/saved-trips/index.js';
 
 dotenv.config();
 
@@ -96,6 +97,7 @@ app.use('/notifications', notificationRoutes);
 app.use('/ai', aiGatewayRoutes);
 app.use('/admin', adminOpsRoutes);
 app.use('/conversations', conversationRoutes);
+app.use('/saved-trips', savedTripsRoutes);
 app.use('/travel-visa', cacheMiddleware(86400), travelVisaRoutes);
 app.use('/travel-visa', visaCorrectionsRoutes);
 app.use('/admin', visaAdminRoutes);

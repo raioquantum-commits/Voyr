@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   PiBookmarkSimpleFill,
   PiHeartFill,
@@ -9,7 +9,7 @@ import {
 } from "react-icons/pi";
 import AppShell from "../components/AppShell";
 import ProtectedRoute from "../auth/ProtectedRoute";
-
+import { API_BASE_URL, getAuthHeaders } from "../lib/utils";
 
 interface SavedItem {
   id: string;
@@ -21,86 +21,6 @@ interface SavedItem {
   savedAt: string;
 }
 
-
-const STORAGE_KEY = "tripora_saved_items";
-
-const DEFAULT_ITEMS: SavedItem[] = [
-  {
-    id: "1",
-    title: "Overwater Villa, Maldives",
-    type: "Hotel",
-    location: "Maldives",
-    price: "₹18,500 / night",
-    image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80",
-    savedAt: new Date().toISOString(),
-  },
-  {
-    id: "2",
-    title: "Ubud Rice Terrace Tour",
-    type: "Activity",
-    location: "Bali, Indonesia",
-    price: "₹2,800 / person",
-    image: "https://images.unsplash.com/photo-1558005530-a7958896ec60?auto=format&fit=crop&w=400&q=80",
-    savedAt: new Date().toISOString(),
-  },
-  {
-    id: "3",
-    title: "Desert Safari with BBQ Dinner",
-    type: "Activity",
-    location: "Dubai, UAE",
-    price: "₹4,200 / person",
-    image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=400&q=80",
-    savedAt: new Date().toISOString(),
-  },
-  {
-    id: "4",
-    title: "Swiss Alps Scenic Train",
-    type: "Experience",
-    location: "Interlaken, Switzerland",
-    price: "₹6,500 / person",
-    image: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=400&q=80",
-    savedAt: new Date().toISOString(),
-  },
-  {
-    id: "5",
-    title: "Houseboat Stay, Alleppey",
-    type: "Hotel",
-    location: "Kerala, India",
-    price: "₹8,900 / night",
-    image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=400&q=80",
-    savedAt: new Date().toISOString(),
-  },
-  {
-    id: "6",
-    title: "Sunset Cruise, Santorini",
-    type: "Experience",
-    location: "Santorini, Greece",
-    price: "₹5,400 / person",
-    image: "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=400&q=80",
-    savedAt: new Date().toISOString(),
-  },
-];
-
-function loadSavedItems(): SavedItem[] {
-  if (typeof window === "undefined") return DEFAULT_ITEMS;
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored) {
-    try {
-      return JSON.parse(stored);
-    } catch {
-      console.warn("Corrupted saved items in localStorage");
-      return DEFAULT_ITEMS;
-    }
-  }
-  // First visit — seed with defaults
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_ITEMS));
-  return DEFAULT_ITEMS;
-}
-
-function persistItems(items: SavedItem[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-}
-
 const TYPE_COLORS: Record<string, string> = {
   Hotel: "bg-blue-50 text-blue-600",
   Activity: "bg-emerald-50 text-emerald-600",
@@ -108,19 +28,46 @@ const TYPE_COLORS: Record<string, string> = {
   Destination: "bg-violet-50 text-violet-600",
 };
 
-
 function SavedContent() {
   const [items, setItems] = useState<SavedItem[]>([]);
   const [filter, setFilter] = useState<string>("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setItems(loadSavedItems());
+  const fetchItems = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/saved-trips`, {
+        headers: getAuthHeaders(),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setItems(data);
+      } else {
+        setError("Failed to load saved items");
+      }
+    } catch {
+      setError("Unable to connect to server");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const removeItem = (id: string) => {
-    const updated = items.filter((item) => item.id !== id);
-    setItems(updated);
-    persistItems(updated);
+  useEffect(() => {
+    fetchItems();
+  }, [fetchItems]);
+
+  const removeItem = async (id: string) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/saved-trips/${id}`, {
+        method: "DELETE",
+        headers: getAuthHeaders(),
+      });
+      if (res.ok) {
+        setItems((prev) => prev.filter((item) => item.id !== id));
+      }
+    } catch {
+      // Handle error visually if needed
+    }
   };
 
   const types = ["All", ...new Set(items.map((i) => i.type))];
@@ -162,7 +109,24 @@ function SavedContent() {
           </div>
         )}
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="text-center">
+              <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" />
+              <p className="mt-4 text-sm text-slate-400">Loading your saved items...</p>
+            </div>
+          </div>
+        ) : error ? (
+          <div className="rounded-xl border border-red-200 bg-red-50 px-6 py-4 text-sm text-red-600">
+            {error}
+            <button
+              onClick={fetchItems}
+              className="ml-3 font-semibold underline hover:text-red-700"
+            >
+              Retry
+            </button>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-50">
               <PiBookmarkSimpleFill className="h-8 w-8 text-violet-300" />
