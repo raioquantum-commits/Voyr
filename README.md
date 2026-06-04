@@ -12,7 +12,7 @@ checkout.
 ┌─────────────┐     ┌──────────────────┐     ┌──────────────────┐
 │   Frontend   │────▶│  Gateway (CF)    │────▶│     Backend      │
 │  Next.js 15  │     │  JWT + Routing   │     │  Express + TS    │
-│  React 19    │     │  Cloudflare      │     │  16 Modules      │
+│  React 19    │     │  Cloudflare      │     │  17 Modules      │
 │  Tailwind    │     │  Worker          │     │  PostgreSQL      │
 └─────────────┘     └──────────────────┘     └──────────────────┘
                                                      │
@@ -73,14 +73,14 @@ checkout.
 - **Trips** — Dynamic list from conversations API with delete, loading/empty
   states
 - **Bookings** — Dynamic table from conversations API
-- **Saved** — localStorage-persisted wishlist with filter tabs
+- **Saved** — Backend-persisted wishlist with filter tabs
 - **Notifications** — Derived from conversation activity with mark-as-read
 - **Travel Visa** — Standalone visa checker, destination detail pages, admin
   panel, comparison view
 - **Login / Verify** — Email OTP authentication
-- **Shared Trip** — Public read-only view at `/chat/shared/[token]`
+- **Shared Trip** — Public read-only view at `/chat/shared?token=...`
 
-### Backend Modules (16)
+### Backend Modules (17)
 
 | Module           | Purpose                                                                    |
 | ---------------- | -------------------------------------------------------------------------- |
@@ -100,6 +100,7 @@ checkout.
 | `geoapify`       | Geocoding and location services                                            |
 | `makcorps`       | Hotel pricing data integration                                             |
 | `tinyfish`       | Third-party travel API abstraction                                         |
+| `saved-trips`    | Wishlist persistence for trips                                             |
 
 ### Infrastructure
 
@@ -169,7 +170,7 @@ tripora/
 │       ├── travel-visa/   # Visa checker (main, detail, compare, admin)
 │       ├── trips/         # Dynamic trips list
 │       ├── bookings/      # Dynamic bookings table
-│       ├── saved/         # Wishlist with localStorage
+│       ├── saved/         # Wishlist persistence via backend API
 │       ├── notifications/ # Activity notifications
 │       ├── login/         # Email OTP login
 │       ├── verify/        # OTP verification
@@ -179,7 +180,7 @@ tripora/
 │       ├── index.ts       # Server setup, routes, middleware
 │       ├── db/            # PostgreSQL pool + 11 migrations
 │       ├── infra/         # Auth, idempotency, state machine, retry, metrics
-│       └── modules/       # 16 domain modules
+│       └── modules/       # 17 domain modules
 ├── gateway/               # Cloudflare Worker
 │   └── src/index.ts       # JWT validation, routing, metadata
 └── infra/                 # Queue + R2 config

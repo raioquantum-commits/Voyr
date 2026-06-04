@@ -59,6 +59,7 @@ microservices, all sharing a single PostgreSQL database.
                               │  │ tinyfish      │ │
                               │  │ travel-visa   │ │
                               │  │ admin-ops     │ │
+                              │  │ saved-trips   │ │
                               │  └───────────────┘ │
                               └─────────┬─────────┘
                                         │
@@ -191,7 +192,7 @@ tripora/
 │       ├── travel-visa/      # Visa checker pages (main, detail, admin, compare)
 │       ├── trips/            # Trip list page
 │       ├── bookings/         # Booking list page
-│       ├── saved/            # Wishlist page
+│       ├── saved/            # Wishlist persistence via backend API
 │       ├── notifications/    # Notification center
 │       ├── login/            # Email OTP login page
 │       ├── verify/           # OTP verification page
@@ -214,7 +215,7 @@ tripora/
 │       │   ├── logger.ts              # Structured JSON logger
 │       │   ├── request-context.middleware.ts # AsyncLocalStorage
 │       │   └── validation.ts          # Request validation helpers
-│       └── modules/          # Domain modules (16 total)
+│       └── modules/          # Domain modules (17 total)
 │           ├── admin-ops/    # Admin dashboard queries
 │           ├── ai-gateway/   # AI streaming + tool calling
 │           ├── auth/         # OTP login, JWT tokens
@@ -229,6 +230,7 @@ tripora/
 │           ├── package/      # Trip package CRUD
 │           ├── payment/      # Stripe/Razorpay
 │           ├── quote/        # Immutable pricing
+│           ├── saved-trips/  # Wishlist persistence
 │           ├── tinyfish/     # Third-party API abstraction
 │           └── travel-visa/  # Visa requirement checker
 │
