@@ -11,8 +11,9 @@ interface AuthState {
 interface AuthContextValue extends AuthState {
   login: (email: string) => Promise<void>;
   verifyOtp: (email: string, otp: string) => Promise<void>;
+  loginWithGoogle: (credential: string) => Promise<void>;
   refreshAccessToken: () => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -133,6 +134,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState({ isAuthenticated: true, isLoading: false, user: { email } });
   }, []);
 
+  const loginWithGoogle = useCallback(async (credential: string) => {
+    const res = await fetch(`${API_BASE_URL}/auth/google`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ credential }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.message || "Google sign in failed");
+    }
+    const { access_token, refresh_token } = await res.json();
+    storeTokens(access_token, refresh_token);
+    
+    // Extract email from payload
+    const payload = decodeJwtPayload(access_token);
+    const email = payload?.email as string || "user@gmail.com";
+    
+    storeUser({ email });
+    setState({ isAuthenticated: true, isLoading: false, user: { email } });
+  }, []);
+
   const refreshAccessToken = useCallback(async () => {
     const { refreshToken } = getStoredTokens();
     if (!refreshToken) {
@@ -159,13 +181,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    const { refreshToken } = getStoredTokens();
+    if (refreshToken) {
+      try {
+        await fetch(`${API_BASE_URL}/auth/logout`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+      } catch (err) {
+        console.error("Failed to revoke refresh token", err);
+      }
+    }
     clearTokens();
     setState({ isAuthenticated: false, isLoading: false, user: null });
   }, []);
 
   return (
-    <AuthContext.Provider value={{ ...state, login, verifyOtp, refreshAccessToken, logout }}>
+    <AuthContext.Provider value={{ ...state, login, verifyOtp, loginWithGoogle, refreshAccessToken, logout }}>
       {children}
     </AuthContext.Provider>
   );

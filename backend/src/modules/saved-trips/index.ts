@@ -29,7 +29,7 @@ router.get('/', async (req: Request, res: Response) => {
     }));
 
     res.json(formatted);
-  } catch (_error) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch saved trips' });
   }
 });
@@ -59,7 +59,7 @@ router.post('/', async (req: Request, res: Response) => {
       image: item?.image,
       savedAt: item?.created_at,
     });
-  } catch (_error) {
+  } catch {
     res.status(500).json({ error: 'Failed to save trip' });
   }
 });
@@ -76,7 +76,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
   try {
     await query('DELETE FROM saved_trips WHERE id = $1 AND user_id = $2', [id, userId]);
     res.status(204).send();
-  } catch (_error) {
+  } catch {
     res.status(500).json({ error: 'Failed to delete saved trip' });
   }
 });

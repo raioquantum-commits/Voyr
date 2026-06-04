@@ -13,9 +13,9 @@ import crypto from 'node:crypto';
 import { query, queryOne, transaction } from '../../db/index.js';
 import { createLogger } from '../../infra/index.js';
 import { UnauthorizedError } from '../../infra/error-handler.js';
+import { OAuth2Client } from 'google-auth-library';
 
 const logger = createLogger('auth-service');
-
 
 export interface LoginResponse {
   success: boolean;
@@ -42,9 +42,10 @@ export interface AuthService {
   sendOtp(email: string): Promise<LoginResponse>;
   verifyOtp(email: string, otp: string): Promise<VerifyResponse>;
   refreshToken(refreshToken: string): Promise<RefreshResponse>;
+  revokeRefreshToken(refreshToken: string): Promise<void>;
   validateJwt(token: string): Promise<JwtPayload>;
+  loginWithGoogle(idToken: string): Promise<VerifyResponse>;
 }
-
 
 const JWT_SECRET = process.env.JWT_SECRET || (() => {
   if (process.env.NODE_ENV === 'production') {
@@ -56,6 +57,7 @@ const JWT_ACCESS_EXPIRY = process.env.JWT_ACCESS_EXPIRY || '15m';
 const JWT_REFRESH_EXPIRY = process.env.JWT_REFRESH_EXPIRY || '7d';
 const OTP_EXPIRY_MINUTES = parseInt(process.env.OTP_EXPIRY_MINUTES || '10', 10);
 
+const googleClient = new OAuth2Client(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || 'your-google-client-id');
 
 /**
  * Generate a cryptographically random 6-digit OTP.
@@ -66,10 +68,10 @@ function generateOtp(): string {
 }
 
 /**
- * Hash an OTP for storage (we don't store plaintext OTPs).
+ * Hash a string (OTP or refresh token) for storage.
  */
-function hashOtp(otp: string): string {
-  return crypto.createHash('sha256').update(otp).digest('hex');
+function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
 }
 
 /**
@@ -93,7 +95,6 @@ function signRefreshToken(userId: string, email: string): string {
     { expiresIn: JWT_REFRESH_EXPIRY },
   );
 }
-
 
 /**
  * Send OTP email via Resend.
@@ -130,28 +131,20 @@ async function sendOtpEmail(email: string, otp: string): Promise<void> {
   logger.info('OTP email sent', { email });
 }
 
-
 export function createAuthService(): AuthService {
   return {
-    /**
-     * Send a 6-digit OTP to the given email.
-     * Creates the user if they don't exist (upsert).
-     * Stores hashed OTP with expiry timestamp.
-     */
     async sendOtp(email: string): Promise<LoginResponse> {
       const otp = generateOtp();
-      const otpHash = hashOtp(otp);
+      const otpHash = hashToken(otp);
       const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
 
       await transaction(async (client) => {
-        // Upsert user — create if not exists
         await client.query(
           `INSERT INTO users (email) VALUES ($1)
            ON CONFLICT (email) DO NOTHING`,
           [email],
         );
 
-        // Store OTP (upsert into otp_codes table)
         await client.query(
           `INSERT INTO otp_codes (email, otp_hash, expires_at)
            VALUES ($1, $2, $3)
@@ -160,19 +153,14 @@ export function createAuthService(): AuthService {
         );
       });
 
-      // Send email (outside transaction — side effect)
       await sendOtpEmail(email, otp);
 
       logger.info('OTP sent', { email });
       return { success: true, message: 'Verification code sent to your email' };
     },
 
-    /**
-     * Verify OTP and issue JWT tokens.
-     * Returns generic error on failure to avoid revealing email existence.
-     */
     async verifyOtp(email: string, otp: string): Promise<VerifyResponse> {
-      const otpHash = hashOtp(otp);
+      const otpHash = hashToken(otp);
 
       const record = await queryOne<{
         email: string;
@@ -184,12 +172,10 @@ export function createAuthService(): AuthService {
         [email],
       );
 
-      // Generic error — do not reveal whether email exists
       if (!record) {
         throw new UnauthorizedError('Invalid credentials');
       }
 
-      // Check max attempts (prevent brute force)
       if (record.attempts >= 5) {
         throw new UnauthorizedError('Too many attempts. Please request a new code.');
       }
@@ -207,7 +193,6 @@ export function createAuthService(): AuthService {
         throw new UnauthorizedError('Invalid credentials');
       }
 
-      // OTP valid — fetch user and issue tokens
       const user = await queryOne<{ id: string; email: string }>(
         `SELECT id, email FROM users WHERE email = $1`,
         [email],
@@ -217,13 +202,18 @@ export function createAuthService(): AuthService {
         throw new UnauthorizedError('Invalid credentials');
       }
 
-      // Clean up used OTP
       await query(`DELETE FROM otp_codes WHERE email = $1`, [email]);
 
       const accessToken = signAccessToken(user.id, user.email);
       const refreshToken = signRefreshToken(user.id, user.email);
 
-      logger.info('User authenticated', { userId: user.id });
+      await query(
+        `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+         VALUES ($1, $2, $3)`,
+        [user.id, hashToken(refreshToken), new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)]
+      );
+
+      logger.info('User authenticated via OTP', { userId: user.id });
 
       return {
         access_token: accessToken,
@@ -231,9 +221,6 @@ export function createAuthService(): AuthService {
       };
     },
 
-    /**
-     * Validate a refresh token and issue a new access token.
-     */
     async refreshToken(refreshToken: string): Promise<RefreshResponse> {
       try {
         const payload = jwt.verify(refreshToken, JWT_SECRET) as jwt.JwtPayload & { type?: string };
@@ -242,7 +229,18 @@ export function createAuthService(): AuthService {
           throw new UnauthorizedError('Invalid refresh token');
         }
 
-        // Verify user still exists
+        const tokenHash = hashToken(refreshToken);
+
+        const record = await queryOne<{ id: string; revoked_at: Date | null }>(
+          `SELECT id, revoked_at FROM refresh_tokens WHERE token_hash = $1`,
+          [tokenHash]
+        );
+
+        if (!record || record.revoked_at) {
+          // Token reused or revoked, could be a security risk. Best practice is to revoke all user's tokens, but here we just deny
+          throw new UnauthorizedError('Refresh token revoked or invalid');
+        }
+
         const user = await queryOne<{ id: string; email: string }>(
           `SELECT id, email FROM users WHERE id = $1`,
           [payload.sub],
@@ -261,15 +259,79 @@ export function createAuthService(): AuthService {
       }
     },
 
-    /**
-     * Decode and verify a JWT access token.
-     */
+    async revokeRefreshToken(refreshToken: string): Promise<void> {
+      const tokenHash = hashToken(refreshToken);
+      await query(
+        `UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = $1`,
+        [tokenHash]
+      );
+    },
+
     async validateJwt(token: string): Promise<JwtPayload> {
       try {
         const payload = jwt.verify(token, JWT_SECRET) as JwtPayload;
         return payload;
       } catch {
         throw new UnauthorizedError('Invalid or expired token');
+      }
+    },
+
+    async loginWithGoogle(idToken: string): Promise<VerifyResponse> {
+      try {
+        const ticket = await googleClient.verifyIdToken({
+          idToken,
+          audience: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || 'your-google-client-id',
+        });
+        const payload = ticket.getPayload();
+        if (!payload || !payload.email) {
+          throw new UnauthorizedError('Invalid Google token payload');
+        }
+        
+        const email = payload.email.toLowerCase();
+        const { sub, name, picture } = payload;
+
+        const user = await transaction(async (tx) => {
+          await tx.query(
+            `INSERT INTO users (email, google_id, auth_provider, display_name, avatar_url)
+             VALUES ($1, $2, 'google', $3, $4)
+             ON CONFLICT (email) DO UPDATE 
+             SET google_id = EXCLUDED.google_id,
+                 auth_provider = 'google',
+                 display_name = COALESCE(users.display_name, EXCLUDED.display_name),
+                 avatar_url = COALESCE(users.avatar_url, EXCLUDED.avatar_url)`,
+            [email, sub, name, picture]
+          );
+
+          const result = await tx.query<{ id: string; email: string }>(
+            `SELECT id, email FROM users WHERE email = $1`,
+            [email]
+          );
+          return result.rows[0];
+        });
+
+        if (!user) {
+          throw new UnauthorizedError('Failed to create or fetch user');
+        }
+
+        const accessToken = signAccessToken(user.id, user.email);
+        const refreshToken = signRefreshToken(user.id, user.email);
+
+        await query(
+          `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+           VALUES ($1, $2, $3)`,
+          [user.id, hashToken(refreshToken), new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)]
+        );
+
+        logger.info('User authenticated via Google', { userId: user.id });
+
+        return {
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        };
+      } catch (err) {
+        if (err instanceof UnauthorizedError) throw err;
+        logger.error('Google auth failed', { error: err });
+        throw err;
       }
     },
   };

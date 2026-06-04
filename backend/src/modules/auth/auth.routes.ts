@@ -22,7 +22,11 @@ function validateEmail(email: unknown): string {
   if (typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
     throw new ValidationError('Invalid email format');
   }
-  return email.trim().toLowerCase();
+  const cleaned = email.trim().toLowerCase();
+  if (cleaned.length > 254) {
+    throw new ValidationError('Invalid email');
+  }
+  return cleaned;
 }
 
 function validateOtp(otp: unknown): string {
@@ -81,6 +85,39 @@ router.post('/refresh', async (req: Request, res: Response, next: NextFunction) 
     const refreshToken = validateRefreshToken(req.body.refresh_token);
     const result = await authService.refreshToken(refreshToken);
     res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /auth/google
+ * Body: { credential: string }
+ * Response: { access_token: string, refresh_token: string }
+ */
+router.post('/google', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { credential } = req.body;
+    if (typeof credential !== 'string' || credential.trim().length === 0) {
+      throw new ValidationError('Google credential is required');
+    }
+    const result = await authService.loginWithGoogle(credential.trim());
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /auth/logout
+ * Body: { refresh_token: string }
+ * Response: { success: boolean }
+ */
+router.post('/logout', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const token = validateRefreshToken(req.body.refresh_token);
+    await authService.revokeRefreshToken(token);
+    res.status(200).json({ success: true });
   } catch (err) {
     next(err);
   }
