@@ -2,7 +2,10 @@
 
 ## Overview
 
-Tripora is a three-tier monorepo: a Next.js frontend, a Cloudflare Worker gateway, and an Express backend. The backend follows a **modular monolith** pattern — domain logic is organized into independent modules rather than microservices, all sharing a single PostgreSQL database.
+Tripora is a three-tier monorepo: a Next.js frontend, a Cloudflare Worker
+gateway, and an Express backend. The backend follows a **modular monolith**
+pattern — domain logic is organized into independent modules rather than
+microservices, all sharing a single PostgreSQL database.
 
 ## System Architecture
 
@@ -62,7 +65,7 @@ Tripora is a three-tier monorepo: a Next.js frontend, a Cloudflare Worker gatewa
                               ┌─────────▼─────────┐
                               │    PostgreSQL      │
                               │    28+ tables      │
-                              │    9 migrations    │
+                              │    11 migrations   │
                               └───────────────────┘
 ```
 
@@ -126,8 +129,8 @@ Every user message + AI response is saved to the conversations table.
 Conversations survive page reloads and can be shared via tokens.
 
 Frontend:
-  useStreamChat hook manages SSE connection and message state.
-  On reload, loads messages from GET /conversations/:id/messages.
+  The chat state is orchestrated by the `useStreamChat` hook, which combines `useConversations`, `useStreamSSE`, and `useBooking`.
+  Conversation loading and persistence are triggered via a `useEffect` hook in `chat/page.tsx` observing URL search parameters, loading history via `GET /conversations/:id/messages`.
 
 Backend:
   conversation module stores all messages with roles + tool_calls.
@@ -137,34 +140,41 @@ Backend:
 ## Key Design Decisions
 
 ### 1. Modular Monolith over Microservices
+
 - Single deployment unit (Docker container) simplifies operations
 - Shared database with foreign keys maintains data integrity
 - Module boundaries enforced at the code level via route/service separation
 - Easy to extract into microservices later if needed
 
 ### 2. Gateway Pattern (Cloudflare Worker)
+
 - JWT validation at the edge — unauthenticated requests never reach the backend
-- Public endpoints (/auth/login, /auth/verify, /webhook/*) bypass auth
+- Public endpoints (/auth/login, /auth/verify, /webhook/\*) bypass auth
 - Request metadata (x-request-id, x-timestamp) attached for tracing
 - Can route to different backends or implement A/B testing
 
 ### 3. State Machine for Bookings
+
 - 17 discrete states (DRAFT → PENDING → CONFIRMED → ACTIVE → ...)
 - Validated transitions prevent illegal state changes
 - Idempotency keys prevent duplicate operations
 - Property-based tests verify state machine invariants
 
 ### 4. Immutable Quotes
+
 - Quotes are write-once: a database trigger prevents updates
 - Quotes expire after 48 hours (checked on read)
 - Fresh pricing must regenerate a new quote
 
 ### 5. SSE + Tool Calling for AI
+
 - Server-Sent Events stream tokens to the frontend in real-time
 - Tool calls are executed server-side (not delegated to the client)
-- Each tool call produces structured data that the frontend renders as a React component
+- Each tool call produces structured data that the frontend renders as a React
+  component
 
 ### 6. Idempotency Layer
+
 - Prevents double charges, duplicate bookings, and duplicate document generation
 - Idempotency keys stored in a dedicated table with expiry
 - Property-based tests ensure correctness under concurrent access
@@ -232,25 +242,34 @@ tripora/
 
 ## Module Pattern
 
-Each backend module follows a consistent structure:
+Each backend module follows a consistent structure using **Dependency
+Injection**:
 
 ```
 module-name/
-├── index.ts             # Re-exports public API (routes, types)
-├── module-name.routes.ts    # Express route handlers
-└── module-name.service.ts   # Business logic + DB queries
+├── index.ts                 # Re-exports public API (routes, types), wires up dependencies
+├── module-name.routes.ts    # Express route handlers, accepts injected service/callbacks
+└── module-name.service.ts   # Business logic + DB queries, exports a factory function
 ```
 
-- Routes define HTTP methods and middleware
-- Services contain all business logic and database calls
-- The `index.ts` barrel file exports routes for mounting in `src/index.ts`
+- Services are created via factory functions (e.g.,
+  `createBookingService({ callbacks })`), accepting external module dependencies
+  via injected callbacks.
+- Routes define HTTP methods and middleware, and receive the instantiated
+  service.
+- The `index.ts` barrel file constructs the module by wiring it up and passing
+  necessary cross-module callbacks (e.g., payment webhook handlers triggering
+  booking logic, booking confirm triggering document generation). This decoupled
+  approach completely avoids circular dependencies.
 
 ## Security Architecture
 
 1. **Authentication:** Email OTP → JWT access/refresh tokens
 2. **Gateway:** Validates JWT at the edge before requests reach backend
 3. **Backend Auth:** Global `requireAuth` middleware checks `x-user-id` header
-4. **Admin Auth:** `requireAdmin` middleware checks `x-admin-id` header on admin routes
-5. **Public endpoints:** `/health`, `/metrics`, `/auth/login`, `/auth/verify`, `/webhook/*`
+4. **Admin Auth:** `requireAdmin` middleware checks `x-admin-id` header on admin
+   routes
+5. **Public endpoints:** `/health`, `/metrics`, `/auth/login`, `/auth/verify`,
+   `/webhook/*`
 6. **Webhook security:** HMAC signature validation on payment webhooks
 7. **Idempotency:** Prevents duplicate processing of payment/bookings
