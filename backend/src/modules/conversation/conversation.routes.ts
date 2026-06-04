@@ -53,8 +53,9 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = requireString(req.headers['x-user-id'] as string, 'x-user-id header');
     const limit = Math.min(parseInt(req.query.limit as string, 10) || 20, 50);
+    const archived = req.query.archived === 'true';
 
-    const conversations = await conversationService.listConversations(userId, limit);
+    const conversations = await conversationService.listConversations(userId, limit, archived);
     res.status(200).json(conversations);
   } catch (err) {
     next(err);

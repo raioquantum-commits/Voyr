@@ -26,6 +26,7 @@ export interface UseConversationsReturn {
   loadConversation: (conversationId: string) => Promise<ChatMessage[] | null>;
   setActiveConversationId: (id: string | null) => void;
   resetConversation: () => void;
+  updateConversationHistory: (updater: (prev: { role: string; content: string }[]) => { role: string; content: string }[]) => void;
 }
 
 export function useConversations(apiBaseUrl: string): UseConversationsReturn {
@@ -145,6 +146,10 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
     ];
   }, []);
 
+  const updateConversationHistory = useCallback((updater: (prev: { role: string; content: string }[]) => { role: string; content: string }[]) => {
+    conversationHistoryRef.current = updater(conversationHistoryRef.current);
+  }, []);
+
   // Load conversations on mount
   useEffect(() => {
     refreshConversations();
@@ -160,5 +165,6 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
     loadConversation,
     setActiveConversationId,
     resetConversation,
+    updateConversationHistory,
   };
 }

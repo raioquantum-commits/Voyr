@@ -12,6 +12,7 @@ import { createGeoapifyService } from '../geoapify/geoapify.service.js';
 import { createMakcorpsService } from '../makcorps/makcorps.service.js';
 import { createAviationStackService } from '../aviation-stack/aviation-stack.service.js';
 import { createTinyFishService } from '../tinyfish/tinyfish.service.js';
+import { createConversationService } from '../conversation/conversation.service.js';
 import type { ChatMessage, UserPreferences } from './ai-gateway.service.js';
 
 const router = Router();
@@ -24,6 +25,7 @@ const geoapifyService = createGeoapifyService();
 const makcorpsService = createMakcorpsService();
 const aviationStackService = createAviationStackService();
 const tinyfishService = createTinyFishService();
+const conversationService = createConversationService();
 
 function requireString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
@@ -308,6 +310,8 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
     res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'message is required' } });
     return;
   }
+  
+  const conversationId = req.body.conversation_id as string | undefined;
 
   let conversationHistory: ChatMessage[] = Array.isArray(req.body.conversation_history)
     ? req.body.conversation_history.filter(
@@ -331,6 +335,14 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
   const userId = req.headers['x-user-id'] as string;
 
   try {
+    if (conversationId) {
+      const userMessageCount = await conversationService.getMessageCount(conversationId, 'user');
+      if (userMessageCount >= 20) {
+        res.status(403).json({ message: 'You have reached the maximum of 20 messages for this trip. Please upgrade your plan to continue.' });
+        return;
+      }
+    }
+
     const contextData = await fetchContextData(message);
     if (contextData) {
       conversationHistory = [

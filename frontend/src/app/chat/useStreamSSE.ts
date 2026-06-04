@@ -73,16 +73,18 @@ export function useStreamSSE(apiBaseUrl: string): UseStreamSSEReturn {
           body: JSON.stringify({
             message: fullContent,
             conversation_history: conversationHistory,
+            conversation_id: options?.conversationId,
           }),
           signal: abortController.signal,
         });
 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(
-            (errorData as { message?: string }).message ||
-              `Request failed with status ${response.status}`,
-          );
+          const errMsg =
+            errorData.message ||
+            (errorData.error && errorData.error.message) ||
+            `Request failed with status ${response.status}`;
+          throw new Error(errMsg);
         }
 
         const reader = response.body?.getReader();

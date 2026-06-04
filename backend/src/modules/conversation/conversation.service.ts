@@ -66,6 +66,7 @@ export interface ConversationService {
   listConversations(userId: string, limit?: number): Promise<ConversationListItem[]>;
   getConversation(conversationId: string): Promise<Conversation>;
   getMessages(conversationId: string, limit?: number): Promise<ConversationMessage[]>;
+  getMessageCount(conversationId: string, role?: string): Promise<number>;
   appendMessage(conversationId: string, data: AppendMessageRequest): Promise<ConversationMessage>;
   updateTitle(conversationId: string, title: string): Promise<void>;
   updateDestination(conversationId: string, destination: string): Promise<void>;
@@ -132,6 +133,17 @@ export function createConversationService(): ConversationService {
          LIMIT $2`,
         [conversationId, limit],
       );
+    },
+
+    async getMessageCount(conversationId: string, role?: string): Promise<number> {
+      let queryStr = `SELECT COUNT(*)::int as count FROM conversation_messages WHERE conversation_id = $1`;
+      const params: any[] = [conversationId];
+      if (role) {
+        queryStr += ` AND role = $2`;
+        params.push(role);
+      }
+      const result = await queryOne<{ count: number }>(queryStr, params);
+      return result?.count || 0;
     },
 
     async appendMessage(conversationId: string, data: AppendMessageRequest): Promise<ConversationMessage> {

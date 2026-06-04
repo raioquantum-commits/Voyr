@@ -170,10 +170,10 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
           conv.persistMessage(conv.activeConversationId || "", "assistant", fullText, toolCalls);
 
           // Update conversation history
-          conv.conversationHistoryRef.current = [
-            ...conv.conversationHistoryRef.current,
+          conv.updateConversationHistory((prev) => [
+            ...prev,
             { role: "assistant", content: fullText || "(tool calls only)" },
-          ];
+          ]);
 
           // Refresh sidebar
           conv.refreshConversations();
@@ -206,10 +206,10 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
         imageUrl,
       };
       setMessages((prev) => [...prev, userMsg]);
-      conv.conversationHistoryRef.current = [
-        ...conv.conversationHistoryRef.current,
+      conv.updateConversationHistory((prev) => [
+        ...prev,
         { role: "user", content: fullContent },
-      ];
+      ]);
 
       // Persist user message (best-effort)
       conv.persistMessage(convId, "user", fullContent);
@@ -233,6 +233,7 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
         fullContent,
         conv.conversationHistoryRef.current.slice(0, -1),
         callbacks,
+        { conversationId: convId }
       );
     },
     [conv, sse, buildSSECallbacks],
@@ -247,10 +248,10 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
           : msg,
       ),
     );
-    conv.conversationHistoryRef.current = [
-      ...conv.conversationHistoryRef.current,
+    conv.updateConversationHistory((prev) => [
+      ...prev,
       { role: "assistant", content: "(response stopped by user)" },
-    ];
+    ]);
   }, [sse, conv]);
 
   const clearError = sse.clearError;
@@ -305,7 +306,7 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
       );
 
       // Apply the computed state immutably
-      conv.conversationHistoryRef.current = newHistory;
+      conv.updateConversationHistory(() => newHistory);
       setMessages(newMessages);
 
       sendMessage(userMessage);
