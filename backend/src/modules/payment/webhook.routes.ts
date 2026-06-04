@@ -11,10 +11,15 @@
 import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createPaymentService } from './payment.service.js';
+import { createBookingService } from '../booking/booking.service.js';
 import { ValidationError } from '../../infra/error-handler.js';
 
 const router = Router();
-const paymentService = createPaymentService();
+const bookingService = createBookingService();
+const paymentService = createPaymentService(
+  bookingService.createBooking,
+  bookingService.createPaymentTrackingBooking
+);
 
 function requireString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {

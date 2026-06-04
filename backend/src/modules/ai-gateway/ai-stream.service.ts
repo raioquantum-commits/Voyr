@@ -273,6 +273,8 @@ async function streamAnthropic(
   let currentToolName = '';
   let currentToolId = '';
   let currentToolInput = '';
+  const toolCalls: Map<number, { id: string; name: string; arguments: string }> = new Map();
+  let toolCallIndex = 0;
 
   for await (const data of iterSSEDataLines(reader, decoder)) {
     try {
@@ -304,6 +306,11 @@ async function streamAnthropic(
                 type: 'tool_call',
                 data: { id: currentToolId, name: currentToolName, arguments: args },
               });
+              toolCalls.set(toolCallIndex++, {
+                id: currentToolId,
+                name: currentToolName,
+                arguments: currentToolInput,
+              });
             } catch {
               logger.warn('Failed to parse Anthropic tool input', { name: currentToolName });
             }
@@ -315,7 +322,7 @@ async function streamAnthropic(
 
         case 'message_stop': {
           const fullText = messages[messages.length - 1]?.content || '';
-          const suggestions = generateSuggestions(new Map(), fullText);
+          const suggestions = generateSuggestions(toolCalls, fullText);
           if (suggestions.length > 0) {
             onEvent({ type: 'suggestions', data: suggestions });
           }

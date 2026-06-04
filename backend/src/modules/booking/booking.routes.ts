@@ -9,11 +9,15 @@
 import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createBookingService } from './booking.service.js';
+import { createDocumentService } from '../documents/document.service.js';
 import { ValidationError } from '../../infra/error-handler.js';
 import { requireAdmin } from '../../infra/admin.middleware.js';
 
 const router = Router();
-const bookingService = createBookingService();
+const documentService = createDocumentService();
+const bookingService = createBookingService(
+  (bookingId, idempotencyKey) => documentService.enqueueGeneration(bookingId, idempotencyKey)
+);
 
 
 function requireString(value: unknown, field: string): string {

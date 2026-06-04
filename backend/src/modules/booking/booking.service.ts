@@ -75,7 +75,13 @@ export interface BookingService {
 }
 
 
-export function createBookingService(): BookingService {
+export interface EnqueueDocumentGenerationCallback {
+  (bookingId: string, idempotencyKey: string): Promise<void>;
+}
+
+export function createBookingService(
+  enqueueDocumentGeneration?: EnqueueDocumentGenerationCallback,
+): BookingService {
   return {
     async createBooking(quoteId: string, idempotencyKey: string): Promise<Booking> {
       const requestHash = JSON.stringify({ quoteId });
@@ -249,11 +255,16 @@ export function createBookingService(): BookingService {
           'system_auto',
         );
 
-        await query(
-          `INSERT INTO document_jobs (booking_id, status)
-           VALUES ($1, 'QUEUED')`,
-          [bookingId],
-        );
+        if (enqueueDocumentGeneration) {
+          const idempotencyKey = `doc_gen_confirm_${bookingId}`;
+          await enqueueDocumentGeneration(bookingId, idempotencyKey);
+        } else {
+          await query(
+            `INSERT INTO document_jobs (booking_id, status)
+             VALUES ($1, 'QUEUED')`,
+            [bookingId],
+          );
+        }
 
         logger.info('Document generation enqueued', { booking_id: bookingId });
       } catch (docError) {

@@ -182,7 +182,7 @@ function TripsContent() {
                       <PiTrashFill className="h-4 w-4" />
                     </button>
                     <a
-                      href="/chat"
+                      href={`/chat?id=${trip.id}`}
                       className="rounded-lg p-2 text-slate-300 transition-colors hover:text-violet-600"
                     >
                       <PiArrowRightBold className="h-5 w-5" />

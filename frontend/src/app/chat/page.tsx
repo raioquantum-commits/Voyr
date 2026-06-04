@@ -41,6 +41,16 @@ function ChatPageContent() {
     }
   }, [searchParams, sendMessage, isStreaming]);
 
+  // Load specific conversation from query param
+  const loadedIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    const idParam = searchParams.get("id");
+    if (idParam && idParam !== loadedIdRef.current) {
+      loadedIdRef.current = idParam;
+      loadConversation(idParam);
+    }
+  }, [searchParams, loadConversation]);
+
   // Derive trip state from messages (reactive right panel)
   const tripState = extractTripState(messages);
 
