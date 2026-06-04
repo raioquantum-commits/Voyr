@@ -9,22 +9,35 @@ import {
 import AppShell from "../components/AppShell";
 import ProtectedRoute from "../auth/ProtectedRoute";
 import type { ConversationListItem } from "@/types/chat";
-import { API_BASE_URL as API_BASE, formatDate, getAuthHeaders } from "../lib/utils";
+import { formatDate } from "../lib/utils";
+import { useApi } from "../auth/context";
+import {
+  getConversationStatusLabel,
+  getConversationStatusStyle,
+  isBookingPipelineStatus,
+} from "../lib/conversation-status";
 
 function BookingsContent() {
+  const { apiFetch } = useApi();
   const [conversations, setConversations] = useState<ConversationListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchBookings = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/conversations?limit=50`, {
-        headers: getAuthHeaders(),
-      });
+      const res = await apiFetch("/conversations?limit=50");
       if (res.ok) {
         const data: ConversationListItem[] = await res.json();
-        // Show conversations that have a destination (indicating trip planning progress)
-        setConversations(data.filter((c) => c.destination));
+        const withProgress = data.filter(
+          (c) => c.destination && (isBookingPipelineStatus(c.status) || c.status === "active"),
+        );
+        setConversations(
+          withProgress.sort((a, b) => {
+            const order = (s: string) =>
+              isBookingPipelineStatus(s) ? 0 : 1;
+            return order(a.status) - order(b.status);
+          }),
+        );
       } else {
         setError("Failed to load bookings");
       }
@@ -33,21 +46,21 @@ function BookingsContent() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [apiFetch]);
 
   useEffect(() => {
     fetchBookings();
   }, [fetchBookings]);
 
   return (
-    <AppShell activePage="Bookings">
+    <AppShell activePage="Bookings" conversations={conversations}>
       <div className="px-10 py-10">
         <div className="mb-8">
           <h1 className="flex items-center gap-3 text-2xl font-bold text-slate-900">
             <PiCalendarCheckFill className="h-7 w-7 text-violet-600" /> Bookings
           </h1>
           <p className="mt-2 text-sm text-slate-500">
-            Track all your confirmed, pending, and past bookings.
+            Trips with packages, quotes, or checkout in progress.
           </p>
         </div>
 
@@ -70,9 +83,9 @@ function BookingsContent() {
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-50">
               <PiPackageFill className="h-8 w-8 text-violet-300" />
             </div>
-            <h3 className="mt-4 font-bold text-slate-500">No bookings yet</h3>
+            <h3 className="mt-4 font-bold text-slate-500">No bookings in progress</h3>
             <p className="mt-2 text-sm text-slate-400">
-              Plan a trip and book it to see your bookings here.
+              Chat with Tripora, then use Book Trip to create a package and checkout.
             </p>
             <a
               href="/chat"
@@ -98,9 +111,6 @@ function BookingsContent() {
                   <th className="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Status
                   </th>
-                  <th className="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Messages
-                  </th>
                   <th className="px-6 py-3.5" />
                 </tr>
               </thead>
@@ -114,18 +124,18 @@ function BookingsContent() {
                     <td className="px-6 py-4 text-slate-500">{c.destination || "—"}</td>
                     <td className="px-6 py-4 text-slate-500">{formatDate(c.updated_at)}</td>
                     <td className="px-6 py-4">
-                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-violet-700">
-                        <span className="h-2 w-2 rounded-full bg-violet-500" />
-                        Planning
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${getConversationStatusStyle(c.status)}`}
+                      >
+                        {getConversationStatusLabel(c.status)}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-slate-400">{c.message_count}</td>
                     <td className="px-6 py-4">
                       <a
-                        href="/chat"
+                        href={`/chat?id=${c.id}`}
                         className="flex items-center gap-1 text-xs font-semibold text-violet-600 hover:text-violet-700"
                       >
-                        <PiReceiptFill className="h-3.5 w-3.5" /> View
+                        <PiReceiptFill className="h-3.5 w-3.5" /> Open trip
                       </a>
                     </td>
                   </tr>

@@ -60,24 +60,28 @@ checkout.
 1. AI calls `create_package` → backend creates real package in DB
 2. AI calls `generate_quote` → backend calculates pricing (base + 18% tax + 10%
    markup + ₹500 fee)
-3. AI calls `start_checkout` → backend creates payment session with checkout URL
-4. Webhook processes payment → auto-creates booking → admin confirmation →
-   document generation
+3. AI calls `start_checkout` → backend returns `checkout_url`, `payment_id`, and
+   `return_url` (built from `FRONTEND_URL`)
+4. User pays via Razorpay; return page at `/payment/return` polls
+   `GET /payment/:id`
+5. Webhook processes payment → booking flow → admin confirmation → documents
 
 ### Pages
 
 - **Landing** — Hero, destinations, features, how-it-works, CTA with interactive
   trip creation form
-- **Chat** — Streaming AI with generative UI, right panel
-  (itinerary/details/map), booking status
+- **Chat** — Streaming AI with generative UI, right panel (itinerary/details/map
+  with Mapbox when configured), booking status
 - **Trips** — Dynamic list from conversations API with delete, loading/empty
   states
-- **Bookings** — Dynamic table from conversations API
+- **Bookings** — Trips in the booking pipeline (conversation status labels)
 - **Saved** — Backend-persisted wishlist with filter tabs
 - **Notifications** — Derived from conversation activity with mark-as-read
-- **Travel Visa** — Standalone visa checker, destination detail pages, admin
-  panel, comparison view
-- **Login / Verify** — Email OTP authentication
+- **Travel Visa** — Checker, destination detail, compare, and admin data panel
+- **Admin Ops** — `/admin/ops` dashboard (pending bookings, failed payments,
+  queues from backend admin routes)
+- **Payment return** — `/payment/return` polls payment status after checkout
+- **Login / Verify** — Email OTP and Google sign-in
 - **Shared Trip** — Public read-only view at `/chat/shared?token=...`
 
 ### Backend Modules (17)
@@ -167,14 +171,17 @@ tripora/
 │   └── src/app/
 │       ├── page.tsx       # Landing page
 │       ├── chat/          # AI chat with streaming + generative UI
-│       ├── travel-visa/   # Visa checker (main, detail, compare, admin)
+│       ├── admin/ops/     # Operations dashboard
+│       ├── payment/return/# Post-checkout status page
+│       ├── travel-visa/   # Visa checker + admin tabs
 │       ├── trips/         # Dynamic trips list
-│       ├── bookings/      # Dynamic bookings table
-│       ├── saved/         # Wishlist persistence via backend API
-│       ├── notifications/ # Activity notifications
-│       ├── login/         # Email OTP login
+│       ├── bookings/      # Booking-pipeline trips
+│       ├── saved/         # Wishlist via API
+│       ├── notifications/ # Activity feed
+│       ├── login/         # OTP + Google
 │       ├── verify/        # OTP verification
-│       └── auth/          # Auth context + ProtectedRoute
+│       ├── auth/          # AuthProvider (apiFetch, adminFetch)
+│       └── lib/           # api-url, payment-pending, format-time, status labels
 ├── backend/               # Express + TypeScript API
 │   └── src/
 │       ├── index.ts       # Server setup, routes, middleware
@@ -188,24 +195,27 @@ tripora/
 
 ## Environment Variables
 
-| Variable               | Required    | Description                                        |
-| ---------------------- | ----------- | -------------------------------------------------- |
-| `DATABASE_URL`         | Yes         | PostgreSQL connection string                       |
-| `JWT_SECRET`           | Yes         | Auth token signing secret                          |
-| `AI_PROVIDER`          | Yes         | `openai` or `anthropic`                            |
-| `OPENAI_API_KEY`       | One of      | OpenAI API key                                     |
-| `ANTHROPIC_API_KEY`    | One of      | Anthropic API key                                  |
-| `PAYMENT_PROVIDER`     | Yes         | `stripe` or `razorpay`                             |
-| `STRIPE_SECRET_KEY`    | Conditional | Stripe secret key                                  |
-| `RESEND_API_KEY`       | Yes         | Email delivery key                                 |
-| `R2_ACCOUNT_ID`        | Conditional | Cloudflare R2 account                              |
-| `R2_ACCESS_KEY_ID`     | Conditional | R2 access key                                      |
-| `R2_SECRET_ACCESS_KEY` | Conditional | R2 secret key                                      |
-| `CORS_ORIGIN`          | No          | Frontend origin (default: `http://localhost:3000`) |
-| `LOG_LEVEL`            | No          | `debug`, `info`, `warn`, `error` (default: `info`) |
+| Variable                 | Required    | Description                                             |
+| ------------------------ | ----------- | ------------------------------------------------------- |
+| `DATABASE_URL`           | Yes         | PostgreSQL connection string                            |
+| `JWT_SECRET`             | Yes         | Auth token signing secret                               |
+| `AI_PROVIDER`            | Yes         | `openai` or `anthropic`                                 |
+| `OPENAI_API_KEY`         | One of      | OpenAI API key                                          |
+| `ANTHROPIC_API_KEY`      | One of      | Anthropic API key                                       |
+| `PAYMENT_WEBHOOK_SECRET` | Yes (prod)  | Razorpay webhook HMAC (`RAZORPAY_WEBHOOK_SECRET` alias) |
+| `FRONTEND_URL`           | Yes (prod)  | Payment return + share links (backend only)             |
+| `RESEND_API_KEY`         | Yes         | Email delivery key                                      |
+| `REDIS_URL`              | Yes         | Required at backend startup                             |
+| `R2_ACCOUNT_ID`          | Conditional | Cloudflare R2 account                                   |
+| `R2_ACCESS_KEY_ID`       | Conditional | R2 access key                                           |
+| `R2_SECRET_ACCESS_KEY`   | Conditional | R2 secret key                                           |
+| `CORS_ORIGIN`            | No          | Frontend origin (default: `http://localhost:3000`)      |
+| `LOG_LEVEL`              | No          | `debug`, `info`, `warn`, `error` (default: `info`)      |
 
-See `backend/.env.example`, `frontend/.env.example`, and `gateway/.env.example`
-for a complete reference.
+See `backend/.env.example`, `frontend/.env.example`, `gateway/.env.example`, and
+root `.env.example` for full lists. Frontend also uses
+`NEXT_PUBLIC_MAPBOX_TOKEN`, `NEXT_PUBLIC_ADMIN_ID`, and
+`NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
 
 ## Deployment
 
@@ -224,8 +234,7 @@ See [docs/deployment.md](./docs/deployment.md) for detailed instructions.
 | [docs/api.md](./docs/api.md)                   | Complete API reference (60+ endpoints)           |
 | [docs/setup.md](./docs/setup.md)               | Development environment setup guide              |
 | [docs/deployment.md](./docs/deployment.md)     | Production deployment instructions               |
-| [CHANGELOG.md](./CHANGELOG.md)                 | Release history                                  |
-| [ROADMAP.md](./ROADMAP.md)                     | Future roadmap and planned features              |
+| [docs/handoff.md](./docs/handoff.md)           | Deployment handoff notes (Cloudflare)            |
 
 ## License
 

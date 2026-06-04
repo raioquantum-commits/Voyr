@@ -3,9 +3,7 @@
 import React, { useState } from "react";
 import { PiCheckCircleFill, PiXBold, PiWarningCircleFill } from "react-icons/pi";
 
-import { getAuthHeaders } from "../lib/utils";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
+import { useApi } from "../auth/context";
 
 interface CorrectionFormProps {
   passportCountry: string;
@@ -27,6 +25,7 @@ const FIELDS = [
 ];
 
 export default function CorrectionForm({ passportCountry, destinationCountry, field, currentValue }: CorrectionFormProps) {
+  const { apiFetch } = useApi();
   const [open, setOpen] = useState(false);
   const [selectedField, setSelectedField] = useState(field || "");
   const [suggestedValue, setSuggestedValue] = useState("");
@@ -41,9 +40,9 @@ export default function CorrectionForm({ passportCountry, destinationCountry, fi
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/travel-visa/corrections`, {
+      const res = await apiFetch("/travel-visa/corrections", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           passport_country: passportCountry,
           destination_country: destinationCountry,

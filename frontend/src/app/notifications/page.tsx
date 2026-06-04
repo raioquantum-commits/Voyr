@@ -27,50 +27,50 @@ interface Notification {
 }
 
 
-import { getAuthHeaders } from "../lib/utils";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
-
-function formatRelativeTime(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins} min ago`;
-  if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? "s" : ""} ago`;
-  if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? "s" : ""} ago`;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
+import { useApi } from "../auth/context";
+import { formatRelativeTime } from "../lib/format-time";
+import { getConversationStatusLabel, isBookingPipelineStatus } from "../lib/conversation-status";
+import {
+  getReadNotificationIds,
+  markNotificationRead,
+  markAllNotificationsRead,
+} from "../lib/notifications-storage";
 
 function conversationsToNotifications(conversations: ConversationItem[]): Notification[] {
-  return conversations.map((c) => ({
-    id: c.id,
-    title: c.destination ? `${c.title} updated` : "New trip started",
-    body: c.last_message
-      ? c.last_message.slice(0, 120) + (c.last_message.length > 120 ? "..." : "")
-      : `Your trip "${c.title}" has ${c.message_count} messages.`,
-    time: formatRelativeTime(c.updated_at),
-    read: false,
-    accent: c.destination ? "bg-violet-500" : "bg-blue-500",
-    conversationId: c.id,
-  }));
+  const readIds = getReadNotificationIds();
+  return conversations.map((c) => {
+    let title = c.destination ? `${c.title} updated` : "New trip started";
+    if (isBookingPipelineStatus(c.status)) {
+      title = `${c.title}: ${getConversationStatusLabel(c.status)}`;
+    }
+    return {
+      id: c.id,
+      title,
+      body: c.last_message
+        ? c.last_message.slice(0, 120) + (c.last_message.length > 120 ? "..." : "")
+        : `Your trip "${c.title}" has ${c.message_count} messages.`,
+      time: formatRelativeTime(c.updated_at),
+      read: readIds.has(c.id),
+      accent: isBookingPipelineStatus(c.status)
+        ? "bg-orange-500"
+        : c.destination
+          ? "bg-violet-500"
+          : "bg-blue-500",
+      conversationId: c.id,
+    };
+  });
 }
 
 
 function NotificationsContent() {
+  const { apiFetch } = useApi();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchNotifications = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/conversations?limit=20`, {
-        headers: getAuthHeaders(),
-      });
+      const res = await apiFetch("/conversations?limit=20");
       if (res.ok) {
         const data: ConversationItem[] = await res.json();
         setNotifications(conversationsToNotifications(data));
@@ -82,7 +82,7 @@ function NotificationsContent() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [apiFetch]);
 
   useEffect(() => {
     fetchNotifications();
@@ -91,17 +91,28 @@ function NotificationsContent() {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const markAllRead = () => {
+    const ids = notifications.map((n) => n.id);
+    markAllNotificationsRead(ids);
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   };
 
   const markRead = (id: string) => {
+    markNotificationRead(id);
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
     );
   };
 
   return (
-    <AppShell activePage="Notifications">
+    <AppShell
+      activePage="Notifications"
+      conversations={notifications.map((n) => ({
+        id: n.id,
+        title: n.title,
+        destination: null,
+        updated_at: new Date().toISOString(),
+      }))}
+    >
       <div className="px-10 py-10">
         <div className="mb-8 flex items-center justify-between">
           <div>
@@ -154,8 +165,9 @@ function NotificationsContent() {
         ) : (
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             {notifications.map((n, i) => (
-              <button
+              <a
                 key={n.id}
+                href={n.conversationId ? `/chat?id=${n.conversationId}` : "/chat"}
                 onClick={() => markRead(n.id)}
                 className={`flex w-full items-start gap-4 px-6 py-4 text-left transition-colors ${
                   i !== notifications.length - 1 ? "border-b border-slate-100" : ""
@@ -181,7 +193,7 @@ function NotificationsContent() {
                   </div>
                   <p className="mt-1 text-sm leading-relaxed text-slate-500">{n.body}</p>
                 </div>
-              </button>
+              </a>
             ))}
           </div>
         )}

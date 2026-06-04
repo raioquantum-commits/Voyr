@@ -4,8 +4,10 @@ import { Suspense, useRef, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import AppShell from "../components/AppShell";
 import type { SidebarConversation } from "../components/AppShell";
+import LoginPromptModal from "../components/LoginPromptModal";
+import { useAuth } from "../auth/context";
 import { useStreamChat } from "./useStreamChat";
-import { getAuthHeaders } from "../lib/utils";
+import { useApi } from "../auth/context";
 import ChatArea from "./components/ChatArea";
 import RightPanel from "./components/RightPanel";
 import { extractTripState } from "./components/chat-types";
@@ -13,6 +15,8 @@ import { extractTripState } from "./components/chat-types";
 
 function ChatPageContent() {
   const searchParams = useSearchParams();
+  const { isAuthenticated } = useAuth();
+  const { apiFetch } = useApi();
   const {
     messages,
     isStreaming,
@@ -25,21 +29,28 @@ function ChatPageContent() {
     stopStreaming,
     resetChat,
     loadConversation,
+    refreshConversations,
     startBooking,
     regenerateMessage,
+    authRequired,
+    clearAuthRequired,
   } = useStreamChat();
 
-  // Auto-send message from query param (from landing page form)
+  const returnPath =
+    typeof window !== "undefined"
+      ? `${window.location.pathname}${window.location.search}`
+      : "/chat";
+
+  // Auto-send message from query param (from landing page form) when signed in
   const autoSentRef = useRef(false);
   useEffect(() => {
     const prefillMessage = searchParams.get("message");
-    if (prefillMessage && !autoSentRef.current && !isStreaming) {
+    if (prefillMessage && !autoSentRef.current && !isStreaming && isAuthenticated) {
       autoSentRef.current = true;
-      // Small delay to let the UI render first
       const timer = setTimeout(() => sendMessage(prefillMessage), 300);
       return () => clearTimeout(timer);
     }
-  }, [searchParams, sendMessage, isStreaming]);
+  }, [searchParams, sendMessage, isStreaming, isAuthenticated]);
 
   // Load specific conversation from query param
   const loadedIdRef = useRef<string | null>(null);
@@ -73,10 +84,8 @@ function ChatPageContent() {
       return;
     }
     try {
-      const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "/api";
-      const res = await fetch(`${apiBaseUrl}/conversations/${activeConversationId}/share`, {
+      const res = await apiFetch(`/conversations/${activeConversationId}/share`, {
         method: "POST",
-        headers: getAuthHeaders(),
       });
       if (res.ok) {
         const data = await res.json();
@@ -88,7 +97,7 @@ function ChatPageContent() {
       console.error('Share link generation failed:', err);
       fallbackCopy();
     }
-  }, [activeConversationId]);
+  }, [activeConversationId, apiFetch]);
 
   return (
     <AppShell
@@ -110,9 +119,17 @@ function ChatPageContent() {
           onBook={startBooking}
           onRegenerate={regenerateMessage}
           tripState={tripState}
+          conversationId={activeConversationId}
+          isAuthenticated={isAuthenticated}
+          onRefreshConversations={refreshConversations}
         />
         <RightPanel tripState={tripState} bookingState={bookingState} />
       </div>
+      <LoginPromptModal
+        open={authRequired}
+        onClose={clearAuthRequired}
+        returnPath={returnPath}
+      />
     </AppShell>
   );
 }

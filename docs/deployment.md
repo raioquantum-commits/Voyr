@@ -74,20 +74,21 @@ node dist/index.js
 
 ### Required Environment Variables
 
-| Variable | Description |
-|----------|-------------|
-| `DATABASE_URL` | Production PostgreSQL URL (use connection pooling) |
-| `JWT_SECRET` | Strong random secret (64+ chars) |
-| `NODE_ENV` | `production` |
-| `CORS_ORIGIN` | Frontend URL (e.g., `https://tripora.pages.dev`) |
-| `AI_PROVIDER` | `openai` or `anthropic` |
-| `OPENAI_API_KEY` | Production API key |
-| `PAYMENT_PROVIDER` | `stripe` or `razorpay` |
-| `STRIPE_SECRET_KEY` | Live Stripe key |
-| `PAYMENT_WEBHOOK_SECRET` | Stripe webhook signing secret |
-| `RESEND_API_KEY` | Production Resend key |
-| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | R2 credentials |
-| `FRONTEND_URL` | Frontend URL (for share links) |
+| Variable                                                      | Description                                                                         |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                | Production PostgreSQL URL (use connection pooling)                                  |
+| `JWT_SECRET`                                                  | Strong random secret (64+ chars)                                                    |
+| `NODE_ENV`                                                    | `production`                                                                        |
+| `CORS_ORIGIN`                                                 | Frontend URL (e.g., `https://tripora.pages.dev`)                                    |
+| `AI_PROVIDER`                                                 | `openai`, `anthropic`, or `openrouter`                                              |
+| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`                        | Production AI key (match provider)                                                  |
+| `PAYMENT_WEBHOOK_SECRET`                                      | Razorpay webhook signing secret (`RAZORPAY_WEBHOOK_SECRET` alias)                   |
+| `PAYMENT_CHECKOUT_BASE_URL`                                   | Razorpay checkout base (default `https://checkout.razorpay.com/pay`)                |
+| `RESEND_API_KEY`                                              | Production Resend key                                                               |
+| `REDIS_URL`                                                   | Redis (required at backend startup)                                                 |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | R2 credentials (documents)                                                          |
+| `FRONTEND_URL`                                                | Frontend URL (share links + payment `return_url`; server-only, not `NEXT_PUBLIC_*`) |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`                                | Google OAuth (backend verifies tokens)                                              |
 
 ## 2. Gateway Deployment (Cloudflare Worker)
 
@@ -102,7 +103,9 @@ npx wrangler secret put BACKEND_ORIGIN
 npm run deploy
 ```
 
-**`wrangler.toml`** configures the worker name, environment variables for dev, and routes. For production, use `wrangler secret put` for sensitive values and `[env.production]` blocks.
+**`wrangler.toml`** configures the worker name, environment variables for dev,
+and routes. For production, use `wrangler secret put` for sensitive values and
+`[env.production]` blocks.
 
 ## 3. Frontend Deployment (Cloudflare Pages)
 
@@ -127,11 +130,13 @@ npx wrangler pages deploy .next
 
 ### Frontend Environment Variables
 
-| Variable | Value |
-|----------|-------|
-| `NEXT_PUBLIC_API_URL` | Gateway URL (e.g., `https://gateway.tripora.workers.dev`) |
-| `NEXT_PUBLIC_APP_URL` | Frontend URL (e.g., `https://tripora.pages.dev`) |
-| `BACKEND_URL` | (Dev only) Direct backend URL |
+| Variable                       | Value                                                        |
+| ------------------------------ | ------------------------------------------------------------ |
+| `NEXT_PUBLIC_API_URL`          | Gateway URL (e.g., `https://gateway.tripora.workers.dev`)    |
+| `NEXT_PUBLIC_APP_URL`          | Frontend URL (e.g., `https://tripora.pages.dev`)             |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google OAuth web client ID                                   |
+| `NEXT_PUBLIC_MAPBOX_TOKEN`     | Mapbox token for chat TripMap (optional)                     |
+| `NEXT_PUBLIC_ADMIN_ID`         | Admin header value for `/admin/ops` and `/travel-visa/admin` |
 
 ## 4. Cloudflare R2 & Queues
 
@@ -203,6 +208,7 @@ jobs:
 ## 7. Environment-Specific Configs
 
 ### Development
+
 ```env
 NODE_ENV=development
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/tripora
@@ -210,6 +216,7 @@ CORS_ORIGIN=http://localhost:3000
 ```
 
 ### Staging
+
 ```env
 NODE_ENV=production
 DATABASE_URL=postgresql://.../tripora_staging
@@ -217,6 +224,7 @@ CORS_ORIGIN=https://staging.tripora.pages.dev
 ```
 
 ### Production
+
 ```env
 NODE_ENV=production
 DATABASE_URL=postgresql://.../tripora_production?sslmode=require

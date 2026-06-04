@@ -17,6 +17,7 @@
 
 import { useState, useCallback } from "react";
 import type { ToolCallData, ChatMessage, BookingState, ConversationListItem } from "@/types/chat";
+import { useAuth } from "../auth/context";
 
 import { useConversations } from "./useConversations";
 import { useStreamSSE, type SSEStreamCallbacks } from "./useStreamSSE";
@@ -85,11 +86,6 @@ function computeRegenerationRollback(
   return { newHistory, newMessages };
 }
 
-interface UseStreamChatOptions {
-  apiBaseUrl?: string;
-  conversationId?: string | null;
-}
-
 interface UseStreamChatReturn {
   messages: ChatMessage[];
   isStreaming: boolean;
@@ -106,18 +102,21 @@ interface UseStreamChatReturn {
   refreshConversations: () => Promise<void>;
   startBooking: () => void;
   regenerateMessage: (messageId: string) => void;
+  authRequired: boolean;
+  clearAuthRequired: () => void;
 }
 
-export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChatReturn {
-  const apiBaseUrl = options.apiBaseUrl || process.env.NEXT_PUBLIC_API_URL || "/api";
+export function useStreamChat(): UseStreamChatReturn {
+  const { isAuthenticated } = useAuth();
+  const [authRequired, setAuthRequired] = useState(false);
 
   // ─── Messages & Suggestions state ───
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
 
   // ─── Sub-hooks ───
-  const conv = useConversations(apiBaseUrl);
-  const sse = useStreamSSE(apiBaseUrl);
+  const conv = useConversations();
+  const sse = useStreamSSE();
   const booking = useBooking();
 
   // ─── SSE callbacks builder ───
@@ -188,6 +187,11 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
     async (message: string, imageUrl?: string) => {
       if (!message.trim() || sse.isStreaming) return;
 
+      if (!isAuthenticated) {
+        setAuthRequired(true);
+        return;
+      }
+
       // Ensure conversation
       const convId = await conv.ensureConversation();
 
@@ -236,7 +240,7 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
         { conversationId: convId }
       );
     },
-    [conv, sse, buildSSECallbacks],
+    [conv, sse, buildSSECallbacks, isAuthenticated],
   );
 
   const stopStreaming = useCallback(() => {
@@ -280,8 +284,12 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
   const refreshConversations = conv.refreshConversations;
 
   const startBooking = useCallback(() => {
+    if (!isAuthenticated) {
+      setAuthRequired(true);
+      return;
+    }
     booking.startBooking(sendMessage);
-  }, [booking, sendMessage]);
+  }, [booking, sendMessage, isAuthenticated]);
 
   const regenerateMessage = useCallback(
     (messageId: string) => {
@@ -331,5 +339,7 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
     refreshConversations,
     startBooking,
     regenerateMessage,
+    authRequired,
+    clearAuthRequired: () => setAuthRequired(false),
   };
 }

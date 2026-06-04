@@ -2,8 +2,10 @@
 
 **Base URL:** `http://localhost:3001` (development) or production backend URL.
 
-**Authentication:** All endpoints require the `x-user-id` header except where
-marked "Public". See [Authentication](#authentication) for details.
+**Authentication:** Protected endpoints require `x-user-id`. When calling the
+backend directly from the frontend, also send
+`Authorization: Bearer <access_token>` (stored after login). Admin routes
+require `x-admin-id` in addition. See [Authentication](#authentication).
 
 ---
 
@@ -12,17 +14,22 @@ marked "Public". See [Authentication](#authentication) for details.
 | Header              | Required On                 | Description                             |
 | ------------------- | --------------------------- | --------------------------------------- |
 | `x-user-id`         | Protected endpoints         | User ID (UUID string)                   |
+| `Authorization`     | Protected (direct API)      | `Bearer <access_token>` from login      |
 | `x-admin-id`        | Admin endpoints             | Admin user ID                           |
 | `x-idempotency-key` | Payment, booking, documents | Prevents duplicate operations           |
 | `x-signature`       | Webhook                     | HMAC signature for webhook verification |
 
-**Public endpoints** (no auth required):
+**Public endpoints** (no `x-user-id` on backend middleware):
 
 - `GET /health`
 - `GET /metrics`
 - `POST /auth/login`
 - `POST /auth/verify`
 - Any path starting with `/webhook/`
+
+Other routes (e.g. `POST /auth/google`, `POST /auth/refresh`, cached
+`/travel-visa/*` reads) may be reachable without `x-user-id` depending on
+gateway rules; the frontend always sends auth headers when logged in.
 
 ---
 
@@ -106,6 +113,36 @@ Refresh an expired access token.
 
 ```json
 { "access_token": "eyJ...", "expires_in": 900 }
+```
+
+### `POST /auth/google`
+
+Sign in with a Google ID token (from the frontend OAuth flow).
+
+**Body**
+
+```json
+{ "credential": "<google-id-token>" }
+```
+
+**Response `200`**
+
+```json
+{
+  "access_token": "eyJ...",
+  "refresh_token": "eyJ...",
+  "expires_in": 900
+}
+```
+
+### `POST /auth/logout`
+
+Revoke a refresh token.
+
+**Body**
+
+```json
+{ "refresh_token": "eyJ..." }
 ```
 
 ---
@@ -294,14 +331,18 @@ Create a payment session (checkout URL).
 
 ```json
 {
-  "session_id": "cs_...",
-  "checkout_url": "https://checkout.stripe.com/pay/..."
+  "checkout_url": "https://checkout.razorpay.com/pay/razorpay_<payment_id>",
+  "payment_id": "uuid",
+  "return_url": "https://your-frontend.com/payment/return?payment_id=uuid"
 }
 ```
 
+`return_url` is built server-side from `FRONTEND_URL` only. The frontend opens
+`checkout_url` in a new tab and links users to `return_url` after payment.
+
 ### `GET /payment/:id`
 
-Get payment details.
+Get payment details (used by `/payment/return` polling).
 
 ---
 
@@ -309,7 +350,7 @@ Get payment details.
 
 ### `POST /webhook/payment`
 
-Process payment provider webhook (Stripe/Razorpay).
+Process payment provider webhook (Razorpay in current implementation).
 
 **Headers:** `x-signature`, `Idempotency-Key`
 
@@ -318,7 +359,7 @@ Process payment provider webhook (Stripe/Razorpay).
 ```json
 {
   "payment_id": "string",
-  "status": "completed",
+  "status": "paid",
   "event": "checkout.session.completed"
 }
 ```
@@ -443,6 +484,10 @@ All endpoints require `x-admin-id` header.
 | GET    | `/admin/document-failures` | Failed document generation jobs       |
 | GET    | `/admin/refund-requests`   | Refund-pending bookings               |
 
+**Frontend:** `/admin/ops` consumes these queues. `POST /booking/confirm` and
+`POST /booking/reject` are only exposed in the UI for the **pending-bookings**
+queue (manual confirmation).
+
 ---
 
 ## 14. Travel Visa — `/travel-visa`
@@ -548,6 +593,9 @@ All endpoints require `x-admin-id` header.
 | PUT    | `/admin/visa/admin/documents`                           | Create/update document           |
 | GET    | `/admin/visa/admin/fees`                                | List fees (`?destination=`)      |
 | PUT    | `/admin/visa/admin/fees`                                | Upsert fee                       |
+
+**Frontend:** `/travel-visa/admin` — tabbed UI (requirements, documents, fees,
+corrections) using `adminFetch` and `NEXT_PUBLIC_ADMIN_ID`.
 
 ---
 

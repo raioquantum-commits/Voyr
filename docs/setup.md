@@ -91,7 +91,23 @@ npx tsx src/db/seed-travel-visa.ts
 | `PAYMENT_PROVIDER`  | Yes      | `stripe` | `stripe` or `razorpay`       |
 | `RESEND_API_KEY`    | Yes      | —        | Email delivery key           |
 
-See `backend/.env.example` for the full 80-variable reference.
+See `backend/.env.example` for the full backend reference.
+
+### Frontend `.env.local`
+
+| Variable                       | Required         | Description                                                    |
+| ------------------------------ | ---------------- | -------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`          | Yes              | Backend or gateway base URL (e.g. `http://localhost:3001`)     |
+| `NEXT_PUBLIC_APP_URL`          | Yes              | Public app URL for metadata (e.g. `http://localhost:3000`)     |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | For Google login | Must match backend Google client ID                            |
+| `NEXT_PUBLIC_MAPBOX_TOKEN`     | For TripMap      | Mapbox token; map shows placeholder if empty                   |
+| `NEXT_PUBLIC_ADMIN_ID`         | Dev admin UI     | Sent as `x-admin-id` on visa/ops admin pages (default `admin`) |
+
+### API client (frontend)
+
+Authenticated requests use `useApi()` from `auth/context.tsx` (`apiFetch` /
+`adminFetch`). The provider wires token refresh on `401`; do not use the removed
+module-level `lib/api.ts` pattern.
 
 ## Running the Project
 

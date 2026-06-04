@@ -1,11 +1,14 @@
 "use client";
 
 import { PiCreditCardFill, PiArrowSquareOutFill, PiCheckCircleFill } from "react-icons/pi";
+import { savePendingPayment } from "../../lib/payment-pending";
 
 interface CheckoutCardProps {
   quote_id: string;
   checkout_url?: string;
   payment_id?: string;
+  return_url?: string;
+  conversation_id?: string;
   success?: boolean;
   error?: string;
 }
@@ -14,9 +17,23 @@ export default function CheckoutCard({
   quote_id,
   checkout_url,
   payment_id,
+  return_url,
+  conversation_id,
   success = true,
   error,
 }: CheckoutCardProps) {
+  const handleCheckout = () => {
+    if (!checkout_url) return;
+    if (payment_id) {
+      savePendingPayment({
+        payment_id,
+        quote_id,
+        conversation_id: conversation_id ?? null,
+      });
+    }
+    window.open(checkout_url, "_blank", "noopener,noreferrer");
+  };
+
   if (!success || error) {
     return (
       <div className="mt-4 overflow-hidden rounded-xl border border-red-200 bg-red-50 shadow-sm">
@@ -45,22 +62,28 @@ export default function CheckoutCard({
               <h3 className="font-bold text-violet-900">Checkout Ready</h3>
               <PiCheckCircleFill className="h-5 w-5 text-violet-500" />
             </div>
-            <p className="mt-0.5 text-sm text-violet-700">
-              Your payment session is ready
-            </p>
+            <p className="mt-0.5 text-sm text-violet-700">Your payment session is ready</p>
           </div>
         </div>
 
         {checkout_url && (
-          <a
-            href={checkout_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-press mt-4 flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-violet-200 transition-all duration-200 hover:bg-violet-700 hover:shadow-lg hover:shadow-violet-300 hover:scale-[1.02]"
+          <button
+            type="button"
+            onClick={handleCheckout}
+            className="btn-press mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-violet-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-violet-200 transition-all duration-200 hover:bg-violet-700 hover:shadow-lg hover:shadow-violet-300 hover:scale-[1.02]"
           >
             <PiCreditCardFill className="h-4 w-4" />
             Proceed to Payment
             <PiArrowSquareOutFill className="h-4 w-4" />
+          </button>
+        )}
+
+        {return_url && (
+          <a
+            href={return_url}
+            className="mt-3 block text-center text-xs font-semibold text-violet-600 underline hover:text-violet-800"
+          >
+            After payment, view status
           </a>
         )}
 

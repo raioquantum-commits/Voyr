@@ -53,6 +53,7 @@ export interface CreatePaymentSessionRequest {
 export interface CreatePaymentSessionResponse {
   checkout_url: string;
   payment_id: string;
+  return_url: string;
 }
 
 export interface PaymentWebhookPayload {
@@ -74,9 +75,14 @@ export interface PaymentService {
 
 
 const PAYMENT_PROVIDER = 'razorpay';
-const PAYMENT_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || '';
+const PAYMENT_WEBHOOK_SECRET =
+  process.env.PAYMENT_WEBHOOK_SECRET || process.env.RAZORPAY_WEBHOOK_SECRET || '';
 const PAYMENT_CHECKOUT_BASE_URL = process.env.PAYMENT_CHECKOUT_BASE_URL || 'https://checkout.razorpay.com/pay';
 
+function buildPaymentReturnUrl(paymentId: string): string {
+  const frontendBase = process.env.FRONTEND_URL || 'http://localhost:3000';
+  return `${frontendBase.replace(/\/$/, '')}/payment/return?payment_id=${encodeURIComponent(paymentId)}`;
+}
 
 /**
  * Generate HMAC-SHA256 signature for webhook validation.
@@ -264,6 +270,7 @@ export function createPaymentService(
         const response: CreatePaymentSessionResponse = {
           checkout_url: providerResult.checkout_url,
           payment_id: paymentId,
+          return_url: buildPaymentReturnUrl(paymentId),
         };
         await idempotencyService.complete(idempotencyKey, response);
 

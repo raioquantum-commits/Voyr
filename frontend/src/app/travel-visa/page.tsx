@@ -17,11 +17,9 @@ import {
 } from "react-icons/pi";
 import Link from "next/link";
 import CorrectionForm from "../components/CorrectionForm";
-import { getAuthHeaders } from "../lib/utils";
+import { useApi } from "../auth/context";
 
 import type { VisaStatus, VisaCheckResponse } from "@/types/visa";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
 // ─── Animation stagger helper ────────────────────────────────────────────
 const ANIMATION_BASE = 400;
@@ -126,6 +124,7 @@ export default function TravelVisaPage() {
 }
 
 function TravelVisaContent() {
+  const { apiFetch } = useApi();
   const searchParams = useSearchParams();
   const [passportCountry, setPassportCountry] = useState("IN");
   const [destinationCountry, setDestinationCountry] = useState("");
@@ -145,9 +144,9 @@ function TravelVisaContent() {
     setDestinationCountry(destination);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/travel-visa/check`, {
+      const res = await apiFetch("/travel-visa/check", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           passport_country: passportCountry,
           destination_country: destination,

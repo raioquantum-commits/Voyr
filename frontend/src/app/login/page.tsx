@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useState, FormEvent, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../auth/context";
 import { PiEnvelopeSimpleFill, PiArrowRightBold } from "react-icons/pi";
 import { GoogleLogin } from "@react-oauth/google";
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const returnUrl = searchParams.get("returnUrl") || "/chat";
   const { login, loginWithGoogle } = useAuth();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -32,7 +34,9 @@ export default function LoginPage() {
     setIsSubmitting(true);
     try {
       await login(email);
-      router.push(`/verify?email=${encodeURIComponent(email)}`);
+      router.push(
+        `/verify?email=${encodeURIComponent(email)}&returnUrl=${encodeURIComponent(returnUrl)}`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -66,7 +70,7 @@ export default function LoginPage() {
                   setIsSubmitting(true);
                   if (!credentialResponse.credential) throw new Error("No credential received");
                   await loginWithGoogle(credentialResponse.credential);
-                  router.push("/trips");
+                  router.push(returnUrl.startsWith("/") ? returnUrl : "/chat");
                 } catch (err) {
                   setError(err instanceof Error ? err.message : "Google sign in failed");
                 } finally {
@@ -136,10 +140,7 @@ export default function LoginPage() {
           </form>
 
           <p className="mt-6 text-center text-sm text-slate-500">
-            New to Tripora?{" "}
-            <a href="/login" className="font-semibold text-violet-600 hover:text-violet-700">
-              Create an account
-            </a>
+            Use your email — we&apos;ll send a one-time code. No password needed.
           </p>
         </div>
 
@@ -148,5 +149,19 @@ export default function LoginPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center text-sm text-slate-400">
+          Loading...
+        </div>
+      }
+    >
+      <LoginPageContent />
+    </Suspense>
   );
 }

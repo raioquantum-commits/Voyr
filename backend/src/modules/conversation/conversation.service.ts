@@ -70,6 +70,7 @@ export interface ConversationService {
   appendMessage(conversationId: string, data: AppendMessageRequest): Promise<ConversationMessage>;
   updateTitle(conversationId: string, title: string): Promise<void>;
   updateDestination(conversationId: string, destination: string): Promise<void>;
+  updateStatus(conversationId: string, status: string): Promise<void>;
   linkPackage(conversationId: string, packageId: string): Promise<void>;
   generateShareToken(conversationId: string): Promise<string>;
   getConversationByShareToken(token: string): Promise<Conversation>;
@@ -186,6 +187,13 @@ export function createConversationService(): ConversationService {
       await query(
         `UPDATE conversations SET destination = $1, updated_at = now() WHERE id = $2`,
         [destination, conversationId],
+      );
+    },
+
+    async updateStatus(conversationId: string, status: string): Promise<void> {
+      await query(
+        `UPDATE conversations SET status = $1, updated_at = now() WHERE id = $2`,
+        [status, conversationId],
       );
     },
 

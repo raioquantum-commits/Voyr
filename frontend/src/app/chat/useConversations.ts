@@ -2,17 +2,10 @@
 
 /**
  * useConversations — Conversation CRUD, persistence, and loading.
- *
- * Manages:
- * - Fetching conversation list from the API
- * - Creating conversations (for persistence)
- * - Loading a conversation's messages
- * - Persisting messages to a conversation
- * - Conversation history ref (for AI context)
  */
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { getAuthHeaders } from "../lib/utils";
+import { useAuth } from "../auth/context";
 import type { ToolCallData, ChatMessage, ConversationListItem } from "@/types/chat";
 import { WELCOME_INITIAL_CONTENT } from "./components/chat-types";
 
@@ -29,7 +22,8 @@ export interface UseConversationsReturn {
   updateConversationHistory: (updater: (prev: { role: string; content: string }[]) => { role: string; content: string }[]) => void;
 }
 
-export function useConversations(apiBaseUrl: string): UseConversationsReturn {
+export function useConversations(): UseConversationsReturn {
+  const { apiFetch } = useAuth();
   const [conversations, setConversations] = useState<ConversationListItem[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const conversationHistoryRef = useRef<{ role: string; content: string }[]>([
@@ -41,27 +35,22 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
 
   const refreshConversations = useCallback(async () => {
     try {
-      const res = await fetch(`${apiBaseUrl}/conversations`, {
-        headers: getAuthHeaders(),
-      });
+      const res = await apiFetch("/conversations");
       if (res.ok) {
         const data = await res.json();
         setConversations(data);
       }
     } catch (err) {
-      console.error('Failed to refresh conversations:', err);
+      console.error("Failed to refresh conversations:", err);
     }
-  }, [apiBaseUrl]);
+  }, [apiFetch]);
 
   const ensureConversation = useCallback(async (): Promise<string> => {
     if (activeConversationId) return activeConversationId;
     try {
-      const res = await fetch(`${apiBaseUrl}/conversations`, {
+      const res = await apiFetch("/conversations", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getAuthHeaders(),
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: "New Trip" }),
       });
       if (res.ok) {
@@ -70,10 +59,10 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
         return data.id;
       }
     } catch (err) {
-      console.error('Failed to create conversation:', err);
+      console.error("Failed to create conversation:", err);
     }
     return "";
-  }, [apiBaseUrl, activeConversationId]);
+  }, [apiFetch, activeConversationId]);
 
   const persistMessage = useCallback(
     async (
@@ -84,26 +73,22 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
     ) => {
       if (!conversationId) return;
       try {
-        await fetch(`${apiBaseUrl}/conversations/${conversationId}/messages`, {
+        await apiFetch(`/conversations/${conversationId}/messages`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...getAuthHeaders(),
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ role, content, tool_calls: toolCalls || [] }),
-        });        } catch (err) {
-          console.error('Failed to persist message:', err);
-        }
+        });
+      } catch (err) {
+        console.error("Failed to persist message:", err);
+      }
     },
-    [apiBaseUrl],
+    [apiFetch],
   );
 
   const loadConversation = useCallback(
     async (conversationId: string): Promise<ChatMessage[] | null> => {
       try {
-        const res = await fetch(`${apiBaseUrl}/conversations/${conversationId}/messages`, {
-          headers: getAuthHeaders(),
-        });
+        const res = await apiFetch(`/conversations/${conversationId}/messages`);
         if (!res.ok) return null;
 
         const dbMessages = await res.json();
@@ -129,11 +114,11 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
 
         return loaded;
       } catch (err) {
-        console.error('Failed to load conversation:', err);
+        console.error("Failed to load conversation:", err);
         return null;
       }
     },
-    [apiBaseUrl],
+    [apiFetch],
   );
 
   const resetConversation = useCallback(() => {
@@ -146,11 +131,13 @@ export function useConversations(apiBaseUrl: string): UseConversationsReturn {
     ];
   }, []);
 
-  const updateConversationHistory = useCallback((updater: (prev: { role: string; content: string }[]) => { role: string; content: string }[]) => {
-    conversationHistoryRef.current = updater(conversationHistoryRef.current);
-  }, []);
+  const updateConversationHistory = useCallback(
+    (updater: (prev: { role: string; content: string }[]) => { role: string; content: string }[]) => {
+      conversationHistoryRef.current = updater(conversationHistoryRef.current);
+    },
+    [],
+  );
 
-  // Load conversations on mount
   useEffect(() => {
     refreshConversations();
   }, [refreshConversations]);

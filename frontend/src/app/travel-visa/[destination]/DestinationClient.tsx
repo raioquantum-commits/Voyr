@@ -7,6 +7,7 @@ import { PiArrowLeftBold, PiClockFill, PiFileTextFill, PiFlagFill, PiGlobeFill, 
 } from "react-icons/pi";
 import Link from "next/link";
 import VisaTimeline from "../../components/VisaTimeline";
+import { useApi } from "../../auth/context";
 
 interface Country {
   iso_code: string;
@@ -44,9 +45,8 @@ interface VisaFee {
   notes: string | null;
 }
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
-
 export default function DestinationVisaClient() {
+  const { apiFetch } = useApi();
   const params = useParams();
   const destinationCode = params.destination as string;
 
@@ -62,7 +62,7 @@ export default function DestinationVisaClient() {
       setError(null);
 
       try {
-        const res = await fetch(`${API_BASE_URL}/travel-visa/destinations/${destinationCode}`);
+        const res = await apiFetch(`/travel-visa/destinations/${destinationCode}`);
         if (!res.ok) throw new Error("Country not found");
 
         const data = await res.json();
@@ -79,7 +79,7 @@ export default function DestinationVisaClient() {
     if (destinationCode) {
       fetchData();
     }
-  }, [destinationCode]);
+  }, [destinationCode, apiFetch]);
 
   if (isLoading) {
     return (

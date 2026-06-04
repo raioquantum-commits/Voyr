@@ -9,6 +9,7 @@ function VerifyContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email") || "";
+  const returnUrl = searchParams.get("returnUrl") || "/chat";
   const { verifyOtp, login } = useAuth();
 
   const [otp, setOtp] = useState<string[]>(["", "", "", "", "", ""]);
@@ -88,7 +89,7 @@ function VerifyContent() {
     setIsSubmitting(true);
     try {
       await verifyOtp(email, code);
-      router.push("/chat");
+      router.push(returnUrl.startsWith("/") ? returnUrl : "/chat");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Verification failed. Please try again.");
       // Clear OTP on error

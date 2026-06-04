@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import LoginPage from './page';
 
 // Mock next/navigation
@@ -22,6 +23,14 @@ vi.mock('../auth/context', () => ({
   }),
 }));
 
+function renderLoginPage() {
+  return render(
+    <GoogleOAuthProvider clientId="test-client-id">
+      <LoginPage />
+    </GoogleOAuthProvider>
+  );
+}
+
 function getEmailInput() {
   return document.getElementById('email') as HTMLInputElement;
 }
@@ -36,19 +45,19 @@ describe('Login Page', () => {
   });
 
   it('renders the login form with email input and submit button', () => {
-    render(<LoginPage />);
+    renderLoginPage();
     expect(getEmailInput()).toBeDefined();
     expect(screen.getByText('Continue')).toBeDefined();
   });
 
   it('shows validation error for empty email submission', async () => {
-    render(<LoginPage />);
+    renderLoginPage();
     fireEvent.click(screen.getByText('Continue'));
     expect(screen.getByRole('alert').textContent).toBe('Please enter your email address');
   });
 
   it('shows validation error for invalid email format', async () => {
-    render(<LoginPage />);
+    renderLoginPage();
     fireEvent.change(getEmailInput(), { target: { value: 'not-an-email' } });
     // Use form submit to bypass native HTML5 email validation in happy-dom
     const form = screen.getByText('Continue').closest('form')!;
@@ -58,7 +67,7 @@ describe('Login Page', () => {
 
   it('calls login() with email on valid submission', async () => {
     mockLogin.mockResolvedValueOnce(undefined);
-    render(<LoginPage />);
+    renderLoginPage();
     fireEvent.change(getEmailInput(), { target: { value: 'user@example.com' } });
     fireEvent.click(screen.getByText('Continue'));
     await waitFor(() => {
@@ -68,7 +77,7 @@ describe('Login Page', () => {
 
   it('navigates to /verify?email=... on successful login', async () => {
     mockLogin.mockResolvedValueOnce(undefined);
-    render(<LoginPage />);
+    renderLoginPage();
     fireEvent.change(getEmailInput(), { target: { value: 'user@example.com' } });
     fireEvent.click(screen.getByText('Continue'));
     await waitFor(() => {
@@ -78,7 +87,7 @@ describe('Login Page', () => {
 
   it('shows error message when login API fails', async () => {
     mockLogin.mockRejectedValueOnce(new Error('Rate limit exceeded'));
-    render(<LoginPage />);
+    renderLoginPage();
     fireEvent.change(getEmailInput(), { target: { value: 'user@example.com' } });
     fireEvent.click(screen.getByText('Continue'));
     await waitFor(() => {
@@ -91,7 +100,7 @@ describe('Login Page', () => {
     mockLogin.mockImplementationOnce(
       () => new Promise<void>((resolve) => { resolveLogin = resolve; })
     );
-    render(<LoginPage />);
+    renderLoginPage();
     fireEvent.change(getEmailInput(), { target: { value: 'user@example.com' } });
     fireEvent.click(screen.getByText('Continue'));
     await waitFor(() => {

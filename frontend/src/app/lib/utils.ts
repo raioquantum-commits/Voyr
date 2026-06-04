@@ -1,6 +1,7 @@
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
 const USER_ID_KEY = "tripora_user_id";
+const ACCESS_TOKEN_KEY = "tripora_access_token";
 
 /**
  * Get the current user ID from localStorage.
@@ -11,14 +12,48 @@ export function getUserId(): string | null {
   return localStorage.getItem(USER_ID_KEY);
 }
 
+function getAccessToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(ACCESS_TOKEN_KEY);
+}
+
 /**
- * Returns headers with x-user-id from the authenticated user.
- * Falls back to empty object if not authenticated.
- * Use this instead of hardcoding "demo-user".
+ * Auth headers for API requests (user id + bearer token when available).
  */
 export function getAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {};
   const userId = getUserId();
-  return userId ? { "x-user-id": userId } : {};
+  const token = getAccessToken();
+  if (userId) headers["x-user-id"] = userId;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+/**
+ * fetch with auth headers; on 401 attempts token refresh then retries once.
+ */
+export async function fetchWithAuth(
+  input: string,
+  init: RequestInit = {},
+  refreshAccessToken?: () => Promise<void>,
+): Promise<Response> {
+  const headers = {
+    ...getAuthHeaders(),
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  let res = await fetch(input, { ...init, headers });
+  if (res.status === 401 && refreshAccessToken) {
+    try {
+      await refreshAccessToken();
+      res = await fetch(input, {
+        ...init,
+        headers: { ...getAuthHeaders(), ...(init.headers as Record<string, string> | undefined) },
+      });
+    } catch {
+      // caller handles failed auth
+    }
+  }
+  return res;
 }
 
 export function formatDate(dateStr: string): string {

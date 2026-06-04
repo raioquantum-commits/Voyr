@@ -11,7 +11,7 @@
  */
 
 import { useState, useRef, useCallback } from "react";
-import { getAuthHeaders } from "../lib/utils";
+import { useAuth } from "../auth/context";
 import { iterSSEDataLines } from "./sse-utils";
 import type { ToolCallData, StreamEvent } from "@/types/chat";
 
@@ -37,7 +37,8 @@ export interface UseStreamSSEReturn {
   clearError: () => void;
 }
 
-export function useStreamSSE(apiBaseUrl: string): UseStreamSSEReturn {
+export function useStreamSSE(): UseStreamSSEReturn {
+  const { apiFetch } = useAuth();
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -56,6 +57,7 @@ export function useStreamSSE(apiBaseUrl: string): UseStreamSSEReturn {
       fullContent: string,
       conversationHistory: { role: string; content: string }[],
       callbacks: SSEStreamCallbacks,
+      options?: { conversationId?: string; assistantId?: string },
     ): Promise<void> => {
       setError(null);
       setIsStreaming(true);
@@ -64,12 +66,9 @@ export function useStreamSSE(apiBaseUrl: string): UseStreamSSEReturn {
       abortControllerRef.current = abortController;
 
       try {
-        const response = await fetch(`${apiBaseUrl}/ai/stream`, {
+        const response = await apiFetch("/ai/stream", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...getAuthHeaders(),
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: fullContent,
             conversation_history: conversationHistory,
@@ -139,7 +138,7 @@ export function useStreamSSE(apiBaseUrl: string): UseStreamSSEReturn {
         abortControllerRef.current = null;
       }
     },
-    [apiBaseUrl],
+    [apiFetch],
   );
 
   return {

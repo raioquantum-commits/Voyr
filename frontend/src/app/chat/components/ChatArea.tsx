@@ -15,6 +15,7 @@ import ChatHeader from "./ChatHeader";
 import MessageActions from "./MessageActions";
 import StreamingCursor from "./StreamingCursor";
 import ImagePreview from "./ImagePreview";
+import ChatGuestBanner from "../../components/ChatGuestBanner";
 import type { TripState } from "./chat-types";
 
 interface ChatAreaProps {
@@ -28,6 +29,9 @@ interface ChatAreaProps {
   onBook: () => void;
   onRegenerate: (messageId: string) => void;
   tripState: TripState;
+  conversationId: string | null;
+  isAuthenticated: boolean;
+  onRefreshConversations?: () => void;
 }
 
 export default function ChatArea({
@@ -41,6 +45,9 @@ export default function ChatArea({
   onBook,
   onRegenerate,
   tripState,
+  conversationId,
+  isAuthenticated,
+  onRefreshConversations,
 }: ChatAreaProps) {
   const [inputValue, setInputValue] = useState("");
   const [pendingImage, setPendingImage] = useState<string | null>(null);
@@ -105,7 +112,16 @@ export default function ChatArea({
 
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-white">
-      <ChatHeader tripState={tripState} onShare={onShare} onBook={onBook} />
+      {!isAuthenticated && <ChatGuestBanner returnPath="/chat" />}
+      <ChatHeader
+        tripState={tripState}
+        messages={messages}
+        conversationId={conversationId}
+        onShare={onShare}
+        onBook={onBook}
+        onTitleUpdated={() => onRefreshConversations?.()}
+        onSaved={() => onRefreshConversations?.()}
+      />
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-8 py-6">
@@ -135,7 +151,11 @@ export default function ChatArea({
                       {msg.toolCalls && msg.toolCalls.length > 0 && (
                         <div className="mt-2">
                           {msg.toolCalls.map((tc) => (
-                            <ToolCallRenderer key={tc.id} toolCall={tc} />
+                            <ToolCallRenderer
+                              key={tc.id}
+                              toolCall={tc}
+                              conversationId={conversationId}
+                            />
                           ))}
                         </div>
                       )}

@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   PiPlusBold,
   PiChatCircleDotsFill,
@@ -9,10 +10,14 @@ import {
   PiCalendarBlankFill,
   PiBookmarkSimpleFill,
   PiBellFill,
-  PiGiftFill,
-  PiCaretDownBold,
+  PiSignOutFill,
+  PiUserFill,
   PiMapPinFill,
 } from "react-icons/pi";
+import { useAuth } from "../auth/context";
+import { getUnreadNotificationCount } from "../lib/notifications-storage";
+import { formatRelativeTimeShort } from "../lib/format-time";
+import { getDestinationImage } from "../lib/utils";
 
 
 export interface SidebarConversation {
@@ -31,50 +36,6 @@ const navItems: { icon: React.ReactNode; label: string; href: string }[] = [
   { icon: <PiBellFill className="h-[18px] w-[18px]" />, label: "Notifications", href: "/notifications" },
 ];
 
-const DESTINATION_IMAGES: Record<string, string> = {
-  Bali: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=80&q=80",
-  Switzerland: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=80&q=80",
-  Dubai: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=80&q=80",
-  Thailand: "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=80&q=80",
-  Japan: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=80&q=80",
-  Europe: "https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=80&q=80",
-};
-
-const DEFAULT_CHAT_IMG = "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=80&q=80";
-
-// Fallback static chats when no DB conversations are available
-const fallbackChats = [
-  { title: "Bali 5 Nights Trip", time: "Just now", img: DESTINATION_IMAGES.Bali },
-  { title: "Switzerland Family Trip", time: "2 hours ago", img: DESTINATION_IMAGES.Switzerland },
-  { title: "Dubai Adventure", time: "Yesterday", img: DESTINATION_IMAGES.Dubai },
-];
-
-
-function getImageForConversation(conv: SidebarConversation): string {
-  if (conv.destination) {
-    for (const [key, url] of Object.entries(DESTINATION_IMAGES)) {
-      if (conv.destination.toLowerCase().includes(key.toLowerCase())) return url;
-    }
-  }
-  return DEFAULT_CHAT_IMG;
-}
-
-function formatRelativeTime(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-
 export default function AppShell({
   children,
   activePage,
@@ -90,7 +51,28 @@ export default function AppShell({
   onConversationClick?: (id: string) => void;
   onNewChat?: () => void;
 }) {
+  const router = useRouter();
+  const { user, isAuthenticated, logout } = useAuth();
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
   const hasDbConversations = conversations && conversations.length > 0;
+
+  useEffect(() => {
+    if (conversations?.length) {
+      setUnreadCount(getUnreadNotificationCount(conversations.map((c) => c.id)));
+    } else {
+      setUnreadCount(0);
+    }
+  }, [conversations]);
+
+  const handleLogout = async () => {
+    await logout();
+    router.push("/login");
+  };
+
+  const displayEmail = user?.email || "Guest";
+  const initials = displayEmail.slice(0, 2).toUpperCase();
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-slate-50 font-sans text-slate-950">
@@ -129,9 +111,9 @@ export default function AppShell({
               >
                 {item.icon}
                 <span className="flex-1">{item.label}</span>
-                {item.label === "Notifications" && (
-                  <span className="flex h-[18px] min-w-[18px] animate-bounce-in items-center justify-center rounded-full bg-violet-600 px-1 text-[10px] font-bold text-white">
-                    2
+                {item.label === "Notifications" && unreadCount > 0 && (
+                  <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-violet-600 px-1 text-[10px] font-bold text-white">
+                    {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}
               </Link>
@@ -159,7 +141,7 @@ export default function AppShell({
                 >
                   {conv.destination ? (
                     <img
-                      src={getImageForConversation(conv)}
+                      src={getDestinationImage(conv.destination)}
                       alt=""
                       className="h-8 w-8 rounded-md object-cover"
                     />
@@ -170,54 +152,62 @@ export default function AppShell({
                   )}
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-slate-700">{conv.title}</div>
-                    <div className="text-[10px] text-slate-400">{formatRelativeTime(conv.updated_at)}</div>
+                    <div className="text-[10px] text-slate-400">{formatRelativeTimeShort(conv.updated_at)}</div>
                   </div>
                 </button>
               ))
-            : fallbackChats.map((chat) => (
-                <a
-                  key={chat.title}
-                  href="/chat"
-                  className="flex items-center gap-2.5 rounded-lg px-2 py-2 hover:bg-slate-50 transition-colors"
-                >
-                  <img src={chat.img} alt="" className="h-8 w-8 rounded-md object-cover" />
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-semibold text-slate-700">{chat.title}</div>
-                    <div className="text-[10px] text-slate-400">{chat.time}</div>
-                  </div>
-                </a>
-              ))}
-        </div>
-
-        {/* Refer card */}
-        <div className="mt-5 rounded-lg border border-violet-200 bg-violet-50 p-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-500 text-white">
-              <PiGiftFill className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-xs font-bold text-slate-800">Refer & Earn</div>
-              <a href="#" className="text-[10px] font-semibold text-violet-600 hover:text-violet-700">Invite Now &rarr;</a>
-            </div>
-          </div>
+            : (
+              <p className="px-2 py-4 text-xs text-slate-400">
+                {isAuthenticated
+                  ? "No recent chats yet. Start a new trip."
+                  : "Sign in to see your trip history."}
+              </p>
+            )}
         </div>
 
         {/* User */}
-        <div className="mt-auto border-t border-slate-100 pt-4">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=80&q=80"
-              alt="User"
-              className="h-9 w-9 rounded-full object-cover"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-bold text-slate-800">Ananya Sharma</div>
-              <div className="text-[10px] font-semibold text-violet-600">Premium Member</div>
+        <div className="relative mt-auto border-t border-slate-100 pt-4">
+          <button
+            type="button"
+            onClick={() => setUserMenuOpen((o) => !o)}
+            className="flex w-full items-center gap-2.5 rounded-lg px-1 py-1 hover:bg-slate-50"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">
+              {isAuthenticated ? initials : <PiUserFill className="h-4 w-4" />}
             </div>
-            <button className="text-slate-400 hover:text-slate-600 transition-colors">
-              <PiCaretDownBold className="h-3 w-3" />
-            </button>
-          </div>
+            <div className="min-w-0 flex-1 text-left">
+              <div className="truncate text-xs font-bold text-slate-800">
+                {isAuthenticated ? displayEmail : "Not signed in"}
+              </div>
+              <div className="text-[10px] font-medium text-slate-400">
+                {isAuthenticated ? "Account" : "Guest mode"}
+              </div>
+            </div>
+          </button>
+          {userMenuOpen && (
+            <div className="absolute bottom-full left-0 right-0 mb-1 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+              {isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    void handleLogout();
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  <PiSignOutFill className="h-4 w-4" /> Sign out
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-xs font-semibold text-violet-600 hover:bg-violet-50"
+                  onClick={() => setUserMenuOpen(false)}
+                >
+                  <PiUserFill className="h-4 w-4" /> Sign in
+                </Link>
+              )}
+            </div>
+          )}
         </div>
       </aside>
 

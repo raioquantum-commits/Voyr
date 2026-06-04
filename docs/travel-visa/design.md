@@ -11,6 +11,7 @@ Frontend (Next.js 15) → Backend API (Express) → PostgreSQL
 ## Data Model
 
 ### travel_countries
+
 - `iso_code` (PK) — 2-letter country code
 - `name` — Country name
 - `flag_emoji` — Emoji flag
@@ -23,6 +24,7 @@ Frontend (Next.js 15) → Backend API (Express) → PostgreSQL
 - `languages` — Spoken languages
 
 ### travel_visa_requirements
+
 - `id` (PK) — Auto-increment
 - `passport_country` — Passport ISO code
 - `destination_country` — Destination ISO code
@@ -35,6 +37,7 @@ Frontend (Next.js 15) → Backend API (Express) → PostgreSQL
 - `UNIQUE(passport_country, destination_country)`
 
 ### visa_documents
+
 - `id` (PK) — Auto-increment
 - `destination_country` — Country ISO code
 - `visa_type` — Visa category
@@ -45,6 +48,7 @@ Frontend (Next.js 15) → Backend API (Express) → PostgreSQL
 - `sort_order` — Display ordering
 
 ### visa_fees
+
 - `id` (PK) — Auto-increment
 - `destination_country` — Country ISO code
 - `visa_type` — Visa category
@@ -55,8 +59,10 @@ Frontend (Next.js 15) → Backend API (Express) → PostgreSQL
 - `official_url` — Source URL
 
 ### visa_corrections (Phase 4)
+
 - User-submitted correction suggestions
-- Fields: passport_country, destination_country, field, current_value, suggested_value, status (pending/approved/rejected)
+- Fields: passport_country, destination_country, field, current_value,
+  suggested_value, status (pending/approved/rejected)
 - Supports crowdsourced data accuracy
 
 ## Service Methods
@@ -64,19 +70,22 @@ Frontend (Next.js 15) → Backend API (Express) → PostgreSQL
 1. `getCountry(isoCode)` — Single country lookup
 2. `getAllCountries()` — List all 40 countries
 3. `getPopularDestinations()` — Featured countries
-4. `checkVisa({passport_country, destination_country, purpose})` — Visa check with documents and fees
-5. `checkMultipleVisas({passport_country, destinations})` — Multi-destination check with summary
+4. `checkVisa({passport_country, destination_country, purpose})` — Visa check
+   with documents and fees
+5. `checkMultipleVisas({passport_country, destinations})` — Multi-destination
+   check with summary
 6. `getVisaDocuments(country, visaType?)` — Document requirements
 7. `getVisaFees(country, visaType?)` — Fee information
 
 ## Frontend Pages
 
-| Page | Path | Description |
-|------|------|-------------|
-| Main | `/travel-visa` | Passport + destination selectors, result card, popular destinations |
-| Detail | `/travel-visa/[destination]` | Country info, visa status, documents, fees, timeline |
-| Compare | `/travel-visa/compare` | Side-by-side multi-destination comparison |
-| Admin | `/travel-visa/admin` | CRUD for requirements, documents, fees, corrections |
+| Page    | Path                         | Description                                                         |
+| ------- | ---------------------------- | ------------------------------------------------------------------- |
+| Main    | `/travel-visa`               | Passport + destination selectors, result card, popular destinations |
+| Detail  | `/travel-visa/[destination]` | Country info, visa status, documents, fees, timeline                |
+| Compare | `/travel-visa/compare`       | Side-by-side multi-destination comparison                           |
+| Admin   | `/travel-visa/admin`         | Tabbed CRUD (requirements, documents, fees, corrections review)     |
+| Ops     | `/admin/ops`                 | Backend admin-ops queues + booking confirm/reject (pending only)    |
 
 ## Data Flow
 
@@ -89,25 +98,31 @@ Frontend (Next.js 15) → Backend API (Express) → PostgreSQL
 
 ## Seed Data Coverage (Current)
 
-| Dataset | Records |
-|---------|---------|
-| Countries | 40 |
-| Passport types | 9 (IN, US, GB, AE, AU, CA, JP, CN, RU) |
-| Visa Requirements | 331 |
-| Document Requirements | 216 (39 countries) |
-| Visa Fees | 40 (all countries) |
+| Dataset               | Records                                |
+| --------------------- | -------------------------------------- |
+| Countries             | 40                                     |
+| Passport types        | 9 (IN, US, GB, AE, AU, CA, JP, CN, RU) |
+| Visa Requirements     | 331                                    |
+| Document Requirements | 216 (39 countries)                     |
+| Visa Fees             | 40 (all countries)                     |
 
 ## API Endpoints
 
-**Visa Check (7 endpoints):**
-`GET /travel-visa/countries`, `GET /travel-visa/countries/popular`, `GET /travel-visa/countries/:code`, `POST /travel-visa/check`, `POST /travel-visa/check-multiple`, `GET /travel-visa/destinations/:code/documents`, `GET /travel-visa/destinations/:code/fees`, `GET /travel-visa/destinations/:code`
+**Visa Check (7 endpoints):** `GET /travel-visa/countries`,
+`GET /travel-visa/countries/popular`, `GET /travel-visa/countries/:code`,
+`POST /travel-visa/check`, `POST /travel-visa/check-multiple`,
+`GET /travel-visa/destinations/:code/documents`,
+`GET /travel-visa/destinations/:code/fees`,
+`GET /travel-visa/destinations/:code`
 
-**Corrections (3 endpoints):**
-`POST /travel-visa/corrections`, `GET /travel-visa/corrections`, `PATCH /travel-visa/corrections/:id`
+**Corrections (3 endpoints):** `POST /travel-visa/corrections`,
+`GET /travel-visa/corrections`, `PATCH /travel-visa/corrections/:id`
 
-**Admin CRUD (9 endpoints):**
-Countries, requirements, documents, fees — all with GET/PUT/DELETE
+**Admin CRUD (9 endpoints):** Countries, requirements, documents, fees — all
+with GET/PUT/DELETE
 
 ## Test Coverage
 
-12 integration tests covering all service methods, edge cases (null country, empty results), and multi-destination checks. Requires a running PostgreSQL instance.
+12 integration tests covering all service methods, edge cases (null country,
+empty results), and multi-destination checks. Requires a running PostgreSQL
+instance.

@@ -3,11 +3,9 @@
 import { useState, useMemo } from "react";
 import { PiArrowRightBold, PiFlagFill, PiGlobeFill, PiIdentificationCardFill } from "react-icons/pi";
 import Link from "next/link";
-import { getAuthHeaders } from "../../lib/utils";
+import { useApi } from "../../auth/context";
 import VisaStatusBadge from "../../components/VisaStatusBadge";
 import type { VisaStatus } from "../../components/VisaStatusBadge";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
 type Country = { iso_code: string; name: string; flag_emoji: string | null };
 
@@ -59,6 +57,7 @@ const COMMON_PASSPORTS = [
 ];
 
 export default function ComparePage() {
+  const { apiFetch } = useApi();
   const [passport, setPassport] = useState("IN");
   const [selected, setSelected] = useState<string[]>([]);
   const [result, setResult] = useState<MultiResult | null>(null);
@@ -76,9 +75,9 @@ export default function ComparePage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/travel-visa/check-multiple`, {
+      const res = await apiFetch("/travel-visa/check-multiple", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           passport_country: passport,
           destinations: selected,

@@ -1,6 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import { getAdminHeaders, resolveApiUrl } from "../lib/api-url";
+import { fetchWithAuth } from "../lib/utils";
 
 interface AuthState {
   isAuthenticated: boolean;
@@ -8,12 +10,16 @@ interface AuthState {
   user: { email: string } | null;
 }
 
+export type ApiFetch = (path: string, init?: RequestInit) => Promise<Response>;
+
 interface AuthContextValue extends AuthState {
   login: (email: string) => Promise<void>;
   verifyOtp: (email: string, otp: string) => Promise<void>;
   loginWithGoogle: (credential: string) => Promise<void>;
   refreshAccessToken: () => Promise<void>;
   logout: () => Promise<void>;
+  apiFetch: ApiFetch;
+  adminFetch: ApiFetch;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -181,6 +187,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const apiFetch = useCallback<ApiFetch>(
+    (path, init = {}) => fetchWithAuth(resolveApiUrl(path), init, refreshAccessToken),
+    [refreshAccessToken],
+  );
+
+  const adminFetch = useCallback<ApiFetch>(
+    (path, init = {}) => {
+      const headers = {
+        ...getAdminHeaders(),
+        ...(init.headers as Record<string, string> | undefined),
+      };
+      return apiFetch(path, { ...init, headers });
+    },
+    [apiFetch],
+  );
+
   const logout = useCallback(async () => {
     const { refreshToken } = getStoredTokens();
     if (refreshToken) {
@@ -198,11 +220,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState({ isAuthenticated: false, isLoading: false, user: null });
   }, []);
 
-  return (
-    <AuthContext.Provider value={{ ...state, login, verifyOtp, loginWithGoogle, refreshAccessToken, logout }}>
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({
+      ...state,
+      login,
+      verifyOtp,
+      loginWithGoogle,
+      refreshAccessToken,
+      logout,
+      apiFetch,
+      adminFetch,
+    }),
+    [state, login, verifyOtp, loginWithGoogle, refreshAccessToken, logout, apiFetch, adminFetch],
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
@@ -211,4 +243,10 @@ export function useAuth() {
     throw new Error("useAuth must be used within an AuthProvider");
   }
   return ctx;
+}
+
+/** Authenticated API client bound to the current session. */
+export function useApi() {
+  const { apiFetch, adminFetch } = useAuth();
+  return { apiFetch, adminFetch };
 }

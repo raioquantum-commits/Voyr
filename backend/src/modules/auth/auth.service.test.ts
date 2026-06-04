@@ -51,6 +51,39 @@ function createMockClient() {
   return { query: vi.fn() };
 }
 
+function otpRecord(
+  otp: string,
+  overrides: Partial<{ expires_at: Date; attempts: number }> = {},
+) {
+  return {
+    email: TEST_EMAIL,
+    otp_hash: hashOtp(otp),
+    expires_at: overrides.expires_at ?? new Date(Date.now() + 10 * 60 * 1000),
+    attempts: overrides.attempts ?? 0,
+  };
+}
+
+function mockVerifyOtpQueries(
+  record: Record<string, unknown> | null,
+  options?: { user?: { id: string; email: string } | null },
+) {
+  const mockClient = createMockClient();
+  mockClient.query
+    .mockResolvedValueOnce({ rows: record ? [record] : [] })
+    .mockResolvedValueOnce({ rows: [] })
+    .mockResolvedValueOnce({
+      rows:
+        options?.user === null
+          ? []
+          : [options?.user ?? { id: TEST_USER_ID, email: TEST_EMAIL }],
+    })
+    .mockResolvedValueOnce({ rows: [] });
+  mockTransaction.mockImplementation(async (fn: (client: unknown) => Promise<unknown>) =>
+    fn(mockClient),
+  );
+  return mockClient;
+}
+
 
 describe('Auth Service — Unit Tests', () => {
   let service: AuthService;
@@ -126,28 +159,7 @@ describe('Auth Service — Unit Tests', () => {
   describe('verifyOtp — success flow', () => {
     it('should return access and refresh tokens for a valid OTP', async () => {
       const otp = '123456';
-      const otpHash = hashOtp(otp);
-      const futureExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 min from now
-
-      // Mock: OTP record exists and is valid
-      mockQueryOne.mockResolvedValueOnce({
-        email: TEST_EMAIL,
-        otp_hash: otpHash,
-        expires_at: futureExpiry,
-        attempts: 0,
-      });
-
-      // Mock: increment attempts
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-
-      // Mock: fetch user
-      mockQueryOne.mockResolvedValueOnce({
-        id: TEST_USER_ID,
-        email: TEST_EMAIL,
-      });
-
-      // Mock: delete used OTP
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockVerifyOtpQueries(otpRecord(otp));
 
       const result = await service.verifyOtp(TEST_EMAIL, otp);
 
@@ -159,18 +171,7 @@ describe('Auth Service — Unit Tests', () => {
 
     it('should issue a valid JWT access token with correct payload', async () => {
       const otp = '654321';
-      const otpHash = hashOtp(otp);
-      const futureExpiry = new Date(Date.now() + 10 * 60 * 1000);
-
-      mockQueryOne.mockResolvedValueOnce({
-        email: TEST_EMAIL,
-        otp_hash: otpHash,
-        expires_at: futureExpiry,
-        attempts: 0,
-      });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQueryOne.mockResolvedValueOnce({ id: TEST_USER_ID, email: TEST_EMAIL });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockVerifyOtpQueries(otpRecord(otp));
 
       const result = await service.verifyOtp(TEST_EMAIL, otp);
 
@@ -182,18 +183,7 @@ describe('Auth Service — Unit Tests', () => {
 
     it('should issue a refresh token with type "refresh"', async () => {
       const otp = '111111';
-      const otpHash = hashOtp(otp);
-      const futureExpiry = new Date(Date.now() + 10 * 60 * 1000);
-
-      mockQueryOne.mockResolvedValueOnce({
-        email: TEST_EMAIL,
-        otp_hash: otpHash,
-        expires_at: futureExpiry,
-        attempts: 0,
-      });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQueryOne.mockResolvedValueOnce({ id: TEST_USER_ID, email: TEST_EMAIL });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockVerifyOtpQueries(otpRecord(otp));
 
       const result = await service.verifyOtp(TEST_EMAIL, otp);
 
@@ -204,23 +194,11 @@ describe('Auth Service — Unit Tests', () => {
 
     it('should delete the OTP record after successful verification', async () => {
       const otp = '222222';
-      const otpHash = hashOtp(otp);
-      const futureExpiry = new Date(Date.now() + 10 * 60 * 1000);
-
-      mockQueryOne.mockResolvedValueOnce({
-        email: TEST_EMAIL,
-        otp_hash: otpHash,
-        expires_at: futureExpiry,
-        attempts: 0,
-      });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-      mockQueryOne.mockResolvedValueOnce({ id: TEST_USER_ID, email: TEST_EMAIL });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      const mockClient = mockVerifyOtpQueries(otpRecord(otp));
 
       await service.verifyOtp(TEST_EMAIL, otp);
 
-      // The second mockQuery call should be the DELETE
-      const deleteCall = mockQuery.mock.calls[1];
+      const deleteCall = mockClient.query.mock.calls[3];
       expect(deleteCall[0]).toContain('DELETE FROM otp_codes');
       expect(deleteCall[1]).toContain(TEST_EMAIL);
     });
@@ -229,64 +207,45 @@ describe('Auth Service — Unit Tests', () => {
 
   describe('verifyOtp — incorrect OTP', () => {
     it('should throw a generic error for an incorrect OTP without revealing email existence', async () => {
-      const correctOtp = '123456';
-      const wrongOtp = '999999';
-      const futureExpiry = new Date(Date.now() + 10 * 60 * 1000);
+      const mockClient = createMockClient();
+      mockClient.query
+        .mockResolvedValueOnce({ rows: [otpRecord('123456')] })
+        .mockResolvedValueOnce({ rows: [] });
+      mockTransaction.mockImplementation(async (fn: (client: unknown) => Promise<unknown>) =>
+        fn(mockClient),
+      );
 
-      mockQueryOne.mockResolvedValueOnce({
-        email: TEST_EMAIL,
-        otp_hash: hashOtp(correctOtp),
-        expires_at: futureExpiry,
-        attempts: 0,
-      });
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // increment attempts
-
-      await expect(service.verifyOtp(TEST_EMAIL, wrongOtp))
-        .rejects.toThrow('Invalid credentials');
+      await expect(service.verifyOtp(TEST_EMAIL, '999999')).rejects.toThrow('Invalid credentials');
     });
 
     it('should throw a generic error when no OTP record exists for the email', async () => {
-      mockQueryOne.mockResolvedValueOnce(null);
+      mockVerifyOtpQueries(null);
 
-      await expect(service.verifyOtp('unknown@example.com', '123456'))
-        .rejects.toThrow('Invalid credentials');
+      await expect(service.verifyOtp('unknown@example.com', '123456')).rejects.toThrow(
+        'Invalid credentials',
+      );
     });
 
     it('should increment the attempts counter on incorrect OTP', async () => {
-      const futureExpiry = new Date(Date.now() + 10 * 60 * 1000);
+      const mockClient = createMockClient();
+      mockClient.query
+        .mockResolvedValueOnce({ rows: [otpRecord('123456')] })
+        .mockResolvedValueOnce({ rows: [] });
+      mockTransaction.mockImplementation(async (fn: (client: unknown) => Promise<unknown>) =>
+        fn(mockClient),
+      );
 
-      mockQueryOne.mockResolvedValueOnce({
-        email: TEST_EMAIL,
-        otp_hash: hashOtp('123456'),
-        expires_at: futureExpiry,
-        attempts: 0,
-      });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
+      await expect(service.verifyOtp(TEST_EMAIL, '999999')).rejects.toThrow('Invalid credentials');
 
-      try {
-        await service.verifyOtp(TEST_EMAIL, '999999');
-      } catch {
-        // expected
-      }
-
-      // Verify attempts were incremented
-      const updateCall = mockQuery.mock.calls[0];
+      const updateCall = mockClient.query.mock.calls[1];
       expect(updateCall[0]).toContain('UPDATE otp_codes SET attempts');
       expect(updateCall[1]).toContain(TEST_EMAIL);
     });
 
     it('should reject with generic error when max attempts exceeded', async () => {
-      const futureExpiry = new Date(Date.now() + 10 * 60 * 1000);
+      mockVerifyOtpQueries(otpRecord('123456', { attempts: 5 }));
 
-      mockQueryOne.mockResolvedValueOnce({
-        email: TEST_EMAIL,
-        otp_hash: hashOtp('123456'),
-        expires_at: futureExpiry,
-        attempts: 5, // max attempts reached
-      });
-
-      await expect(service.verifyOtp(TEST_EMAIL, '123456'))
-        .rejects.toThrow('Too many attempts');
+      await expect(service.verifyOtp(TEST_EMAIL, '123456')).rejects.toThrow('Too many attempts');
     });
   });
 
@@ -294,34 +253,32 @@ describe('Auth Service — Unit Tests', () => {
   describe('verifyOtp — expired OTP', () => {
     it('should throw an expiration error when OTP has expired', async () => {
       const otp = '123456';
-      const pastExpiry = new Date(Date.now() - 60 * 1000); // 1 minute ago
+      const mockClient = createMockClient();
+      mockClient.query
+        .mockResolvedValueOnce({
+          rows: [otpRecord(otp, { expires_at: new Date(Date.now() - 60 * 1000) })],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+      mockTransaction.mockImplementation(async (fn: (client: unknown) => Promise<unknown>) =>
+        fn(mockClient),
+      );
 
-      mockQueryOne.mockResolvedValueOnce({
-        email: TEST_EMAIL,
-        otp_hash: hashOtp(otp),
-        expires_at: pastExpiry,
-        attempts: 0,
-      });
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // increment attempts
-
-      await expect(service.verifyOtp(TEST_EMAIL, otp))
-        .rejects.toThrow(/expired/i);
+      await expect(service.verifyOtp(TEST_EMAIL, otp)).rejects.toThrow(/expired/i);
     });
 
     it('should prompt the user to request a new code on expiry', async () => {
       const otp = '123456';
-      const pastExpiry = new Date(Date.now() - 5 * 60 * 1000); // 5 minutes ago
+      const mockClient = createMockClient();
+      mockClient.query
+        .mockResolvedValueOnce({
+          rows: [otpRecord(otp, { expires_at: new Date(Date.now() - 5 * 60 * 1000) })],
+        })
+        .mockResolvedValueOnce({ rows: [] });
+      mockTransaction.mockImplementation(async (fn: (client: unknown) => Promise<unknown>) =>
+        fn(mockClient),
+      );
 
-      mockQueryOne.mockResolvedValueOnce({
-        email: TEST_EMAIL,
-        otp_hash: hashOtp(otp),
-        expires_at: pastExpiry,
-        attempts: 0,
-      });
-      mockQuery.mockResolvedValueOnce({ rows: [] });
-
-      await expect(service.verifyOtp(TEST_EMAIL, otp))
-        .rejects.toThrow(/new/i);
+      await expect(service.verifyOtp(TEST_EMAIL, otp)).rejects.toThrow(/new/i);
     });
   });
 
@@ -335,8 +292,9 @@ describe('Auth Service — Unit Tests', () => {
         { expiresIn: '7d' },
       );
 
-      // Mock: user exists
-      mockQueryOne.mockResolvedValueOnce({ id: TEST_USER_ID, email: TEST_EMAIL });
+      mockQueryOne
+        .mockResolvedValueOnce({ id: 'refresh-row-id', revoked_at: null })
+        .mockResolvedValueOnce({ id: TEST_USER_ID, email: TEST_EMAIL });
 
       const result = await service.refreshToken(refreshToken);
 
@@ -390,11 +348,11 @@ describe('Auth Service — Unit Tests', () => {
         { expiresIn: '7d' },
       );
 
-      // Mock: user not found
-      mockQueryOne.mockResolvedValueOnce(null);
+      mockQueryOne
+        .mockResolvedValueOnce({ id: 'refresh-row-id', revoked_at: null })
+        .mockResolvedValueOnce(null);
 
-      await expect(service.refreshToken(refreshToken))
-        .rejects.toThrow(/invalid/i);
+      await expect(service.refreshToken(refreshToken)).rejects.toThrow(/invalid/i);
     });
 
     it('should not require re-authentication for a valid refresh', async () => {
@@ -404,14 +362,13 @@ describe('Auth Service — Unit Tests', () => {
         { expiresIn: '7d' },
       );
 
-      mockQueryOne.mockResolvedValueOnce({ id: TEST_USER_ID, email: TEST_EMAIL });
+      mockQueryOne
+        .mockResolvedValueOnce({ id: 'refresh-row-id', revoked_at: null })
+        .mockResolvedValueOnce({ id: TEST_USER_ID, email: TEST_EMAIL });
 
       const result = await service.refreshToken(refreshToken);
 
-      // Should return a new access token without any OTP verification
       expect(result.access_token).toBeDefined();
-      // No OTP-related queries should have been made
-      expect(mockQuery).not.toHaveBeenCalled();
       expect(mockTransaction).not.toHaveBeenCalled();
     });
   });

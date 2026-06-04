@@ -1,6 +1,6 @@
 "use client";
 
-import { PiClockFill, PiTagFill, PiCrosshairFill, PiMountainsFill, PiBuildingsFill, PiSpaFill, PiTreeFill, PiForkKnifeFill, PiMoonFill, PiShoppingBagFill, PiDropsFill } from "react-icons/pi";
+import { PiClockFill, PiTagFill, PiCrosshairFill, PiMountainsFill, PiBuildingsFill, PiHeartFill, PiTreeFill, PiForkKnifeFill, PiMoonFill, PiShoppingBagFill, PiDropFill } from "react-icons/pi";
 import { formatPrice } from "./chat-types";
 
 interface ActivityOption {
@@ -21,12 +21,12 @@ interface ActivityOptionsCardProps {
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   Adventure: <PiMountainsFill className="h-5 w-5" />,
   Cultural: <PiBuildingsFill className="h-5 w-5" />,
-  Relaxation: <PiSpaFill className="h-5 w-5" />,
+  Relaxation: <PiHeartFill className="h-5 w-5" />,
   Nature: <PiTreeFill className="h-5 w-5" />,
   Food: <PiForkKnifeFill className="h-5 w-5" />,
   Nightlife: <PiMoonFill className="h-5 w-5" />,
   Shopping: <PiShoppingBagFill className="h-5 w-5" />,
-  Water: <PiDropsFill className="h-5 w-5" />,
+  Water: <PiDropFill className="h-5 w-5" />,
 };
 
 export default function ActivityOptionsCard({ destination, activities }: ActivityOptionsCardProps) {

@@ -163,6 +163,7 @@ async function fetchContextData(message: string): Promise<string> {
 
 async function executeBookingTool(
   userId: string,
+  conversationId: string | undefined,
   toolName: string,
   args: Record<string, unknown>,
 ): Promise<{ success: boolean; data: Record<string, unknown> }> {
@@ -174,6 +175,10 @@ async function executeBookingTool(
           nights: args.nights as number,
           people: args.people as number,
         });
+        if (conversationId) {
+          await conversationService.linkPackage(conversationId, result.package_id);
+          await conversationService.updateStatus(conversationId, 'package_created');
+        }
         streamLogger.info('Package created via AI tool', { packageId: result.package_id });
         return { success: true, data: { package_id: result.package_id } };
       }
@@ -181,6 +186,9 @@ async function executeBookingTool(
         const result = await quoteService.generateQuote({
           package_id: args.package_id as string,
         });
+        if (conversationId) {
+          await conversationService.updateStatus(conversationId, 'quote_ready');
+        }
         streamLogger.info('Quote generated via AI tool', { quoteId: result.quote_id });
         return {
           success: true,
@@ -197,12 +205,16 @@ async function executeBookingTool(
           { quote_id: args.quote_id as string },
           idempotencyKey,
         );
+        if (conversationId) {
+          await conversationService.updateStatus(conversationId, 'checkout_ready');
+        }
         streamLogger.info('Checkout started via AI tool', { paymentId: result.payment_id });
         return {
           success: true,
           data: {
             checkout_url: result.checkout_url,
             payment_id: result.payment_id,
+            return_url: result.return_url,
           },
         };
       }
@@ -405,7 +417,12 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
 
           if (BOOKING_TOOLS.has(toolData.name)) {
             interceptSSE(event);
-            const result = await executeBookingTool(userId, toolData.name, toolData.arguments);
+            const result = await executeBookingTool(
+              userId,
+              conversationId,
+              toolData.name,
+              toolData.arguments,
+            );
             interceptSSE({
               type: 'tool_result',
               data: { tool_call_id: toolData.id, tool_name: toolData.name, ...result },

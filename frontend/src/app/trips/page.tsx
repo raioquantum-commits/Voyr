@@ -13,25 +13,21 @@ import {
 import AppShell from "../components/AppShell";
 import ProtectedRoute from "../auth/ProtectedRoute";
 import type { ConversationListItem } from "@/types/chat";
-import { API_BASE_URL as API_BASE, formatDate, getDestinationImage, getAuthHeaders } from "../lib/utils";
-
-const STATUS_STYLES: Record<string, string> = {
-  active: "bg-violet-100 text-violet-700",
-  archived: "bg-slate-100 text-slate-600",
-  deleted: "bg-red-100 text-red-600",
-};
+import { formatDate, getDestinationImage } from "../lib/utils";
+import { useApi } from "../auth/context";
+import { getConversationStatusLabel, getConversationStatusStyle } from "../lib/conversation-status";
+import { visaCheckerHref } from "../lib/destination-codes";
 
 
 function TripsContent() {
+  const { apiFetch } = useApi();
   const [trips, setTrips] = useState<ConversationListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchTrips = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/conversations?limit=50`, {
-        headers: getAuthHeaders(),
-      });
+      const res = await apiFetch("/conversations?limit=50");
       if (res.ok) {
         const data = await res.json();
         setTrips(data);
@@ -43,7 +39,7 @@ function TripsContent() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [apiFetch]);
 
   useEffect(() => {
     fetchTrips();
@@ -51,10 +47,7 @@ function TripsContent() {
 
   const handleDelete = async (id: string) => {
     try {
-      const res = await fetch(`${API_BASE}/conversations/${id}`, {
-        method: "DELETE",
-        headers: getAuthHeaders(),
-      });
+      const res = await apiFetch(`/conversations/${id}`, { method: "DELETE" });
       if (!res.ok) {
         setError("Failed to delete trip");
         return;
@@ -66,7 +59,12 @@ function TripsContent() {
   };
 
   return (
-    <AppShell activePage="My Trips">
+    <AppShell activePage="My Trips" conversations={trips.map((t) => ({
+      id: t.id,
+      title: t.title,
+      destination: t.destination,
+      updated_at: t.updated_at,
+    }))}>
       <div className="px-10 py-10">
         <div className="mb-8 flex items-center justify-between">
           <div>
@@ -137,11 +135,9 @@ function TripsContent() {
                         {trip.title}
                       </h2>
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          STATUS_STYLES[trip.status] || STATUS_STYLES.active
-                        }`}
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${getConversationStatusStyle(trip.status)}`}
                       >
-                        {trip.status === "active" ? "Planning" : trip.status}
+                        {getConversationStatusLabel(trip.status)}
                       </span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-slate-500">
@@ -167,7 +163,7 @@ function TripsContent() {
                   <div className="flex items-center gap-2">
                     {trip.destination && (
                       <a
-                        href={`/travel-visa?destination=${encodeURIComponent(trip.destination)}`}
+                        href={visaCheckerHref(trip.destination)}
                         className="rounded-lg p-2 text-slate-300 opacity-0 transition-all hover:bg-violet-50 hover:text-violet-600 group-hover:opacity-100"
                         title="Check visa"
                       >

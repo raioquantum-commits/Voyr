@@ -105,10 +105,13 @@ AI calls create_package  ──▶  Package created (DRAFT)
 AI calls generate_quote  ──▶  Immutable quote with pricing (ACTIVE, 48h expiry)
           │
           ▼
-AI calls start_checkout  ──▶  Payment session created → checkout URL returned
+AI calls start_checkout  ──▶  Payment session: checkout_url + payment_id + return_url
           │
           ▼
-User completes payment  ──▶  Webhook received /webhook/payment
+User pays (Razorpay)     ──▶  /payment/return polls GET /payment/:id
+          │
+          ▼
+Webhook /webhook/payment ──▶  Authoritative paid/failed status
           │                   │
           │                   ▼
           │              Booking created (PENDING)
@@ -130,12 +133,15 @@ Every user message + AI response is saved to the conversations table.
 Conversations survive page reloads and can be shared via tokens.
 
 Frontend:
-  The chat state is orchestrated by the `useStreamChat` hook, which combines `useConversations`, `useStreamSSE`, and `useBooking`.
-  Conversation loading and persistence are triggered via a `useEffect` hook in `chat/page.tsx` observing URL search parameters, loading history via `GET /conversations/:id/messages`.
+  `useStreamChat` orchestrates `useConversations`, `useStreamSSE`, and `useBooking`.
+  API calls use `useApi()` → `apiFetch` / `adminFetch` from `AuthProvider` (401 refresh).
+  `chat/page.tsx` loads conversations from `?id=` via `GET /conversations/:id/messages`.
+  Booking tool UIs use `ToolCallRenderer` factories (e.g. `start_checkout` injects `conversation_id`).
 
 Backend:
-  conversation module stores all messages with roles + tool_calls.
-  Share tokens generate random IDs for public read-only access.
+  `conversation` stores messages and updates `status` on booking tools (`package_created`,
+  `quote_ready`, `checkout_ready`) from `ai-gateway` `executeBookingTool`.
+  Share tokens enable public read-only access at `/chat/shared?token=`.
 ```
 
 ## Key Design Decisions
@@ -196,8 +202,11 @@ tripora/
 │       ├── notifications/    # Notification center
 │       ├── login/            # Email OTP login page
 │       ├── verify/           # OTP verification page
-│       ├── auth/             # Auth context + ProtectedRoute wrapper
-│       └── components/       # Shared components (AppShell, VisaStatusBadge, etc.)
+│       ├── auth/             # AuthProvider (apiFetch, adminFetch), ProtectedRoute
+│       ├── admin/ops/        # Admin operations dashboard
+│       ├── payment/return/   # Post-checkout status polling
+│       ├── hooks/            # useAdminList, etc.
+│       └── lib/              # api-url, payment-pending, format-time, conversation-status
 │
 ├── backend/                  # Express + TypeScript API
 │   └── src/

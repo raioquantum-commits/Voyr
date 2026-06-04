@@ -344,6 +344,7 @@ describe('Booking Service — Unit Tests', () => {
         'BOOKING_PENDING_MANUAL_CONFIRMATION',
         'BOOKING_CONFIRMED',
         'admin_confirm',
+        { admin_id: TEST_ADMIN_ID },
       );
       expect(mockLogAudit).toHaveBeenCalledWith(
         TEST_ADMIN_ID,
@@ -436,11 +437,21 @@ describe('Booking Service — Unit Tests', () => {
       const result = await service.rejectBooking(TEST_BOOKING_ID, TEST_ADMIN_ID, reason);
 
       expect(result.status).toBe('CANCEL_REQUESTED');
-      expect(mockStateMachineTransition).toHaveBeenCalledWith(
+      expect(mockStateMachineTransition).toHaveBeenNthCalledWith(
+        1,
         TEST_BOOKING_ID,
         'BOOKING_PENDING_MANUAL_CONFIRMATION',
         'CANCEL_REQUESTED',
         'admin_reject',
+        { admin_id: TEST_ADMIN_ID, reason },
+      );
+      expect(mockStateMachineTransition).toHaveBeenNthCalledWith(
+        2,
+        TEST_BOOKING_ID,
+        'CANCEL_REQUESTED',
+        'REFUND_PENDING',
+        'refund_initiated',
+        { admin_id: TEST_ADMIN_ID, reason },
       );
       expect(mockLogAudit).toHaveBeenCalledWith(
         TEST_ADMIN_ID,

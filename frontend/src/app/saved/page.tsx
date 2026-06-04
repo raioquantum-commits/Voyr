@@ -9,7 +9,7 @@ import {
 } from "react-icons/pi";
 import AppShell from "../components/AppShell";
 import ProtectedRoute from "../auth/ProtectedRoute";
-import { API_BASE_URL, getAuthHeaders } from "../lib/utils";
+import { useApi } from "../auth/context";
 
 interface SavedItem {
   id: string;
@@ -29,6 +29,7 @@ const TYPE_COLORS: Record<string, string> = {
 };
 
 function SavedContent() {
+  const { apiFetch } = useApi();
   const [items, setItems] = useState<SavedItem[]>([]);
   const [filter, setFilter] = useState<string>("All");
   const [loading, setLoading] = useState(true);
@@ -36,9 +37,7 @@ function SavedContent() {
 
   const fetchItems = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/saved-trips`, {
-        headers: getAuthHeaders(),
-      });
+      const res = await apiFetch("/saved-trips");
       if (res.ok) {
         const data = await res.json();
         setItems(data);
@@ -50,7 +49,7 @@ function SavedContent() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [apiFetch]);
 
   useEffect(() => {
     fetchItems();
@@ -58,10 +57,7 @@ function SavedContent() {
 
   const removeItem = async (id: string) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/saved-trips/${id}`, {
-        method: "DELETE",
-        headers: getAuthHeaders(),
-      });
+      const res = await apiFetch(`/saved-trips/${id}`, { method: "DELETE" });
       if (res.ok) {
         setItems((prev) => prev.filter((item) => item.id !== id));
       }
