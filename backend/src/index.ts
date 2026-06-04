@@ -26,6 +26,7 @@ import {
   requireAuth,
   requestContextMiddleware,
   cacheMiddleware,
+  createRateLimiter,
 } from './infra/index.js';
 import { authRoutes } from './modules/auth/index.js';
 import { inventoryRoutes } from './modules/inventory/index.js';
@@ -97,7 +98,7 @@ app.use('/webhook', webhookRoutes); // POST /webhook/payment — matches gateway
 app.use('/booking', bookingRoutes);
 app.use('/documents', documentRoutes);
 app.use('/notifications', notificationRoutes);
-app.use('/ai', aiGatewayRoutes);
+app.use('/ai', createRateLimiter(20, 3600), aiGatewayRoutes);
 app.use('/admin', adminOpsRoutes);
 app.use('/conversations', conversationRoutes);
 app.use('/saved-trips', savedTripsRoutes);

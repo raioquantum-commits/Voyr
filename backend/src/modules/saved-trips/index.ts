@@ -5,11 +5,8 @@ import { queryRows, queryOne, query } from '../../db/index.js';
 const router = Router();
 
 router.get('/', async (req: Request, res: Response) => {
-  const userId = req.headers['x-user-id'];
-  if (!userId) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return;
-  }
+  const userId = req.headers['x-user-id'] as string;
+
 
   try {
     const items = await queryRows(
@@ -35,11 +32,8 @@ router.get('/', async (req: Request, res: Response) => {
 });
 
 router.post('/', async (req: Request, res: Response) => {
-  const userId = req.headers['x-user-id'];
-  if (!userId) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return;
-  }
+  const userId = req.headers['x-user-id'] as string;
+
 
   const { title, type, location, price, image, conversationId } = req.body;
 
@@ -65,11 +59,8 @@ router.post('/', async (req: Request, res: Response) => {
 });
 
 router.delete('/:id', async (req: Request, res: Response) => {
-  const userId = req.headers['x-user-id'];
-  if (!userId) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return;
-  }
+  const userId = req.headers['x-user-id'] as string;
+
 
   const { id } = req.params;
 

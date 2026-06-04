@@ -47,6 +47,7 @@ export * from './metrics.middleware.js';
 export * from './request-context.middleware.js';
 export * from './cache.middleware.js';
 export * from './redis.js';
+export * from './rate-limit.middleware.js';
 
 export {
   requireString,

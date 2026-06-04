@@ -162,63 +162,64 @@ export function createAuthService(): AuthService {
     async verifyOtp(email: string, otp: string): Promise<VerifyResponse> {
       const otpHash = hashToken(otp);
 
-      const record = await queryOne<{
-        email: string;
-        otp_hash: string;
-        expires_at: Date;
-        attempts: number;
-      }>(
-        `SELECT email, otp_hash, expires_at, attempts FROM otp_codes WHERE email = $1`,
-        [email],
-      );
+      return transaction(async (tx) => {
+        const record = await tx.query(
+          `SELECT email, otp_hash, expires_at, attempts FROM otp_codes WHERE email = $1`,
+          [email],
+        );
 
-      if (!record) {
-        throw new UnauthorizedError('Invalid credentials');
-      }
+        if (record.rows.length === 0) {
+          throw new UnauthorizedError('Invalid credentials');
+        }
 
-      if (record.attempts >= 5) {
-        throw new UnauthorizedError('Too many attempts. Please request a new code.');
-      }
+        const otpRecord = record.rows[0];
 
-      await query(
-        `UPDATE otp_codes SET attempts = attempts + 1 WHERE email = $1`,
-        [email],
-      );
+        if (otpRecord.attempts >= 5) {
+          throw new UnauthorizedError('Too many attempts. Please request a new code.');
+        }
 
-      if (new Date() > new Date(record.expires_at)) {
-        throw new UnauthorizedError('Code expired. Please request a new one.');
-      }
+        await tx.query(
+          `UPDATE otp_codes SET attempts = attempts + 1 WHERE email = $1`,
+          [email],
+        );
 
-      if (record.otp_hash !== otpHash) {
-        throw new UnauthorizedError('Invalid credentials');
-      }
+        if (new Date() > new Date(otpRecord.expires_at)) {
+          throw new UnauthorizedError('Code expired. Please request a new one.');
+        }
 
-      const user = await queryOne<{ id: string; email: string }>(
-        `SELECT id, email FROM users WHERE email = $1`,
-        [email],
-      );
+        if (otpRecord.otp_hash !== otpHash) {
+          throw new UnauthorizedError('Invalid credentials');
+        }
 
-      if (!user) {
-        throw new UnauthorizedError('Invalid credentials');
-      }
+        const userResult = await tx.query(
+          `SELECT id, email FROM users WHERE email = $1`,
+          [email],
+        );
 
-      await query(`DELETE FROM otp_codes WHERE email = $1`, [email]);
+        if (userResult.rows.length === 0) {
+          throw new UnauthorizedError('Invalid credentials');
+        }
 
-      const accessToken = signAccessToken(user.id, user.email);
-      const refreshToken = signRefreshToken(user.id, user.email);
+        const user = userResult.rows[0];
 
-      await query(
-        `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
-         VALUES ($1, $2, $3)`,
-        [user.id, hashToken(refreshToken), new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)]
-      );
+        await tx.query(`DELETE FROM otp_codes WHERE email = $1`, [email]);
 
-      logger.info('User authenticated via OTP', { userId: user.id });
+        const accessToken = signAccessToken(user.id, user.email);
+        const refreshToken = signRefreshToken(user.id, user.email);
 
-      return {
-        access_token: accessToken,
-        refresh_token: refreshToken,
-      };
+        await tx.query(
+          `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+           VALUES ($1, $2, $3)`,
+          [user.id, hashToken(refreshToken), new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)]
+        );
+
+        logger.info('User authenticated via OTP', { userId: user.id });
+
+        return {
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        };
+      });
     },
 
     async refreshToken(refreshToken: string): Promise<RefreshResponse> {
@@ -290,24 +291,18 @@ export function createAuthService(): AuthService {
         const email = payload.email.toLowerCase();
         const { sub, name, picture } = payload;
 
-        const user = await transaction(async (tx) => {
-          await tx.query(
-            `INSERT INTO users (email, google_id, auth_provider, display_name, avatar_url)
-             VALUES ($1, $2, 'google', $3, $4)
-             ON CONFLICT (email) DO UPDATE 
-             SET google_id = EXCLUDED.google_id,
-                 auth_provider = 'google',
-                 display_name = COALESCE(users.display_name, EXCLUDED.display_name),
-                 avatar_url = COALESCE(users.avatar_url, EXCLUDED.avatar_url)`,
-            [email, sub, name, picture]
-          );
-
-          const result = await tx.query<{ id: string; email: string }>(
-            `SELECT id, email FROM users WHERE email = $1`,
-            [email]
-          );
-          return result.rows[0];
-        });
+        const result = await queryOne<{ id: string; email: string }>(
+          `INSERT INTO users (email, google_id, auth_provider, display_name, avatar_url)
+           VALUES ($1, $2, 'google', $3, $4)
+           ON CONFLICT (email) DO UPDATE 
+           SET google_id = EXCLUDED.google_id,
+               auth_provider = 'google',
+               display_name = COALESCE(users.display_name, EXCLUDED.display_name),
+               avatar_url = COALESCE(users.avatar_url, EXCLUDED.avatar_url)
+           RETURNING id, email`,
+          [email, sub, name, picture]
+        );
+        const user = result;
 
         if (!user) {
           throw new UnauthorizedError('Failed to create or fetch user');
