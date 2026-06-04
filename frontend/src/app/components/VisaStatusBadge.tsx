@@ -13,8 +13,8 @@ export type VisaStatus =
   | "unknown";
 
 const STATUS_STYLES: Record<VisaStatus, string> = {
-  visa_free: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  visa_on_arrival: "bg-sky-50 text-sky-700 border-sky-200",
+  visa_free: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  visa_on_arrival: "bg-blue-100 text-blue-700 border-blue-200",
   eta_required: "bg-violet-50 text-violet-700 border-violet-200",
   evisa_available: "bg-blue-50 text-blue-700 border-blue-200",
   visa_required: "bg-amber-50 text-amber-700 border-amber-200",
@@ -59,4 +59,3 @@ export default function VisaStatusBadge({ status, size = "md", className = "" }:
   );
 }
 
-export { STATUS_LABELS, STATUS_STYLES };
