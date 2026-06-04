@@ -23,6 +23,36 @@ export interface JwtPayload {
   type?: string;
 }
 
+// Simple in-memory map for rate limiting (isolated per Cloudflare worker instance)
+const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
+
+function checkRateLimit(key: string, limit: number, windowMs: number): boolean {
+  const now = Date.now();
+  
+  // Basic cleanup to prevent memory leak (cleanup 10% of time)
+  if (Math.random() < 0.1) {
+    for (const [k, v] of rateLimitMap.entries()) {
+      if (v.resetTime < now) {
+        rateLimitMap.delete(k);
+      }
+    }
+  }
+
+  let record = rateLimitMap.get(key);
+  if (!record || record.resetTime < now) {
+    record = { count: 1, resetTime: now + windowMs };
+    rateLimitMap.set(key, record);
+    return false;
+  }
+
+  if (record.count >= limit) {
+    return true;
+  }
+
+  record.count++;
+  return false;
+}
+
 
 const PUBLIC_ENDPOINTS = [
   '/auth/login',
@@ -178,6 +208,29 @@ export async function routeRequest(request: Request, env: Env): Promise<Response
     // Attach user info from JWT to forwarded request
     headers.set('x-user-id', payload.sub);
     headers.set('x-user-email', payload.email);
+  }
+
+  // Rate limiting for AI endpoints
+  if (path.startsWith('/ai/')) {
+    const ip = headers.get('x-client-ip') || 'unknown';
+    const userId = headers.get('x-user-id') || 'unauthenticated';
+    
+    // 20 requests per hour
+    const LIMIT = 20;
+    const WINDOW_MS = 60 * 60 * 1000;
+    
+    const isLimitedIp = checkRateLimit(`ip:${ip}`, LIMIT, WINDOW_MS);
+    const isLimitedUser = checkRateLimit(`user:${userId}`, LIMIT, WINDOW_MS);
+    
+    if (isLimitedIp || isLimitedUser) {
+      return new Response(
+        JSON.stringify({ error: 'Too Many Requests: Rate limit exceeded for AI endpoints (Max 20 per hour).' }),
+        {
+          status: 429,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
+    }
   }
 
   // Build the backend URL preserving path and query string
