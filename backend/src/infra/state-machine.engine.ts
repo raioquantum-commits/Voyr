@@ -105,6 +105,7 @@ export interface StateMachineEngine {
     fromState: BookingState,
     toState: BookingState,
     trigger: string,
+    metadata?: Record<string, unknown>,
   ): Promise<BookingState>;
 
   /**
@@ -162,6 +163,7 @@ export function createStateMachineEngine(): StateMachineEngine {
       fromState: BookingState,
       toState: BookingState,
       trigger: string,
+      metadata?: Record<string, unknown>,
     ): Promise<BookingState> {
       // 1. Validate the transition (pure, no I/O)
       pure.validateTransition(fromState, toState);
@@ -184,7 +186,7 @@ export function createStateMachineEngine(): StateMachineEngine {
         await client.query(
           `INSERT INTO booking_events (booking_id, event, created_at)
            VALUES ($1, $2, NOW())`,
-          [bookingId, JSON.stringify({ from: fromState, to: toState, trigger })],
+          [bookingId, JSON.stringify({ from: fromState, to: toState, trigger, ...metadata })],
         );
       });
 
@@ -194,10 +196,10 @@ export function createStateMachineEngine(): StateMachineEngine {
         `booking.transition.${trigger}`,
         'booking',
         bookingId,
-        { from: fromState, to: toState, trigger },
+        { from: fromState, to: toState, trigger, ...metadata },
       );
 
-      logger.info('State transition completed', { bookingId, fromState, toState, trigger });
+      logger.info('State transition completed', { bookingId, fromState, toState, trigger, ...metadata });
       return toState;
     },
 

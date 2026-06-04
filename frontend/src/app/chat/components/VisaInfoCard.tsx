@@ -84,7 +84,7 @@ export default function VisaInfoCard({
       )}
 
       <a
-        href={`/travel-visa?destination=${destination}`}
+        href={`/travel-visa?destination=${encodeURIComponent(destination)}`}
         className="mt-3 ml-4 inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-violet-600"
       >
         Full Details →

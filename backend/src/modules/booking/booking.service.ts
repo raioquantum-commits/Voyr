@@ -12,7 +12,7 @@
  * - Audit logging on all critical operations
  */
 
-import { queryOne, queryRows, transaction } from '../../db/index.js';
+import { query, queryOne, queryRows, transaction } from '../../db/index.js';
 import { TRANSITION_TABLE } from '../../infra/state-machine.engine.js';
 import type { BookingState } from '../../infra/state-machine.engine.js';
 import {
@@ -233,20 +233,8 @@ export function createBookingService(): BookingService {
         toBS(booking.status),
         BS.BOOKING_CONFIRMED,
         'admin_confirm',
+        { admin_id: adminId }
       );
-
-      await transaction(async (client) => {
-        await client.query(
-          `INSERT INTO booking_events (booking_id, event, created_at)
-           VALUES ($1, $2, NOW())`,
-          [bookingId, JSON.stringify({
-            from: booking.status,
-            to: BS.BOOKING_CONFIRMED,
-            trigger: 'admin_confirm',
-            admin_id: adminId,
-          })],
-        );
-      });
 
       await logAudit(adminId, 'booking.confirmed', 'booking', bookingId, {
         previous_status: booking.status,
@@ -261,23 +249,11 @@ export function createBookingService(): BookingService {
           'system_auto',
         );
 
-        await transaction(async (client) => {
-          await client.query(
-            `INSERT INTO document_jobs (booking_id, status)
-             VALUES ($1, 'QUEUED')`,
-            [bookingId],
-          );
-
-          await client.query(
-            `INSERT INTO booking_events (booking_id, event, created_at)
-             VALUES ($1, $2, NOW())`,
-            [bookingId, JSON.stringify({
-              from: BS.BOOKING_CONFIRMED,
-              to: BS.DOCUMENTS_GENERATING,
-              trigger: 'system_auto',
-            })],
-          );
-        });
+        await query(
+          `INSERT INTO document_jobs (booking_id, status)
+           VALUES ($1, 'QUEUED')`,
+          [bookingId],
+        );
 
         logger.info('Document generation enqueued', { booking_id: bookingId });
       } catch (docError) {
@@ -316,21 +292,8 @@ export function createBookingService(): BookingService {
         toBS(booking.status),
         BS.CANCEL_REQUESTED,
         'admin_reject',
+        { admin_id: adminId, reason }
       );
-
-      await transaction(async (client) => {
-        await client.query(
-          `INSERT INTO booking_events (booking_id, event, created_at)
-           VALUES ($1, $2, NOW())`,
-          [bookingId, JSON.stringify({
-            from: booking.status,
-            to: BS.CANCEL_REQUESTED,
-            trigger: 'admin_reject',
-            admin_id: adminId,
-            reason,
-          })],
-        );
-      });
 
       await logAudit(adminId, 'booking.rejected', 'booking', bookingId, {
         previous_status: booking.status,
@@ -344,21 +307,8 @@ export function createBookingService(): BookingService {
           BS.CANCEL_REQUESTED,
           BS.REFUND_PENDING,
           'refund_initiated',
+          { admin_id: adminId, reason }
         );
-
-        await transaction(async (client) => {
-          await client.query(
-            `INSERT INTO booking_events (booking_id, event, created_at)
-             VALUES ($1, $2, NOW())`,
-            [bookingId, JSON.stringify({
-              from: BS.CANCEL_REQUESTED,
-              to: BS.REFUND_PENDING,
-              trigger: 'refund_initiated',
-              admin_id: adminId,
-              reason,
-            })],
-          );
-        });
 
         await logAudit(adminId, 'booking.refund_initiated', 'booking', bookingId, {
           reason,

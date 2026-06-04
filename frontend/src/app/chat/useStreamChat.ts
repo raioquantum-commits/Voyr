@@ -271,9 +271,10 @@ export function useStreamChat(options: UseStreamChatOptions = {}): UseStreamChat
         conv.setActiveConversationId(conversationId);
         setSuggestions(DEFAULT_SUGGESTIONS);
         sse.clearError();
+        booking.resetBooking();
       }
     },
-    [conv, sse],
+    [conv, sse, booking],
   );
 
   const refreshConversations = conv.refreshConversations;
