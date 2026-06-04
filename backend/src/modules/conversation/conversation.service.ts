@@ -63,7 +63,7 @@ export interface ConversationListItem {
 
 export interface ConversationService {
   createConversation(userId: string, data?: CreateConversationRequest): Promise<Conversation>;
-  listConversations(userId: string, limit?: number): Promise<ConversationListItem[]>;
+  listConversations(userId: string, limit?: number, archived?: boolean): Promise<ConversationListItem[]>;
   getConversation(conversationId: string): Promise<Conversation>;
   getMessages(conversationId: string, limit?: number): Promise<ConversationMessage[]>;
   getMessageCount(conversationId: string, role?: string): Promise<number>;
@@ -93,7 +93,11 @@ export function createConversationService(): ConversationService {
       return conversation!;
     },
 
-    async listConversations(userId: string, limit = 20): Promise<ConversationListItem[]> {
+    async listConversations(userId: string, limit = 20, archived = false): Promise<ConversationListItem[]> {
+      const timeFilter = archived
+        ? `c.updated_at < NOW() - INTERVAL '30 days'`
+        : `c.updated_at >= NOW() - INTERVAL '30 days'`;
+
       return queryRows<ConversationListItem>(
         `SELECT
            c.id,
@@ -107,7 +111,7 @@ export function createConversationService(): ConversationService {
            (SELECT COUNT(*)::int FROM conversation_messages
             WHERE conversation_id = c.id) AS message_count
          FROM conversations c
-         WHERE c.user_id = $1 AND c.status != 'deleted'
+         WHERE c.user_id = $1 AND c.status != 'deleted' AND ${timeFilter}
          ORDER BY c.updated_at DESC
          LIMIT $2`,
         [userId, limit],

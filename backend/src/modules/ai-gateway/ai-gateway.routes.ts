@@ -4,7 +4,8 @@ import { createAIGatewayService } from './ai-gateway.service.js';
 import { streamChat } from './ai-stream.service.js';
 import type { StreamEvent } from './ai-stream.service.js';
 import { ValidationError } from '../../infra/error-handler.js';
-import { createLogger } from '../../infra/index.js';
+import { createLogger, redisClient } from '../../infra/index.js';
+import crypto from 'crypto';
 import { createPackageService } from '../package/package.service.js';
 import { createQuoteService } from '../quote/quote.service.js';
 import { createPaymentService } from '../payment/payment.service.js';
@@ -343,6 +344,22 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
       }
     }
 
+    const cacheKey = `ai_response:${crypto.createHash('sha256').update(JSON.stringify({ message, history: conversationHistory })).digest('hex')}`;
+    
+    try {
+      const cachedStr = await redisClient.get(cacheKey);
+      if (cachedStr) {
+        streamLogger.info('Serving AI response from cache', { cacheKey });
+        const cachedEvents = JSON.parse(cachedStr) as StreamEvent[];
+        for (const event of cachedEvents) {
+          writeSSE(res, event);
+        }
+        return;
+      }
+    } catch (err) {
+      streamLogger.warn('Redis cache read failed', { error: (err as Error).message });
+    }
+
     const contextData = await fetchContextData(message);
     if (contextData) {
       conversationHistory = [
@@ -358,11 +375,21 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
       msgText: string,
       history: ChatMessage[],
       maxRounds: number = 3,
-    ): Promise<void> {
-      if (maxRounds <= 0) return;
+    ): Promise<{ events: StreamEvent[]; hasBookingTools: boolean }> {
+      if (maxRounds <= 0) return { events: [], hasBookingTools: false };
 
       const pendingDataTools: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [];
       let streamComplete = false;
+      const emittedEvents: StreamEvent[] = [];
+      let hasBookingTools = false;
+
+      function interceptSSE(event: StreamEvent) {
+        if (event.type === 'tool_call' && BOOKING_TOOLS.has((event.data as any).name)) {
+          hasBookingTools = true;
+        }
+        emittedEvents.push(event);
+        writeSSE(res, event);
+      }
 
       await streamChat(msgText, history, async (event: StreamEvent) => {
         if (clientDisconnected) return;
@@ -377,9 +404,9 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
           }
 
           if (BOOKING_TOOLS.has(toolData.name)) {
-            writeSSE(res, event);
+            interceptSSE(event);
             const result = await executeBookingTool(userId, toolData.name, toolData.arguments);
-            writeSSE(res, {
+            interceptSSE({
               type: 'tool_result',
               data: { tool_call_id: toolData.id, tool_name: toolData.name, ...result },
             } as unknown as StreamEvent);
@@ -387,16 +414,16 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
           }
         }
 
-        writeSSE(res, event);
+        interceptSSE(event);
         if (event.type === 'done') {
           streamComplete = true;
         }
       });
 
-      if (clientDisconnected) return;
+      if (clientDisconnected) return { events: emittedEvents, hasBookingTools };
 
       if (pendingDataTools.length > 0 && streamComplete) {
-        writeSSE(res, {
+        interceptSSE({
           type: 'text_delta',
           data: { text: `\n\n*Got real data from ${pendingDataTools.map((t) => t.name.replace('search_', '')).join(', ')}...*\n\n` },
         });
@@ -420,11 +447,25 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
           },
         ];
 
-        await streamWithRoundtrip(msgText, roundtripHistory, maxRounds - 1);
+        const childResult = await streamWithRoundtrip(msgText, roundtripHistory, maxRounds - 1);
+        return {
+          events: [...emittedEvents, ...childResult.events],
+          hasBookingTools: hasBookingTools || childResult.hasBookingTools,
+        };
       }
+
+      return { events: emittedEvents, hasBookingTools };
     }
 
-    await streamWithRoundtrip(message, conversationHistory);
+    const { events, hasBookingTools } = await streamWithRoundtrip(message, conversationHistory);
+    
+    if (!hasBookingTools && events.length > 0 && !clientDisconnected) {
+      try {
+        await redisClient.setEx(cacheKey, 86400, JSON.stringify(events));
+      } catch (err) {
+        streamLogger.warn('Redis cache write failed', { error: (err as Error).message });
+      }
+    }
   } catch (error) {
     streamLogger.error('Stream handler error', { error: (error as Error).message });
     if (!clientDisconnected) {

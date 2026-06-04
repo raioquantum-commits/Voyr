@@ -46,6 +46,7 @@ export * from './auth.middleware.js';
 export * from './metrics.middleware.js';
 export * from './request-context.middleware.js';
 export * from './cache.middleware.js';
+export * from './redis.js';
 
 export {
   requireString,

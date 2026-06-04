@@ -14,6 +14,9 @@ Sentry.init({
 
 import express from 'express';
 import dotenv from 'dotenv';
+import { connectRedis } from './infra/redis.js';
+
+await connectRedis();
 import {
   errorHandler,
   createLogger,
