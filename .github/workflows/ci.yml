@@ -60,6 +60,17 @@ jobs:
       - name: Install dependencies (root workspace)
         run: npm install
 
+      - name: Block database credentials in test sources
+        run: |
+          if rg -q 'db\.[a-z0-9]{15,}\.supabase\.co' backend --glob '*.test.ts' --glob '*.spec.ts'; then
+            echo 'ERROR: Real Supabase project hostnames must not appear in test files. Use short fake refs like testprojectref.'
+            exit 1
+          fi
+          if rg -P --glob '*.test.ts' --glob '*.spec.ts' 'postgresql://postgres:(?!test-password-placeholder|postgres|pass)[^@/]{3,}@db\.' backend; then
+            echo 'ERROR: Database connection strings with real passwords must not appear in test files.'
+            exit 1
+          fi
+
       - name: Run migrations
         run: npx node-pg-migrate up --migrations-dir src/db/migrations --migration-file-language ts --tsx
         working-directory: backend

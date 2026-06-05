@@ -9,7 +9,7 @@ Last updated: June 5, 2026.
 | Frontend  | Cloudflare Pages  | https://tripora-frontend.pages.dev                     |
 | Gateway   | Cloudflare Worker | https://tripora-travel-ops.aryansaxenaalig.workers.dev |
 | Backend   | Railway           | https://tripora-backend-production.up.railway.app      |
-| Database  | Supabase Postgres | Project `testprojectref`                         |
+| Database  | Supabase Postgres | Project ref in Supabase dashboard (not stored in repo) |
 | Cache     | Redis Cloud       | Via `REDIS_URL` on Railway                             |
 | Documents | Cloudflare R2     | Bucket `tripora`, public r2.dev URL                    |
 

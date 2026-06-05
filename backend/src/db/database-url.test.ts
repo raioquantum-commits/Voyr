@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { resolveDatabaseUrl } from './database-url.js';
 
+/** Fake URLs only — never use real project refs or passwords in tests. */
+const FAKE_PROJECT_REF = 'testprojectref';
+const FAKE_PASSWORD = 'test-password-placeholder';
+
 describe('resolveDatabaseUrl', () => {
   const prevEnv = { ...process.env };
 
@@ -23,16 +27,15 @@ describe('resolveDatabaseUrl', () => {
     process.env.NODE_ENV = 'production';
     process.env.SUPABASE_POOLER_REGION = 'ap-southeast-2';
     process.env.SUPABASE_POOLER_PREFIX = 'aws-1';
-    const input =
-      'postgresql://postgres:test-password-placeholder@db.testprojectref.supabase.co:5432/postgres';
+    const input = `postgresql://postgres:${FAKE_PASSWORD}@db.${FAKE_PROJECT_REF}.supabase.co:5432/postgres`;
     expect(resolveDatabaseUrl(input)).toBe(
-      'postgresql://postgres.testprojectref:test-password-placeholder@aws-1-ap-southeast-2.pooler.supabase.com:6543/postgres',
+      `postgresql://postgres.${FAKE_PROJECT_REF}:${FAKE_PASSWORD}@aws-1-ap-southeast-2.pooler.supabase.com:6543/postgres`,
     );
   });
 
   it('keeps direct host in development', () => {
     process.env.NODE_ENV = 'development';
-    const input = 'postgresql://postgres:pass@db.myref.supabase.co:5432/postgres';
+    const input = `postgresql://postgres:${FAKE_PASSWORD}@db.${FAKE_PROJECT_REF}.supabase.co:5432/postgres`;
     expect(resolveDatabaseUrl(input)).toBe(input);
   });
 
@@ -41,7 +44,9 @@ describe('resolveDatabaseUrl', () => {
     delete process.env.SUPABASE_POOLER_REGION;
     delete process.env.DATABASE_POOLER_URL;
     expect(() =>
-      resolveDatabaseUrl('postgresql://postgres:pass@db.myref.supabase.co:5432/postgres'),
+      resolveDatabaseUrl(
+        `postgresql://postgres:${FAKE_PASSWORD}@db.${FAKE_PROJECT_REF}.supabase.co:5432/postgres`,
+      ),
     ).toThrow(/SUPABASE_POOLER_REGION/);
   });
 });
