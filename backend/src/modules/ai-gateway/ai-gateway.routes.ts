@@ -14,7 +14,24 @@ import { createMakcorpsService } from '../makcorps/makcorps.service.js';
 import { createAviationStackService } from '../aviation-stack/aviation-stack.service.js';
 import { createTinyFishService } from '../tinyfish/tinyfish.service.js';
 import { createConversationService } from '../conversation/conversation.service.js';
+import { createTripPlanService } from '../trip-plan/trip-plan.service.js';
+import { emptyTripPlan, type TripPlan } from '../trip-plan/trip-plan.types.js';
 import type { ChatMessage, UserPreferences } from './ai-gateway.service.js';
+import {
+  buildDisplayToolsFromPlan,
+  buildFollowUpToolsFromPlan,
+  DISPLAY_SUGGESTIONS,
+  DISPLAY_TOOL_NAMES,
+  followUpIntroText,
+  planDataGapMessage,
+  ACTIVITY_FOLLOW_UP_SUGGESTIONS,
+} from './display-tools-builder.js';
+import {
+  detectDestination,
+  detectFollowUpIntent,
+  parseTripIntent,
+  parseTripIntentFromHistory,
+} from './trip-intent.js';
 
 const router = Router();
 const aiGatewayService = createAIGatewayService();
@@ -27,6 +44,11 @@ const makcorpsService = createMakcorpsService();
 const aviationStackService = createAviationStackService();
 const tinyfishService = createTinyFishService();
 const conversationService = createConversationService();
+const tripPlanService = createTripPlanService({
+  makcorps: makcorpsService,
+  geoapify: geoapifyService,
+  aviationStack: aviationStackService,
+});
 
 function requireString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
@@ -35,130 +57,42 @@ function requireString(value: unknown, field: string): string {
   return value.trim();
 }
 
-const KNOWN_DESTINATIONS: Record<string, { cityid: string; country: string; keywords: string[] }> = {
-  'new york': { cityid: '60763', country: 'USA', keywords: ['new york', 'nyc', 'manhattan', 'brooklyn'] },
-  'paris': { cityid: '60745', country: 'France', keywords: ['paris', 'france'] },
-  'london': { cityid: '60783', country: 'UK', keywords: ['london', 'england', 'uk'] },
-  'tokyo': { cityid: '60732', country: 'Japan', keywords: ['tokyo', 'japan'] },
-  'dubai': { cityid: '60716', country: 'UAE', keywords: ['dubai', 'uae'] },
-  'bali': { cityid: '126995', country: 'Indonesia', keywords: ['bali', 'indonesia', 'ubud'] },
-  'bangkok': { cityid: '60760', country: 'Thailand', keywords: ['bangkok', 'thailand'] },
-  'singapore': { cityid: '60746', country: 'Singapore', keywords: ['singapore'] },
-  'sydney': { cityid: '60748', country: 'Australia', keywords: ['sydney', 'australia'] },
-  'mumbai': { cityid: '125250', country: 'India', keywords: ['mumbai', 'bombay', 'india'] },
-  'delhi': { cityid: '125180', country: 'India', keywords: ['delhi', 'new delhi'] },
-  'goa': { cityid: '125136', country: 'India', keywords: ['goa'] },
-  'jaipur': { cityid: '125209', country: 'India', keywords: ['jaipur', 'rajasthan'] },
-  'kochi': { cityid: '125124', country: 'India', keywords: ['kochi', 'cochin', 'kerala'] },
-  'shanghai': { cityid: '60766', country: 'China', keywords: ['shanghai', 'china'] },
-  'hong kong': { cityid: '60764', country: 'China', keywords: ['hong kong'] },
-  'seoul': { cityid: '60771', country: 'South Korea', keywords: ['seoul', 'korea'] },
-  'rome': { cityid: '60768', country: 'Italy', keywords: ['rome', 'italy'] },
-  'barcelona': { cityid: '60747', country: 'Spain', keywords: ['barcelona', 'spain'] },
-  'amsterdam': { cityid: '60753', country: 'Netherlands', keywords: ['amsterdam', 'netherlands'] },
-  'istanbul': { cityid: '60765', country: 'Turkey', keywords: ['istanbul', 'turkey'] },
-  'los angeles': { cityid: '60762', country: 'USA', keywords: ['los angeles', 'la', 'california'] },
-  'san francisco': { cityid: '60759', country: 'USA', keywords: ['san francisco', 'sf', 'bay area'] },
-  'chicago': { cityid: '60758', country: 'USA', keywords: ['chicago'] },
-  'las vegas': { cityid: '60772', country: 'USA', keywords: ['las vegas', 'vegas'] },
-  'phuket': { cityid: '128618', country: 'Thailand', keywords: ['phuket', 'thailand'] },
-  'kuala lumpur': { cityid: '60733', country: 'Malaysia', keywords: ['kuala lumpur', 'malaysia'] },
-  'ho chi minh': { cityid: '129112', country: 'Vietnam', keywords: ['ho chi minh', 'saigon', 'vietnam'] },
-  'hanoi': { cityid: '129148', country: 'Vietnam', keywords: ['hanoi', 'vietnam'] },
-};
-
-function detectDestination(message: string): { name: string; cityid?: string; country?: string } | null {
-  const lower = message.toLowerCase();
-  for (const [name, info] of Object.entries(KNOWN_DESTINATIONS)) {
-    if (info.keywords.some((kw) => lower.includes(kw))) {
-      return { name, cityid: info.cityid, country: info.country };
-    }
-  }
-  return null;
+function parseStoredPlan(raw: Record<string, unknown>): TripPlan {
+  const base = emptyTripPlan();
+  const live = (raw.live_data as TripPlan['live_data']) || base.live_data;
+  return {
+    ...base,
+    ...raw,
+    live_data: {
+      hotels: live.hotels ?? [],
+      places: live.places ?? [],
+      routes: live.routes ?? [],
+      fetched_at: live.fetched_at ?? null,
+    },
+    selected_activities: (raw.selected_activities as TripPlan['selected_activities']) ?? [],
+    api_errors: (raw.api_errors as string[]) ?? [],
+  } as TripPlan;
 }
 
-async function fetchContextData(message: string): Promise<string> {
-  const destination = detectDestination(message);
-  if (!destination) return '';
+function emitPlanCards(
+  plan: TripPlan,
+  write: (event: StreamEvent) => void,
+  mode: 'full' | 'followup',
+  followUp?: ReturnType<typeof detectFollowUpIntent>,
+): boolean {
+  const tools = mode === 'followup' && followUp
+    ? buildFollowUpToolsFromPlan(plan, followUp)
+    : buildDisplayToolsFromPlan(plan);
 
-  const contextParts: string[] = [];
-
-  if (destination.cityid) {
-    try {
-      const today = new Date();
-      const checkin = new Date(today);
-      checkin.setDate(checkin.getDate() + 30);
-      const checkout = new Date(checkin);
-      checkout.setDate(checkout.getDate() + 3);
-      const fmtDate = (d: Date) => d.toISOString().split('T')[0];
-
-      const hotelResult = await makcorpsService.searchHotels({
-        cityid: destination.cityid,
-        checkin: fmtDate(checkin),
-        checkout: fmtDate(checkout),
-        adults: 2,
-        rooms: 1,
-        cur: 'USD',
-        pagination: 0,
-      });
-
-      if (hotelResult.hotels.length > 0) {
-        const topHotels = hotelResult.hotels.slice(0, 8).map((h) => {
-          const prices = [h.price1, h.price2, h.price3, h.price4].filter(Boolean).join(' | ');
-          const vendors = [h.vendor1, h.vendor2, h.vendor3, h.vendor4].filter(Boolean).join(', ');
-          return `${h.name} (Rating: ${h.reviews.rating}/5, ${h.reviews.count} reviews) — ${vendors}: ${prices}`;
-        });
-        contextParts.push(`--- REAL HOTEL DATA for ${destination.name} ---\n${topHotels.join('\n')}\n--- END HOTEL DATA ---`);
-      }
-    } catch (err) {
-      streamLogger.warn('Failed to fetch hotel data for context', { destination: destination.name, error: (err as Error).message });
-    }
+  if (tools.length === 0) return false;
+  for (const tool of tools) {
+    write({ type: 'tool_call', data: tool });
   }
-
-  try {
-    const airportData = await aviationStackService.getAirports(50, 0);
-    const relevantAirports = airportData.data.filter(
-      (a) => destination.country
-        ? a.country_name.toLowerCase() === destination.country.toLowerCase()
-        : a.city_name.toLowerCase() === destination.name.toLowerCase(),
-    );
-    if (relevantAirports.length > 0) {
-      const airportLines = relevantAirports.map(
-        (a) => `${a.airport_name} (${a.iata_code}/${a.icao_code}) — ${a.city_name}, ${a.country_name}`,
-      );
-      contextParts.push(`--- REAL AIRPORT DATA for ${destination.name} ---\n${airportLines.join('\n')}\n--- END AIRPORT DATA ---`);
-    }
-  } catch (err) {
-    streamLogger.warn('Failed to fetch airport data', { error: (err as Error).message });
-  }
-
-  try {
-    const places = await geoapifyService.searchPlaces({
-      text: destination.name,
-      categories: 'tourism.attraction,tourism.sights,catering.restaurant',
-      limit: 10,
-    });
-    if (places.length > 0) {
-      const placeLines = places.map((p) => `${p.name} — ${p.address} [${p.categories.join(', ')}]`);
-      contextParts.push(`--- REAL PLACES/ATTRACTIONS in ${destination.name} ---\n${placeLines.join('\n')}\n--- END PLACES ---`);
-    }
-  } catch (err) {
-    streamLogger.warn('Failed to fetch places data', { error: (err as Error).message });
-  }
-
-  try {
-    const webData = await tinyfishService.searchWeb({
-      query: `best time to visit ${destination.name} travel guide ${new Date().getFullYear()}`,
-    });
-    if (webData.results.length > 0) {
-      const webLines = webData.results.slice(0, 5).map((r) => `${r.title}: ${r.snippet} (${r.url})`);
-      contextParts.push(`--- TRAVEL GUIDE INFO for ${destination.name} ---\n${webLines.join('\n')}\n--- END TRAVEL GUIDE ---`);
-    }
-  } catch (err) {
-    streamLogger.warn('Failed to fetch web data', { error: (err as Error).message });
-  }
-
-  return contextParts.join('\n\n');
+  write({
+    type: 'suggestions',
+    data: followUp === 'activities' ? ACTIVITY_FOLLOW_UP_SUGGESTIONS : DISPLAY_SUGGESTIONS,
+  });
+  return true;
 }
 
 async function executeBookingTool(
@@ -356,29 +290,41 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
       }
     }
 
-    const cacheKey = `ai_response:${crypto.createHash('sha256').update(JSON.stringify({ message, history: conversationHistory })).digest('hex')}`;
-    
-    try {
-      const cachedStr = await redisClient.get(cacheKey);
-      if (cachedStr) {
-        streamLogger.info('Serving AI response from cache', { cacheKey });
-        const cachedEvents = JSON.parse(cachedStr) as StreamEvent[];
-        for (const event of cachedEvents) {
-          writeSSE(res, event);
-        }
-        return;
-      }
-    } catch (err) {
-      streamLogger.warn('Redis cache read failed', { error: (err as Error).message });
+    const cacheKey = `ai_response:v4:${crypto.createHash('sha256').update(JSON.stringify({ message, history: conversationHistory, conversationId })).digest('hex')}`;
+
+    const tripIntent = parseTripIntentFromHistory(conversationHistory, message);
+    const followUpIntent = detectFollowUpIntent(message);
+    let activePlan: TripPlan = emptyTripPlan();
+
+    if (conversationId) {
+      const rawPlan = await conversationService.getPlanData(conversationId);
+      activePlan = parseStoredPlan(rawPlan);
     }
 
-    const contextData = await fetchContextData(message);
-    if (contextData) {
+    if (tripIntent) {
+      activePlan = await tripPlanService.ensureFreshPlan(activePlan, tripIntent);
+      if (conversationId) {
+        await conversationService.savePlanData(conversationId, activePlan as unknown as Record<string, unknown>);
+      }
+
+      if (followUpIntent && !parseTripIntent(message)) {
+        const events: StreamEvent[] = [];
+        const write = (event: StreamEvent) => {
+          events.push(event);
+          writeSSE(res, event);
+        };
+        const intro = followUpIntroText(followUpIntent, activePlan);
+        write({ type: 'text_delta', data: { text: intro + (planDataGapMessage(activePlan) || '') } });
+        emitPlanCards(activePlan, write, 'followup', followUpIntent);
+        write({ type: 'done', data: {} });
+        return;
+      }
+
       conversationHistory = [
         ...conversationHistory,
         {
           role: 'system',
-          content: `## Pre-fetched Real Travel Data\n\nThe following REAL data was fetched from live travel APIs. Use specific names, prices, ratings, and details from this data in your response.\n\n${contextData}\n\nIf you need additional real data beyond what's provided here, use the search_* tools to get it. If you already have everything you need, just use the display tools (show_itinerary, show_hotel_options, etc.) to present it.`,
+          content: `## Current Trip Plan (live data + user selections)\n${tripPlanService.buildPlanSummary(activePlan)}\n\nYou are a human travel agent. Be concise. Never say you are fetching data. Interactive cards show live options — tell the user to tap cards to select hotels, activities, and routes. When they select, the plan updates automatically.`,
         },
       ];
     }
@@ -386,18 +332,26 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
     async function streamWithRoundtrip(
       msgText: string,
       history: ChatMessage[],
-      maxRounds: number = 3,
-    ): Promise<{ events: StreamEvent[]; hasBookingTools: boolean }> {
-      if (maxRounds <= 0) return { events: [], hasBookingTools: false };
+      plan: TripPlan,
+      maxRounds: number = 2,
+    ): Promise<{ events: StreamEvent[]; hasBookingTools: boolean; hasDisplayTools: boolean; plan: TripPlan }> {
+      if (maxRounds <= 0) {
+        return { events: [], hasBookingTools: false, hasDisplayTools: false, plan };
+      }
 
       const pendingDataTools: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [];
       let streamComplete = false;
       const emittedEvents: StreamEvent[] = [];
       let hasBookingTools = false;
+      let hasDisplayTools = false;
+      let workingPlan = plan;
+      let pendingDone: StreamEvent | null = null;
 
       function interceptSSE(event: StreamEvent) {
-        if (event.type === 'tool_call' && BOOKING_TOOLS.has((event.data as any).name)) {
-          hasBookingTools = true;
+        if (event.type === 'tool_call') {
+          const toolName = (event.data as { name: string }).name;
+          if (BOOKING_TOOLS.has(toolName)) hasBookingTools = true;
+          if (DISPLAY_TOOL_NAMES.has(toolName)) hasDisplayTools = true;
         }
         emittedEvents.push(event);
         writeSSE(res, event);
@@ -431,20 +385,20 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
           }
         }
 
-        interceptSSE(event);
         if (event.type === 'done') {
           streamComplete = true;
+          pendingDone = event;
+          return;
         }
+
+        interceptSSE(event);
       });
 
-      if (clientDisconnected) return { events: emittedEvents, hasBookingTools };
+      if (clientDisconnected) {
+        return { events: emittedEvents, hasBookingTools, hasDisplayTools, plan: workingPlan };
+      }
 
       if (pendingDataTools.length > 0 && streamComplete) {
-        interceptSSE({
-          type: 'text_delta',
-          data: { text: `\n\n*Got real data from ${pendingDataTools.map((t) => t.name.replace('search_', '')).join(', ')}...*\n\n` },
-        });
-
         const dataResults = await Promise.all(
           pendingDataTools.map(async (tool) => {
             const result = await executeDataTool(tool.name, tool.arguments);
@@ -452,33 +406,53 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
           }),
         );
 
-        const dataContext = dataResults
-          .map((r) => `--- ${r.toolName} returned ---\n${JSON.stringify(r.data, null, 2)}\n--- END ---`)
-          .join('\n\n');
-
-        const roundtripHistory: ChatMessage[] = [
-          ...history,
-          {
-            role: 'system' as const,
-            content: `The following REAL data was fetched from live travel APIs:\n\n${dataContext}\n\nNow incorporate this real data into your response. Use the display tools (show_itinerary, show_hotel_options, show_activity_options, show_budget_breakdown, etc.) to present this real data beautifully. Be specific — use actual hotel names, real prices, and real place names.`,
-          },
-        ];
-
-        const childResult = await streamWithRoundtrip(msgText, roundtripHistory, maxRounds - 1);
-        return {
-          events: [...emittedEvents, ...childResult.events],
-          hasBookingTools: hasBookingTools || childResult.hasBookingTools,
-        };
+        for (const result of dataResults) {
+          if (result.toolName === 'search_hotels' && Array.isArray(result.data)) {
+            workingPlan.live_data.hotels = result.data as TripPlan['live_data']['hotels'];
+          }
+          if (result.toolName === 'search_places' && Array.isArray(result.data)) {
+            workingPlan.live_data.places = result.data as TripPlan['live_data']['places'];
+          }
+        }
+        workingPlan.live_data.fetched_at = new Date().toISOString();
       }
 
-      return { events: emittedEvents, hasBookingTools };
+      if (tripIntent && streamComplete && !hasDisplayTools && !hasDisplayToolsInEvents(emittedEvents)) {
+        hasDisplayTools = emitPlanCards(workingPlan, interceptSSE, 'full');
+        const gap = planDataGapMessage(workingPlan);
+        if (gap) {
+          interceptSSE({ type: 'text_delta', data: { text: gap } });
+        }
+      }
+
+      if (pendingDone) {
+        interceptSSE(pendingDone);
+      }
+
+      if (conversationId) {
+        await conversationService.savePlanData(conversationId, workingPlan as unknown as Record<string, unknown>);
+      }
+
+      return { events: emittedEvents, hasBookingTools, hasDisplayTools, plan: workingPlan };
     }
 
-    const { events, hasBookingTools } = await streamWithRoundtrip(message, conversationHistory);
-    
-    if (!hasBookingTools && events.length > 0 && !clientDisconnected) {
+    function hasDisplayToolsInEvents(events: StreamEvent[]): boolean {
+      return events.some(
+        (event) =>
+          event.type === 'tool_call'
+          && DISPLAY_TOOL_NAMES.has((event.data as { name: string }).name),
+      );
+    }
+
+    const { events, hasBookingTools, hasDisplayTools } = await streamWithRoundtrip(
+      message,
+      conversationHistory,
+      activePlan,
+    );
+
+    if (!hasBookingTools && hasDisplayTools && events.length > 0 && !clientDisconnected) {
       try {
-        await redisClient.setEx(cacheKey, 86400, JSON.stringify(events));
+        await redisClient.setEx(cacheKey, 3600, JSON.stringify(events));
       } catch (err) {
         streamLogger.warn('Redis cache write failed', { error: (err as Error).message });
       }

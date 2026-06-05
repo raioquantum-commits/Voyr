@@ -28,6 +28,7 @@ interface ChatAreaProps {
   onShare: () => void;
   onBook: () => void;
   onRegenerate: (messageId: string) => void;
+  onPlanSelect?: (type: "hotel" | "activity" | "flight", item: Record<string, unknown>) => void;
   tripState: TripState;
   conversationId: string | null;
   isAuthenticated: boolean;
@@ -44,6 +45,7 @@ export default function ChatArea({
   onShare,
   onBook,
   onRegenerate,
+  onPlanSelect,
   tripState,
   conversationId,
   isAuthenticated,
@@ -155,6 +157,7 @@ export default function ChatArea({
                               key={tc.id}
                               toolCall={tc}
                               conversationId={conversationId}
+                              onPlanSelect={onPlanSelect}
                             />
                           ))}
                         </div>

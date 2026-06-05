@@ -11,11 +11,14 @@ interface ActivityOption {
   currency: string;
   category: string;
   difficulty?: string;
+  place_id?: string;
+  address?: string;
 }
 
 interface ActivityOptionsCardProps {
   destination: string;
   activities: ActivityOption[];
+  onSelect?: (activity: ActivityOption) => void;
 }
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
@@ -29,7 +32,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   Water: <PiDropFill className="h-5 w-5" />,
 };
 
-export default function ActivityOptionsCard({ destination, activities }: ActivityOptionsCardProps) {
+export default function ActivityOptionsCard({ destination, activities, onSelect }: ActivityOptionsCardProps) {
   return (
     <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-scale-in">
       <div className="border-b border-slate-100 px-5 py-4">
@@ -67,6 +70,15 @@ export default function ActivityOptionsCard({ destination, activities }: Activit
                   </span>
                 )}
               </div>
+              {onSelect && (
+                <button
+                  type="button"
+                  onClick={() => onSelect(activity)}
+                  className="mt-2 rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
+                >
+                  Add to my trip
+                </button>
+              )}
             </div>
           </div>
         ))}

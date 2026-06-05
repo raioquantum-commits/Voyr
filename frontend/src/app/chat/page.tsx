@@ -32,6 +32,7 @@ function ChatPageContent() {
     refreshConversations,
     startBooking,
     regenerateMessage,
+    selectPlanItem,
     authRequired,
     clearAuthRequired,
   } = useStreamChat();
@@ -118,6 +119,7 @@ function ChatPageContent() {
           onShare={handleShare}
           onBook={startBooking}
           onRegenerate={regenerateMessage}
+          onPlanSelect={selectPlanItem}
           tripState={tripState}
           conversationId={activeConversationId}
           isAuthenticated={isAuthenticated}

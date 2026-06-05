@@ -16,6 +16,7 @@ import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createConversationService } from './conversation.service.js';
 import { ValidationError } from '../../infra/error-handler.js';
+import { tripPlanRoutes } from '../trip-plan/trip-plan.routes.js';
 
 const router = Router();
 const conversationService = createConversationService();
@@ -164,6 +165,8 @@ router.post('/:id/share', async (req: Request, res: Response, next: NextFunction
     next(err);
   }
 });
+
+router.use('/:id/plan', tripPlanRoutes);
 
 /**
  * DELETE /conversations/:id

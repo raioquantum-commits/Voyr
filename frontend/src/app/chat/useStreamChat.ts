@@ -18,7 +18,6 @@
 import { useState, useCallback } from "react";
 import type { ToolCallData, ChatMessage, BookingState, ConversationListItem } from "@/types/chat";
 import { useAuth } from "../auth/context";
-
 import { useConversations } from "./useConversations";
 import { useStreamSSE, type SSEStreamCallbacks } from "./useStreamSSE";
 import { useBooking } from "./useBooking";
@@ -102,12 +101,13 @@ interface UseStreamChatReturn {
   refreshConversations: () => Promise<void>;
   startBooking: () => void;
   regenerateMessage: (messageId: string) => void;
+  selectPlanItem: (type: "hotel" | "activity" | "flight", item: Record<string, unknown>) => Promise<void>;
   authRequired: boolean;
   clearAuthRequired: () => void;
 }
 
 export function useStreamChat(): UseStreamChatReturn {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, apiFetch } = useAuth();
   const [authRequired, setAuthRequired] = useState(false);
 
   // ─── Messages & Suggestions state ───
@@ -323,6 +323,52 @@ export function useStreamChat(): UseStreamChatReturn {
     [messages, conv, sendMessage],
   );
 
+  const selectPlanItem = useCallback(
+    async (type: "hotel" | "activity" | "flight", item: Record<string, unknown>) => {
+      if (!isAuthenticated) {
+        setAuthRequired(true);
+        return;
+      }
+      const convId = conv.activeConversationId || (await conv.ensureConversation());
+      try {
+        const response = await apiFetch(`/conversations/${convId}/plan/select`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type, item }),
+        });
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          throw new Error(err.message || err.error?.message || "Failed to update plan");
+        }
+        const data = (await response.json()) as {
+          message: string;
+          tool_calls: ToolCallData[];
+        };
+        const assistantMsg: ChatMessage = {
+          id: `ai-plan-${Date.now()}`,
+          role: "assistant",
+          content: data.message,
+          timestamp: formatTime(),
+          toolCalls: data.tool_calls ?? [],
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
+        conv.updateConversationHistory((prev) => [
+          ...prev,
+          { role: "assistant", content: data.message },
+        ]);
+        setSuggestions([
+          "Show flight routes",
+          "Adjust my itinerary",
+          "Update budget",
+          "I am ready to book",
+        ]);
+      } catch (err) {
+        console.error("Plan selection failed:", err);
+      }
+    },
+    [apiFetch, conv, isAuthenticated],
+  );
+
   return {
     messages,
     isStreaming: sse.isStreaming,
@@ -339,6 +385,7 @@ export function useStreamChat(): UseStreamChatReturn {
     refreshConversations,
     startBooking,
     regenerateMessage,
+    selectPlanItem,
     authRequired,
     clearAuthRequired: () => setAuthRequired(false),
   };

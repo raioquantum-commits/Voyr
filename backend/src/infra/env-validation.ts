@@ -13,6 +13,9 @@ export function validateProductionEnvironment(): void {
     'CORS_ORIGIN',
     'FRONTEND_URL',
     'METRICS_TOKEN',
+    'MAKCORPS_API_KEY',
+    'GEOAPIFY_API_KEY',
+    'AVIATION_STACK_API_KEY',
   ];
 
   for (const key of required) {

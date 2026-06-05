@@ -28,6 +28,7 @@ export interface Conversation {
   destination: string | null;
   status: string;
   share_token: string | null;
+  plan_data: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
 }
@@ -75,6 +76,8 @@ export interface ConversationService {
   generateShareToken(conversationId: string): Promise<string>;
   getConversationByShareToken(token: string): Promise<Conversation>;
   deleteConversation(conversationId: string): Promise<void>;
+  getPlanData(conversationId: string): Promise<Record<string, unknown>>;
+  savePlanData(conversationId: string, plan: Record<string, unknown>): Promise<void>;
 }
 
 
@@ -231,6 +234,21 @@ export function createConversationService(): ConversationService {
         [conversationId],
       );
       logger.info('Conversation deleted', { conversationId });
+    },
+
+    async getPlanData(conversationId: string): Promise<Record<string, unknown>> {
+      const row = await queryOne<{ plan_data: Record<string, unknown> | null }>(
+        `SELECT plan_data FROM conversations WHERE id = $1`,
+        [conversationId],
+      );
+      return row?.plan_data ?? {};
+    },
+
+    async savePlanData(conversationId: string, plan: Record<string, unknown>): Promise<void> {
+      await query(
+        `UPDATE conversations SET plan_data = $1, updated_at = now() WHERE id = $2`,
+        [JSON.stringify(plan), conversationId],
+      );
     },
   };
 }
