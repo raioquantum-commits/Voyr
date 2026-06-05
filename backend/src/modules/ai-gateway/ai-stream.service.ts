@@ -14,6 +14,8 @@ import { iterSSEDataLines } from '../../infra/sse-utils.js';
 import type { ChatMessage } from './ai-gateway.service.js';
 import { TOOL_DEFINITIONS } from './tool-definitions.js';
 import { UNIFIED_SYSTEM_PROMPT } from './system-prompt.js';
+import { getAIConfig } from './ai-provider-config.js';
+import type { AIProviderConfig } from './ai-provider-config.js';
 
 const logger = createLogger('ai-stream-service');
 
@@ -32,43 +34,6 @@ export interface ToolCall {
 // Tool definitions and system prompt are imported from separate files.
 // tool-definitions.ts — all tool definitions for AI function calling
 // system-prompt.ts — the UNIFIED_SYSTEM_PROMPT string
-
-
-interface AIProviderConfig {
-  apiKey: string;
-  model: string;
-  baseUrl: string;
-  provider: 'openai' | 'anthropic' | 'openrouter';
-}
-
-function getAIConfig(): AIProviderConfig {
-  const provider = (process.env.AI_PROVIDER || 'openai') as 'openai' | 'anthropic' | 'openrouter';
-
-  if (provider === 'anthropic') {
-    return {
-      apiKey: process.env.ANTHROPIC_API_KEY || '',
-      model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-20250514',
-      baseUrl: process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com/v1',
-      provider: 'anthropic',
-    };
-  }
-
-  if (provider === 'openrouter') {
-    return {
-      apiKey: process.env.OPENROUTER_API_KEY || '',
-      model: process.env.OPENROUTER_MODEL || 'inclusionai/ring-2.6-1t:free',
-      baseUrl: 'https://openrouter.ai/api/v1',
-      provider: 'openrouter',
-    };
-  }
-
-  return {
-    apiKey: process.env.OPENAI_API_KEY || '',
-    model: process.env.OPENAI_MODEL || 'gpt-4o',
-    baseUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
-    provider: 'openai',
-  };
-}
 
 
 function toOpenAITools() {
@@ -106,7 +71,7 @@ export async function streamChat(
   const config = getAIConfig();
 
   if (!config.apiKey) {
-    onEvent({ type: 'error', data: { message: 'AI provider is not configured. Set AI_PROVIDER and the corresponding API key.' } });
+    onEvent({ type: 'error', data: { message: 'AI provider is not configured. Set AI_PROVIDER and the matching API key (e.g. DEEPSEEK_API_KEY).' } });
     onEvent({ type: 'done', data: {} });
     return;
   }

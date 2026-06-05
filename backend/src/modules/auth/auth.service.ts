@@ -13,6 +13,7 @@ import crypto from 'node:crypto';
 import { query, queryOne, transaction } from '../../db/index.js';
 import { createLogger } from '../../infra/index.js';
 import { UnauthorizedError } from '../../infra/error-handler.js';
+import { getResendFromAddress, logResendFailure } from '../../infra/resend.js';
 import { OAuth2Client } from 'google-auth-library';
 
 const logger = createLogger('auth-service');
@@ -98,13 +99,24 @@ function signRefreshToken(userId: string, email: string): string {
 
 /**
  * Send OTP email via Resend.
- * In development/test mode, logs the OTP instead of sending.
+ * In development, OTP is only logged when DEV_LOG_OTP=true (never in production).
  */
 async function sendOtpEmail(email: string, otp: string): Promise<void> {
+  if (process.env.NODE_ENV === 'test') {
+    return;
+  }
+
   const resendApiKey = process.env.RESEND_API_KEY;
 
-  if (!resendApiKey || process.env.NODE_ENV === 'test') {
-    logger.info(`[DEV] OTP for ${email}: ${otp}`);
+  if (!resendApiKey) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('RESEND_API_KEY is required in production');
+    }
+    if (process.env.DEV_LOG_OTP === 'true') {
+      logger.info(`[DEV] OTP for ${email}: ${otp}`);
+    } else {
+      logger.info('[DEV] OTP generated (set DEV_LOG_OTP=true to log code; RESEND not configured)', { email });
+    }
     return;
   }
 
@@ -115,7 +127,7 @@ async function sendOtpEmail(email: string, otp: string): Promise<void> {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from: process.env.EMAIL_FROM || 'Tripora <noreply@tripora.com>',
+      from: getResendFromAddress(),
       to: [email],
       subject: 'Your Tripora Login Code',
       html: `<p>Your verification code is: <strong>${otp}</strong></p><p>This code expires in ${OTP_EXPIRY_MINUTES} minutes.</p>`,
@@ -123,9 +135,7 @@ async function sendOtpEmail(email: string, otp: string): Promise<void> {
   });
 
   if (!response.ok) {
-    const errorBody = await response.text();
-    logger.error('Failed to send OTP email', { email, status: response.status, body: errorBody });
-    throw new Error('Failed to send OTP email');
+    throw await logResendFailure(logger, response, { email, context: 'otp' });
   }
 
   logger.info('OTP email sent', { email });

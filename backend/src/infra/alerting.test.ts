@@ -135,7 +135,7 @@ describe('AlertingService', () => {
       await alerting.checkStuckBookings();
 
       expect(alerts).toHaveLength(1);
-      expect(alerts[0].type).toBe('booking_stuck_pending');
+      expect(alerts[0].type).toBe('booking_stuck_documents');
       expect(alerts[0].severity).toBe('warning');
       expect(alerts[0].metadata.count).toBe(2);
       expect(alerts[0].metadata.bookingIds).toEqual(['booking-1', 'booking-2']);

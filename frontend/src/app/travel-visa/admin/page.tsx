@@ -7,8 +7,9 @@ import {
   PiMoneyFill,
   PiDatabaseFill,
 } from "react-icons/pi";
+import AdminGate from "../../components/admin/AdminGate";
 import AdminShell from "../../components/admin/AdminShell";
-import { useApi } from "../../auth/context";
+import { useAuth } from "../../auth/context";
 import { useVisaAdminTab } from "./useVisaAdminTab";
 import type {
   CorrectionRow,
@@ -34,7 +35,7 @@ const TABS: { key: VisaTabKey; icon: React.ReactNode; label: string }[] = [
 ];
 
 export default function VisaAdminPage() {
-  const { adminFetch } = useApi();
+  const { adminFetch, user } = useAuth();
   const [tab, setTab] = useState<VisaTabKey>("requirements");
   const [passport, setPassport] = useState("IN");
   const [editing, setEditing] = useState<VisaEditRow | null>(null);
@@ -103,7 +104,7 @@ export default function VisaAdminPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         status,
-        reviewed_by: process.env.NEXT_PUBLIC_ADMIN_ID || "admin",
+        reviewed_by: user?.email || "admin",
       }),
     });
     if (!res.ok) throw new Error("Update failed");
@@ -111,6 +112,7 @@ export default function VisaAdminPage() {
   };
 
   return (
+    <AdminGate>
     <AdminShell section="visa" title="Visa data admin">
       <div className="mt-6 flex items-center justify-between">
         <div className="flex flex-wrap gap-2">
@@ -224,5 +226,6 @@ export default function VisaAdminPage() {
         </div>
       )}
     </AdminShell>
+    </AdminGate>
   );
 }

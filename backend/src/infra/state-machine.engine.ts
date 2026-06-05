@@ -58,12 +58,11 @@ export const TRANSITION_TABLE: Record<BookingState, TransitionTarget[]> = {
   ],
   PAYMENT_FAILED: [],
   PAYMENT_PAID: [
-    { to: 'BOOKING_PENDING_MANUAL_CONFIRMATION', trigger: 'system_auto' },
+    { to: 'BOOKING_CONFIRMED', trigger: 'payment_confirmed' },
   ],
+  /** @deprecated Legacy rows only — settled via migration / legacy_settle */
   BOOKING_PENDING_MANUAL_CONFIRMATION: [
-    { to: 'SUPPLIER_CONFIRMATION_PENDING', trigger: 'admin_forward' },
-    { to: 'BOOKING_CONFIRMED', trigger: 'admin_confirm' },
-    { to: 'CANCEL_REQUESTED', trigger: 'admin_reject' },
+    { to: 'BOOKING_CONFIRMED', trigger: 'legacy_settle' },
   ],
   SUPPLIER_CONFIRMATION_PENDING: [
     { to: 'BOOKING_CONFIRMED', trigger: 'supplier_confirm' },

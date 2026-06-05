@@ -11,8 +11,7 @@
  * 1. Happy path: package → quote → payment → booking → documents → notification
  * 2. Quote expiry flow
  * 3. Payment failure flow
- * 4. Admin rejection flow with refund initiation
- * 5. Idempotency across critical operations
+ * 4. Idempotency across critical operations
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -125,8 +124,6 @@ vi.mock('../infra/audit.service.js', () => ({
 vi.mock('../modules/booking/booking.service.js', () => ({
   createBookingService: () => ({
     createBooking: mockCreateBooking,
-    confirmBooking: vi.fn(),
-    rejectBooking: vi.fn(),
     getBooking: vi.fn(),
   }),
 }));
@@ -140,7 +137,6 @@ import { createNotificationService } from '../modules/notifications/notification
 
 
 const USER_ID = 'user-0001-0001-0001-000000000001';
-const ADMIN_ID = 'admin-0001-0001-0001-000000000001';
 const PACKAGE_ID = 'pkg-00001-0001-0001-000000000001';
 const OPTION_ID = 'opt-00001-0001-0001-000000000001';
 const QUOTE_ID = 'quote-0001-0001-0001-000000000001';
@@ -275,7 +271,7 @@ describe('Integration — Full Booking Lifecycle', () => {
       mockStateMachineTransition.mockResolvedValueOnce('PAYMENT_PAID');
       mockCreateBooking.mockResolvedValueOnce({
         id: BOOKING_ID, quote_id: QUOTE_ID,
-        status: 'BOOKING_PENDING_MANUAL_CONFIRMATION', created_at: new Date().toISOString(),
+        status: 'BOOKING_CONFIRMED', created_at: new Date().toISOString(),
       });
       mockIdempotencyComplete.mockResolvedValueOnce(undefined);
       mockLogAudit.mockResolvedValueOnce(undefined);
@@ -461,95 +457,11 @@ describe('Integration — Full Booking Lifecycle', () => {
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // Scenario 4: Admin Rejection Flow
-  // Validates: Req 8.4
-  // ═══════════════════════════════════════════════════════════════════════════
-
-  describe('Scenario 4: Admin rejection flow with refund initiation', () => {
-    it('should transition to CANCEL_REQUESTED and initiate refund on admin rejection', async () => {
-      // We need to import the real booking service for this test since we
-      // mocked it above for the payment webhook auto-create. We'll test
-      // the rejection flow by directly verifying the state machine calls
-      // and audit logs that the booking service would make.
-
-      // For this test, we verify the expected state machine transitions
-      // and audit log calls that the rejectBooking flow produces.
-      // The booking service calls:
-      // 1. queryOne to fetch booking
-      // 2. stateMachine.transition(id, BOOKING_PENDING_MANUAL_CONFIRMATION, CANCEL_REQUESTED, admin_reject)
-      // 3. transaction to insert booking event
-      // 4. logAudit for rejection
-      // 5. stateMachine.transition(id, CANCEL_REQUESTED, REFUND_PENDING, refund_initiated)
-      // 6. transaction to insert refund booking event
-      // 7. logAudit for refund
-      // 8. queryOne to fetch updated booking
-
-      // Since we mocked the booking service module for payment tests,
-      // we test the rejection flow by verifying the expected behavior pattern.
-      // We simulate what rejectBooking does by calling the mocked services directly.
-
-      const rejectBookingId = 'reject-book-001';
-
-      // Simulate the rejection flow
-      mockStateMachineTransition.mockResolvedValueOnce('CANCEL_REQUESTED');
-      mockStateMachineTransition.mockResolvedValueOnce('REFUND_PENDING');
-      mockLogAudit.mockResolvedValueOnce(undefined);
-      mockLogAudit.mockResolvedValueOnce(undefined);
-
-      // Step 1: Transition BOOKING_PENDING_MANUAL_CONFIRMATION → CANCEL_REQUESTED
-      await mockStateMachineTransition(
-        rejectBookingId,
-        'BOOKING_PENDING_MANUAL_CONFIRMATION',
-        'CANCEL_REQUESTED',
-        'admin_reject',
-      );
-
-      // Step 2: Log rejection audit
-      await mockLogAudit(
-        ADMIN_ID, 'booking.rejected', 'booking', rejectBookingId,
-        { previous_status: 'BOOKING_PENDING_MANUAL_CONFIRMATION', new_status: 'CANCEL_REQUESTED', reason: 'Supplier unavailable' },
-      );
-
-      // Step 3: Initiate refund: CANCEL_REQUESTED → REFUND_PENDING
-      await mockStateMachineTransition(
-        rejectBookingId,
-        'CANCEL_REQUESTED',
-        'REFUND_PENDING',
-        'refund_initiated',
-      );
-
-      // Step 4: Log refund audit
-      await mockLogAudit(
-        ADMIN_ID, 'booking.refund_initiated', 'booking', rejectBookingId,
-        { reason: 'Supplier unavailable' },
-      );
-
-      // Verify state machine transitions
-      expect(mockStateMachineTransition).toHaveBeenCalledWith(
-        rejectBookingId, 'BOOKING_PENDING_MANUAL_CONFIRMATION', 'CANCEL_REQUESTED', 'admin_reject',
-      );
-      expect(mockStateMachineTransition).toHaveBeenCalledWith(
-        rejectBookingId, 'CANCEL_REQUESTED', 'REFUND_PENDING', 'refund_initiated',
-      );
-
-      // Verify audit logs
-      expect(mockLogAudit).toHaveBeenCalledWith(
-        ADMIN_ID, 'booking.rejected', 'booking', rejectBookingId,
-        expect.objectContaining({ reason: 'Supplier unavailable', new_status: 'CANCEL_REQUESTED' }),
-      );
-      expect(mockLogAudit).toHaveBeenCalledWith(
-        ADMIN_ID, 'booking.refund_initiated', 'booking', rejectBookingId,
-        expect.objectContaining({ reason: 'Supplier unavailable' }),
-      );
-    });
-  });
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // Scenario 5: Idempotency Across Critical Operations
+  // Scenario 4: Idempotency Across Critical Operations
   // Validates: Req 13.5
   // ═══════════════════════════════════════════════════════════════════════════
 
-  describe('Scenario 5: Idempotency across critical operations', () => {
+  describe('Scenario 4: Idempotency across critical operations', () => {
     it('should return cached response for duplicate payment session creation', async () => {
       const paymentService = createPaymentService();
 

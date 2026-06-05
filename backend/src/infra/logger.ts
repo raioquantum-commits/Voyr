@@ -3,12 +3,41 @@ import { getRequestContext } from './request-context.middleware.js';
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
+const LOG_REDACT_PATHS = [
+  'password',
+  'secret',
+  'token',
+  'authorization',
+  'apiKey',
+  'api_key',
+  'access_token',
+  'refresh_token',
+  'otp',
+  'DATABASE_URL',
+  'JWT_SECRET',
+  'RESEND_API_KEY',
+  'DEEPSEEK_API_KEY',
+  'OPENAI_API_KEY',
+  'R2_SECRET_ACCESS_KEY',
+  'PAYMENT_WEBHOOK_SECRET',
+  'req.headers.authorization',
+  'req.headers.cookie',
+  '*.password',
+  '*.secret',
+  '*.token',
+  '*.otp',
+];
+
 const baseLogger = pino({
   level: process.env.LOG_LEVEL || 'info',
   formatters: {
     level: (label) => ({ level: label }),
   },
   timestamp: pino.stdTimeFunctions.isoTime,
+  redact: {
+    paths: LOG_REDACT_PATHS,
+    censor: '[REDACTED]',
+  },
 });
 
 class Logger {

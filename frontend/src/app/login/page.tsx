@@ -4,13 +4,12 @@ import { useState, FormEvent, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../auth/context";
 import { PiEnvelopeSimpleFill, PiArrowRightBold } from "react-icons/pi";
-import { GoogleLogin } from "@react-oauth/google";
 
 function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get("returnUrl") || "/chat";
-  const { login, loginWithGoogle } = useAuth();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -48,11 +47,17 @@ function LoginPageContent() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="mb-8 flex items-center justify-center gap-2.5 animate-fade-in">
-          <img src="/images/Tripora-logo.png" alt="Tripora" className="h-12 w-auto" />
-          <div>
-            <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
-            <div className="text-[10px] font-medium text-slate-400">AI Travel Planner</div>
+        <div className="mb-8 flex justify-center animate-fade-in">
+          <div className="inline-flex items-center gap-2.5">
+            <img
+              src="/images/Tripora-logo.png"
+              alt="Tripora"
+              className="block h-12 w-auto shrink-0"
+            />
+            <div className="text-left leading-tight">
+              <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
+              <div className="text-[10px] font-medium text-slate-400">AI Travel Planner</div>
+            </div>
           </div>
         </div>
 
@@ -60,41 +65,10 @@ function LoginPageContent() {
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/50 animate-slide-up">
           <h1 className="text-2xl font-bold tracking-tight text-slate-950">Welcome back</h1>
           <p className="mt-2 text-sm text-slate-500">
-            Sign in with Google or enter your email to receive a one-time password.
+            Enter your email and we&apos;ll send a one-time password to sign in.
           </p>
 
-          <div className="mt-8 flex justify-center">
-            <GoogleLogin
-              onSuccess={async (credentialResponse) => {
-                try {
-                  setIsSubmitting(true);
-                  if (!credentialResponse.credential) throw new Error("No credential received");
-                  await loginWithGoogle(credentialResponse.credential);
-                  router.push(returnUrl.startsWith("/") ? returnUrl : "/chat");
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : "Google sign in failed");
-                } finally {
-                  setIsSubmitting(false);
-                }
-              }}
-              onError={() => setError("Google sign in failed")}
-              theme="outline"
-              size="large"
-              shape="pill"
-              text="continue_with"
-            />
-          </div>
-
-          <div className="relative mt-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="bg-white px-2 text-slate-500">Or continue with email</span>
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="mt-6">
+          <form onSubmit={handleSubmit} className="mt-8">
             <label htmlFor="email" className="block text-sm font-semibold text-slate-700">
               Email address
             </label>

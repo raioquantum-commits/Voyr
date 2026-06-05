@@ -3,9 +3,8 @@
  *
  * Tests:
  * - Booking creation from a paid quote with idempotency
- * - Admin confirmation flow
- * - Admin rejection / cancellation flow
- * - State machine transitions (PAYMENT_PAID → BOOKING_PENDING_MANUAL_CONFIRMATION)
+ * - Post-payment auto-confirmation and document enqueue
+ * - State machine transitions (PAYMENT_PAID → BOOKING_CONFIRMED → DOCUMENTS_GENERATING)
  * - Audit logging on all critical operations
  *
  * Strategy: Mock the database layer, infra services, and state machine
@@ -116,9 +115,6 @@ const TEST_PACKAGE_ID = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
 const TEST_BOOKING_ID = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
 const TEST_PAYMENT_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const TEST_IDEMPOTENCY_KEY = 'idem-booking-key-123';
-const TEST_ADMIN_ID = 'admin-123';
-
-
 function createMockClient() {
   return { query: vi.fn() };
 }
@@ -179,25 +175,21 @@ describe('Booking Service — Unit Tests', () => {
       // Existing booking lookup: none found (null means no existing booking)
       mockQueryOne.mockResolvedValueOnce(null);
 
-      // Quote items lookup (inside transaction, before items are inserted)
-      mockQueryRows.mockResolvedValueOnce(quoteItems());
-
-      // Transaction: create booking + snapshot items + insert event
       const mockClient = createMockClient();
       mockClient.query
-        .mockResolvedValueOnce({ rows: [{ id: TEST_BOOKING_ID }] }) // INSERT booking
-        .mockResolvedValueOnce({ rows: [] }) // INSERT booking_items (item 1)
-        .mockResolvedValueOnce({ rows: [] }) // INSERT booking_items (item 2)
-        .mockResolvedValueOnce({ rows: [] }); // INSERT booking_events
+        .mockResolvedValueOnce({ rows: [{ id: TEST_BOOKING_ID }] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] });
       mockTransaction.mockImplementationOnce(async (fn: (client: unknown) => Promise<unknown>) => fn(mockClient));
 
-      // Final booking lookup after transaction
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_PENDING_MANUAL_CONFIRMATION' }));
+      mockQueryRows.mockResolvedValueOnce(quoteItems());
 
-      // Idempotency complete
+      mockStateMachineTransition.mockResolvedValueOnce('DOCUMENTS_GENERATING');
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+
+      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_CONFIRMED' }));
       mockIdempotencyComplete.mockResolvedValueOnce(undefined);
-
-      // Audit log
       mockLogAudit.mockResolvedValueOnce(undefined);
 
       const result = await service.createBooking(TEST_QUOTE_ID, TEST_IDEMPOTENCY_KEY);
@@ -205,7 +197,13 @@ describe('Booking Service — Unit Tests', () => {
       expect(result).toBeDefined();
       expect(result.id).toBe(TEST_BOOKING_ID);
       expect(result.quote_id).toBe(TEST_QUOTE_ID);
-      expect(result.status).toBe('BOOKING_PENDING_MANUAL_CONFIRMATION');
+      expect(result.status).toBe('BOOKING_CONFIRMED');
+      expect(mockStateMachineTransition).toHaveBeenCalledWith(
+        TEST_BOOKING_ID,
+        'BOOKING_CONFIRMED',
+        'DOCUMENTS_GENERATING',
+        'system_auto',
+      );
 
       // Verify idempotency was started
       expect(mockIdempotencyStart).toHaveBeenCalledWith(
@@ -263,249 +261,37 @@ describe('Booking Service — Unit Tests', () => {
         .rejects.toThrow(/does not have a completed payment/i);
     });
 
-    it('should transition existing PAYMENT_PAID booking to pending confirmation', async () => {
+    it('should auto-confirm an existing PAYMENT_PAID booking', async () => {
       mockIdempotencyStart.mockResolvedValueOnce({ alreadyCompleted: false });
       mockQueryOne.mockResolvedValueOnce(validQuote());
       mockQueryOne.mockResolvedValueOnce(completedPayment());
-
-      // Existing booking in PAYMENT_PAID state
       mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'PAYMENT_PAID' }));
 
-      // State machine transition
-      mockStateMachineTransition.mockResolvedValueOnce('BOOKING_PENDING_MANUAL_CONFIRMATION');
-
-      // Check for existing booking items (none)
+      mockStateMachineTransition.mockResolvedValueOnce('BOOKING_CONFIRMED');
       mockQueryRows.mockResolvedValueOnce([]);
-
-      // Snapshot items: fetch quote items
       mockQueryRows.mockResolvedValueOnce(quoteItems());
 
-      // Transaction: insert items
       const mockClient = createMockClient();
       mockClient.query
-        .mockResolvedValueOnce({ rows: [] }) // INSERT item 1
-        .mockResolvedValueOnce({ rows: [] }); // INSERT item 2
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] });
       mockTransaction.mockImplementationOnce(async (fn: (client: unknown) => Promise<unknown>) => fn(mockClient));
 
-      // Final booking lookup
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_PENDING_MANUAL_CONFIRMATION' }));
-
-      // Idempotency complete
-      mockIdempotencyComplete.mockResolvedValueOnce(undefined);
       mockLogAudit.mockResolvedValueOnce(undefined);
+      mockStateMachineTransition.mockResolvedValueOnce('DOCUMENTS_GENERATING');
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_CONFIRMED' }));
+      mockIdempotencyComplete.mockResolvedValueOnce(undefined);
 
       const result = await service.createBooking(TEST_QUOTE_ID, TEST_IDEMPOTENCY_KEY);
 
-      expect(result.status).toBe('BOOKING_PENDING_MANUAL_CONFIRMATION');
+      expect(result.status).toBe('BOOKING_CONFIRMED');
       expect(mockStateMachineTransition).toHaveBeenCalledWith(
         TEST_BOOKING_ID,
         'PAYMENT_PAID',
-        'BOOKING_PENDING_MANUAL_CONFIRMATION',
-        'system_auto',
-      );
-    });
-  });
-
-
-  describe('confirmBooking — admin confirmation flow', () => {
-    it('should confirm a booking and enqueue document generation', async () => {
-      // Booking lookup
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_PENDING_MANUAL_CONFIRMATION' }));
-
-      // State machine transition: BOOKING_PENDING_MANUAL_CONFIRMATION → BOOKING_CONFIRMED
-      mockStateMachineTransition.mockResolvedValueOnce('BOOKING_CONFIRMED');
-
-      // Transaction: insert booking event
-      const mockClient = createMockClient();
-      mockClient.query.mockResolvedValueOnce({ rows: [] });
-      mockTransaction.mockImplementationOnce(async (fn: (client: unknown) => Promise<unknown>) => fn(mockClient));
-
-      // Audit log
-      mockLogAudit.mockResolvedValueOnce(undefined);
-
-      // State machine transition: BOOKING_CONFIRMED → DOCUMENTS_GENERATING
-      mockStateMachineTransition.mockResolvedValueOnce('DOCUMENTS_GENERATING');
-
-      // Transaction: insert document_jobs + booking event
-      const mockClient2 = createMockClient();
-      mockClient2.query
-        .mockResolvedValueOnce({ rows: [] }) // INSERT document_jobs
-        .mockResolvedValueOnce({ rows: [] }); // INSERT booking_events
-      mockTransaction.mockImplementationOnce(async (fn: (client: unknown) => Promise<unknown>) => fn(mockClient2));
-
-      // Final booking lookup
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_CONFIRMED' }));
-
-      const result = await service.confirmBooking(TEST_BOOKING_ID, TEST_ADMIN_ID);
-
-      expect(result.status).toBe('BOOKING_CONFIRMED');
-      expect(mockStateMachineTransition).toHaveBeenCalledWith(
-        TEST_BOOKING_ID,
-        'BOOKING_PENDING_MANUAL_CONFIRMATION',
         'BOOKING_CONFIRMED',
-        'admin_confirm',
-        { admin_id: TEST_ADMIN_ID },
+        'payment_confirmed',
       );
-      expect(mockLogAudit).toHaveBeenCalledWith(
-        TEST_ADMIN_ID,
-        'booking.confirmed',
-        'booking',
-        TEST_BOOKING_ID,
-        expect.objectContaining({ new_status: 'BOOKING_CONFIRMED' }),
-      );
-    });
-
-    it('should throw NotFoundError when booking does not exist', async () => {
-      mockQueryOne.mockResolvedValueOnce(null);
-
-      await expect(service.confirmBooking('nonexistent', TEST_ADMIN_ID))
-        .rejects.toThrow(/not found/i);
-    });
-
-    it('should still confirm even if document generation enqueue fails', async () => {
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_PENDING_MANUAL_CONFIRMATION' }));
-      mockStateMachineTransition.mockResolvedValueOnce('BOOKING_CONFIRMED');
-
-      const mockClient = createMockClient();
-      mockClient.query.mockResolvedValueOnce({ rows: [] });
-      mockTransaction.mockImplementationOnce(async (fn: (client: unknown) => Promise<unknown>) => fn(mockClient));
-
-      mockLogAudit.mockResolvedValueOnce(undefined);
-
-      // Document generation fails
-      mockStateMachineTransition.mockRejectedValueOnce(new Error('Doc gen failed'));
-
-      // Final booking lookup
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_CONFIRMED' }));
-
-      const result = await service.confirmBooking(TEST_BOOKING_ID, TEST_ADMIN_ID);
-      expect(result.status).toBe('BOOKING_CONFIRMED');
-    });
-
-    it('should record a CONFIRMED metric event', async () => {
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_PENDING_MANUAL_CONFIRMATION' }));
-      mockStateMachineTransition.mockResolvedValueOnce('BOOKING_CONFIRMED');
-
-      const mockClient = createMockClient();
-      mockClient.query.mockResolvedValueOnce({ rows: [] });
-      mockTransaction.mockImplementationOnce(async (fn: (client: unknown) => Promise<unknown>) => fn(mockClient));
-
-      mockLogAudit.mockResolvedValueOnce(undefined);
-
-      // Document generation transition fails but we still get final booking
-      mockStateMachineTransition.mockRejectedValueOnce(new Error('fail'));
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_CONFIRMED' }));
-
-      await service.confirmBooking(TEST_BOOKING_ID, TEST_ADMIN_ID);
-
-      expect(mockMetricsRecordBookingEvent).toHaveBeenCalledWith('CONFIRMED');
-    });
-  });
-
-
-  describe('rejectBooking — admin rejection / cancellation flow', () => {
-    it('should reject a booking and initiate refund flow', async () => {
-      // Booking lookup
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_PENDING_MANUAL_CONFIRMATION' }));
-
-      // State machine: → CANCEL_REQUESTED
-      mockStateMachineTransition.mockResolvedValueOnce('CANCEL_REQUESTED');
-
-      // Transaction: insert booking event
-      const mockClient = createMockClient();
-      mockClient.query.mockResolvedValueOnce({ rows: [] });
-      mockTransaction.mockImplementationOnce(async (fn: (client: unknown) => Promise<unknown>) => fn(mockClient));
-
-      // Audit log for rejection
-      mockLogAudit.mockResolvedValueOnce(undefined);
-
-      // State machine: CANCEL_REQUESTED → REFUND_PENDING
-      mockStateMachineTransition.mockResolvedValueOnce('REFUND_PENDING');
-
-      // Transaction: insert refund event
-      const mockClient2 = createMockClient();
-      mockClient2.query.mockResolvedValueOnce({ rows: [] });
-      mockTransaction.mockImplementationOnce(async (fn: (client: unknown) => Promise<unknown>) => fn(mockClient2));
-
-      // Audit log for refund
-      mockLogAudit.mockResolvedValueOnce(undefined);
-
-      // Final booking lookup
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'CANCEL_REQUESTED' }));
-
-      const reason = 'Customer requested cancellation';
-      const result = await service.rejectBooking(TEST_BOOKING_ID, TEST_ADMIN_ID, reason);
-
-      expect(result.status).toBe('CANCEL_REQUESTED');
-      expect(mockStateMachineTransition).toHaveBeenNthCalledWith(
-        1,
-        TEST_BOOKING_ID,
-        'BOOKING_PENDING_MANUAL_CONFIRMATION',
-        'CANCEL_REQUESTED',
-        'admin_reject',
-        { admin_id: TEST_ADMIN_ID, reason },
-      );
-      expect(mockStateMachineTransition).toHaveBeenNthCalledWith(
-        2,
-        TEST_BOOKING_ID,
-        'CANCEL_REQUESTED',
-        'REFUND_PENDING',
-        'refund_initiated',
-        { admin_id: TEST_ADMIN_ID, reason },
-      );
-      expect(mockLogAudit).toHaveBeenCalledWith(
-        TEST_ADMIN_ID,
-        'booking.rejected',
-        'booking',
-        TEST_BOOKING_ID,
-        expect.objectContaining({ reason }),
-      );
-    });
-
-    it('should reject a booking gracefully when refund transition fails', async () => {
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_PENDING_MANUAL_CONFIRMATION' }));
-      mockStateMachineTransition.mockResolvedValueOnce('CANCEL_REQUESTED');
-
-      const mockClient = createMockClient();
-      mockClient.query.mockResolvedValueOnce({ rows: [] });
-      mockTransaction.mockImplementationOnce(async (fn: (client: unknown) => Promise<unknown>) => fn(mockClient));
-
-      mockLogAudit.mockResolvedValueOnce(undefined);
-
-      // Refund state machine transition fails
-      mockStateMachineTransition.mockRejectedValueOnce(new Error('Refund flow error'));
-
-      // Final booking lookup
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'CANCEL_REQUESTED' }));
-
-      const result = await service.rejectBooking(TEST_BOOKING_ID, TEST_ADMIN_ID, 'test reason');
-      expect(result.status).toBe('CANCEL_REQUESTED');
-    });
-
-    it('should throw NotFoundError when booking does not exist', async () => {
-      mockQueryOne.mockResolvedValueOnce(null);
-
-      await expect(service.rejectBooking('nonexistent', TEST_ADMIN_ID, 'reason'))
-        .rejects.toThrow(/not found/i);
-    });
-
-    it('should record a FAILED metric event on rejection', async () => {
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'BOOKING_PENDING_MANUAL_CONFIRMATION' }));
-      mockStateMachineTransition.mockResolvedValueOnce('CANCEL_REQUESTED');
-
-      const mockClient = createMockClient();
-      mockClient.query.mockResolvedValueOnce({ rows: [] });
-      mockTransaction.mockImplementationOnce(async (fn: (client: unknown) => Promise<unknown>) => fn(mockClient));
-
-      mockLogAudit.mockResolvedValueOnce(undefined);
-
-      // Refund fails but we still get final booking
-      mockStateMachineTransition.mockRejectedValueOnce(new Error('fail'));
-      mockQueryOne.mockResolvedValueOnce(existingBooking({ status: 'CANCEL_REQUESTED' }));
-
-      await service.rejectBooking(TEST_BOOKING_ID, TEST_ADMIN_ID, 'reason');
-
-      expect(mockMetricsRecordBookingEvent).toHaveBeenCalledWith('FAILED');
     });
   });
 

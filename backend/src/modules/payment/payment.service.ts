@@ -29,6 +29,7 @@ import {
 } from '../../infra/index.js';
 import { logAudit } from '../../infra/audit.service.js';
 import type { BookingState } from '../../infra/state-machine.engine.js';
+import { getMockWebhookSecret, isPaymentMockMode } from './payment-mode.js';
 // No direct import of booking.service — coupling broken via DI callbacks below
 
 const logger = createLogger('payment-service');
@@ -69,9 +70,12 @@ export interface PaymentWebhookPayload {
 export interface PaymentService {
   createSession(data: CreatePaymentSessionRequest, idempotencyKey: string): Promise<CreatePaymentSessionResponse>;
   processWebhook(signature: string, payload: PaymentWebhookPayload, idempotencyKey: string): Promise<void>;
+  completeMockPayment(paymentId: string, status: 'paid' | 'failed'): Promise<void>;
   getPayment(paymentId: string): Promise<Payment>;
   validateSignature(signature: string, payload: unknown): boolean;
 }
+
+export type PaymentStatusResponse = Payment & { status: string; payment_mode: 'mock' | 'live' };
 
 
 const PAYMENT_PROVIDER = 'razorpay';
@@ -105,11 +109,20 @@ async function callPaymentProviderAPI(params: {
 }): Promise<{ checkout_url: string; provider_ref: string }> {
   return withRetryOrThrow(
     async () => {
-      // In production: HTTP call to Razorpay API
-      // For now, generate a deterministic URL for testability
       const provider_ref = `${PAYMENT_PROVIDER}_${params.payment_id}`;
-      const checkout_url = `${PAYMENT_CHECKOUT_BASE_URL}/${provider_ref}`;
 
+      if (isPaymentMockMode()) {
+        const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
+        const checkout_url = `${frontendBase}/payment/mock?payment_id=${encodeURIComponent(params.payment_id)}`;
+        logger.info('Mock payment session created', {
+          payment_id: params.payment_id,
+          checkout_url,
+        });
+        return { checkout_url, provider_ref };
+      }
+
+      // live: integrate Razorpay Orders API here
+      const checkout_url = `${PAYMENT_CHECKOUT_BASE_URL}/${provider_ref}`;
       logger.info('Payment provider session created', {
         provider: PAYMENT_PROVIDER,
         provider_ref,
@@ -417,7 +430,23 @@ export function createPaymentService(
       }
     },
 
-    async getPayment(paymentId: string): Promise<Payment> {
+    async completeMockPayment(paymentId: string, status: 'paid' | 'failed'): Promise<void> {
+      if (!isPaymentMockMode()) {
+        throw new ValidationError('Mock payment completion is only available when PAYMENT_MODE=mock');
+      }
+
+      const payload: PaymentWebhookPayload = {
+        event: 'mock.payment.completed',
+        payment_id: paymentId,
+        provider_ref: `mock_${paymentId}`,
+        status,
+      };
+      const secret = getMockWebhookSecret();
+      const signature = computeHmacSignature(payload, secret);
+      await this.processWebhook(signature, payload, `mock_complete_${paymentId}_${status}`);
+    },
+
+    async getPayment(paymentId: string): Promise<PaymentStatusResponse> {
       const payment = await queryOne<Payment>(
         `SELECT id, quote_id, provider, provider_ref, amount, status, created_at
          FROM payments WHERE id = $1`,
@@ -428,10 +457,27 @@ export function createPaymentService(
         throw new NotFoundError(`Payment ${paymentId} not found`);
       }
 
-      return payment;
+      return {
+        ...payment,
+        status: payment.status.toLowerCase(),
+        payment_mode: isPaymentMockMode() ? 'mock' : 'live',
+      };
     },
 
     validateSignature(signature: string, payload: unknown): boolean {
+      if (isPaymentMockMode()) {
+        try {
+          const expected = computeHmacSignature(payload, getMockWebhookSecret());
+          const sigBuffer = Buffer.from(signature, 'hex');
+          const expectedBuffer = Buffer.from(expected, 'hex');
+          if (sigBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(sigBuffer, expectedBuffer)) {
+            return true;
+          }
+        } catch {
+          // fall through to live secret check
+        }
+      }
+
       if (!PAYMENT_WEBHOOK_SECRET) {
         logger.error('PAYMENT_WEBHOOK_SECRET not configured — rejecting webhook for safety');
         return false;

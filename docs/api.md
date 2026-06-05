@@ -1,11 +1,18 @@
 # API Reference
 
-**Base URL:** `http://localhost:3001` (development) or production backend URL.
+**Authentication:** Protected endpoints require `x-user-id` (and usually
+`x-user-email`) set by the gateway from the JWT. When calling the backend
+directly, also send `Authorization: Bearer <access_token>`. Admin routes require
+an authenticated user whose email or ID is in `ADMIN_EMAILS` / `ADMIN_USER_IDS`.
+See [Authentication](#authentication).
 
-**Authentication:** Protected endpoints require `x-user-id`. When calling the
-backend directly from the frontend, also send
-`Authorization: Bearer <access_token>` (stored after login). Admin routes
-require `x-admin-id` in addition. See [Authentication](#authentication).
+**Base URLs:**
+
+| Environment              | URL                                                      |
+| ------------------------ | -------------------------------------------------------- |
+| Local (gateway)          | `http://127.0.0.1:8787`                                  |
+| Local (backend direct)   | `http://localhost:3001`                                  |
+| Production (via gateway) | `https://tripora-travel-ops.aryansaxenaalig.workers.dev` |
 
 ---
 
@@ -13,9 +20,9 @@ require `x-admin-id` in addition. See [Authentication](#authentication).
 
 | Header              | Required On                 | Description                             |
 | ------------------- | --------------------------- | --------------------------------------- |
-| `x-user-id`         | Protected endpoints         | User ID (UUID string)                   |
-| `Authorization`     | Protected (direct API)      | `Bearer <access_token>` from login      |
-| `x-admin-id`        | Admin endpoints             | Admin user ID                           |
+| `Authorization`     | Protected (via gateway)     | `Bearer <access_token>` from OTP login  |
+| `x-user-id`         | Protected                   | Set by gateway from JWT `sub`           |
+| `x-user-email`      | Admin (production)          | Set by gateway from JWT `email`         |
 | `x-idempotency-key` | Payment, booking, documents | Prevents duplicate operations           |
 | `x-signature`       | Webhook                     | HMAC signature for webhook verification |
 
@@ -117,7 +124,8 @@ Refresh an expired access token.
 
 ### `POST /auth/google`
 
-Sign in with a Google ID token (from the frontend OAuth flow).
+Sign in with a Google ID token. **Backend route exists; frontend UI is not
+shipped** (OTP-only login).
 
 **Body**
 
@@ -319,6 +327,10 @@ Get quote details. Checks and updates expiry status on read (quotes expire after
 
 ## 7. Payment — `/payment`
 
+When `PAYMENT_MODE=mock` (Tier C default), checkout URLs point to
+`/payment/mock?payment_id=...` on the frontend. Use
+`POST /payment/mock/complete` to simulate a successful payment.
+
 ### `POST /payment/session`
 
 Create a payment session (checkout URL).
@@ -327,7 +339,17 @@ Create a payment session (checkout URL).
 
 **Body** `{ "quote_id": string }`
 
-**Response**
+**Response (mock mode)**
+
+```json
+{
+  "checkout_url": "https://your-frontend.com/payment/mock?payment_id=uuid",
+  "payment_id": "uuid",
+  "return_url": "https://your-frontend.com/payment/return?payment_id=uuid"
+}
+```
+
+**Response (live Razorpay — not yet enabled)**
 
 ```json
 {
@@ -337,12 +359,19 @@ Create a payment session (checkout URL).
 }
 ```
 
-`return_url` is built server-side from `FRONTEND_URL` only. The frontend opens
-`checkout_url` in a new tab and links users to `return_url` after payment.
+`return_url` is built from backend `FRONTEND_URL`. The frontend opens
+`checkout_url` and polls via `/payment/return`.
+
+### `POST /payment/mock/complete`
+
+**Mock mode only.** Simulates provider webhook completion.
+
+**Body** `{ "payment_id": string, "status"?: "paid" | "failed" }`
 
 ### `GET /payment/:id`
 
-Get payment details (used by `/payment/return` polling).
+Get payment details (used by `/payment/return` polling). Response includes
+`payment_mode`: `"mock"` or `"live"`.
 
 ---
 
@@ -350,7 +379,8 @@ Get payment details (used by `/payment/return` polling).
 
 ### `POST /webhook/payment`
 
-Process payment provider webhook (Razorpay in current implementation).
+Process payment provider webhook. Used for **live Razorpay**; mock flow uses
+`POST /payment/mock/complete` instead.
 
 **Headers:** `x-signature`, `Idempotency-Key`
 
@@ -372,21 +402,8 @@ Process payment provider webhook (Razorpay in current implementation).
 
 Get booking details.
 
-### `POST /booking/confirm`
-
-**Admin only.** Confirm a pending booking.
-
-**Headers:** `x-admin-id`
-
-**Body** `{ "booking_id": string }`
-
-### `POST /booking/reject`
-
-**Admin only.** Reject a pending booking.
-
-**Headers:** `x-admin-id`
-
-**Body** `{ "booking_id": string, "reason": string }`
+Bookings are created and confirmed automatically after payment (webhook or mock
+complete). There is no manual confirm/reject API.
 
 ---
 
@@ -473,20 +490,21 @@ Send booking documents via email (Resend).
 
 ## 13. Admin Ops — `/admin`
 
-All endpoints require `x-admin-id` header.
+Requires authenticated user in `ADMIN_EMAILS` or `ADMIN_USER_IDS`
+(`requireAdmin` middleware). Call `GET /admin/access` from the UI first.
 
-| Method | Path                       | Description                           |
-| ------ | -------------------------- | ------------------------------------- |
-| GET    | `/admin/pending-bookings`  | Bookings awaiting manual confirmation |
-| GET    | `/admin/failed-payments`   | Failed payments                       |
-| GET    | `/admin/expired-quotes`    | Expired quotes                        |
-| GET    | `/admin/supplier-pending`  | Pending supplier confirmations        |
-| GET    | `/admin/document-failures` | Failed document generation jobs       |
-| GET    | `/admin/refund-requests`   | Refund-pending bookings               |
+| Method | Path                       | Description                             |
+| ------ | -------------------------- | --------------------------------------- |
+| GET    | `/admin/access`            | Whether current user may access admin   |
+| GET    | `/admin/active-bookings`   | Confirmed bookings in document pipeline |
+| GET    | `/admin/failed-payments`   | Failed payments                         |
+| GET    | `/admin/expired-quotes`    | Expired quotes                          |
+| GET    | `/admin/supplier-pending`  | Pending supplier confirmations          |
+| GET    | `/admin/document-failures` | Failed document generation jobs         |
+| GET    | `/admin/refund-requests`   | Refund-pending bookings                 |
 
-**Frontend:** `/admin/ops` consumes these queues. `POST /booking/confirm` and
-`POST /booking/reject` are only exposed in the UI for the **pending-bookings**
-queue (manual confirmation).
+**Frontend:** `/admin/ops` consumes these queues for monitoring (read-only).
+Bookings move to **active-bookings** automatically after payment.
 
 ---
 
@@ -580,7 +598,8 @@ Submit a correction suggestion.
 
 ## 16. Visa Admin — `/admin/visa/admin`
 
-All endpoints require `x-admin-id` header.
+Requires admin allowlist (`ADMIN_EMAILS` / `ADMIN_USER_IDS`), same as
+`/admin/*`.
 
 | Method | Path                                                    | Description                      |
 | ------ | ------------------------------------------------------- | -------------------------------- |
@@ -595,7 +614,7 @@ All endpoints require `x-admin-id` header.
 | PUT    | `/admin/visa/admin/fees`                                | Upsert fee                       |
 
 **Frontend:** `/travel-visa/admin` — tabbed UI (requirements, documents, fees,
-corrections) using `adminFetch` and `NEXT_PUBLIC_ADMIN_ID`.
+corrections) using `adminFetch` from `AuthProvider` (JWT + allowlist).
 
 ---
 

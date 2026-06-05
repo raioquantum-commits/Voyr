@@ -15,6 +15,10 @@ import {
   verifyJwtToken,
   attachMetadata,
   routeRequest,
+  isAllowedOrigin,
+  buildCorsHeaders,
+  handlePreflight,
+  withCors,
   type Env,
 } from './index.js';
 
@@ -98,17 +102,19 @@ describe('isPublicEndpoint', () => {
     expect(isPublicEndpoint('/webhook/payment')).toBe(true);
   });
 
+  it('should return true for /auth/google, /auth/refresh, /auth/logout', () => {
+    expect(isPublicEndpoint('/auth/google')).toBe(true);
+    expect(isPublicEndpoint('/auth/refresh')).toBe(true);
+    expect(isPublicEndpoint('/auth/logout')).toBe(true);
+  });
+
   it('should return false for protected endpoints', () => {
     expect(isPublicEndpoint('/package')).toBe(false);
     expect(isPublicEndpoint('/quote/generate')).toBe(false);
-    expect(isPublicEndpoint('/booking/confirm')).toBe(false);
-    expect(isPublicEndpoint('/admin/pending-bookings')).toBe(false);
+    expect(isPublicEndpoint('/admin/active-bookings')).toBe(false);
     expect(isPublicEndpoint('/ai/stream')).toBe(false);
   });
 
-  it('should return false for /auth/refresh (protected)', () => {
-    expect(isPublicEndpoint('/auth/refresh')).toBe(false);
-  });
 });
 
 describe('validateJwt', () => {
@@ -363,5 +369,41 @@ describe('routeRequest', () => {
     const response = await routeRequest(request, env);
     expect(response.status).toBe(200);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CORS', () => {
+  const env: Env = {
+    BACKEND_ORIGIN: 'http://localhost:3001',
+    JWT_SECRET: TEST_SECRET,
+    CORS_ORIGIN: 'https://tripora-frontend.pages.dev',
+  };
+
+  it('allows Pages production and preview origins', () => {
+    expect(isAllowedOrigin('https://tripora-frontend.pages.dev', env.CORS_ORIGIN)).toBe(true);
+    expect(isAllowedOrigin('https://abc123.tripora-frontend.pages.dev', env.CORS_ORIGIN)).toBe(true);
+    expect(isAllowedOrigin('https://evil.example.com', env.CORS_ORIGIN)).toBe(false);
+  });
+
+  it('returns 204 for OPTIONS preflight with CORS headers', () => {
+    const request = new Request('https://api.tripora.com/ai/stream', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://tripora-frontend.pages.dev',
+        'Access-Control-Request-Method': 'POST',
+      },
+    });
+    const response = handlePreflight(request, env);
+    expect(response?.status).toBe(204);
+    expect(response?.headers.get('Access-Control-Allow-Origin')).toBe('https://tripora-frontend.pages.dev');
+  });
+
+  it('adds CORS headers to proxied responses', () => {
+    const request = new Request('https://api.tripora.com/health', {
+      headers: { Origin: 'https://tripora-frontend.pages.dev' },
+    });
+    const corsHeaders = buildCorsHeaders(request, env);
+    const wrapped = withCors(new Response('ok', { status: 200 }), corsHeaders);
+    expect(wrapped.headers.get('Access-Control-Allow-Origin')).toBe('https://tripora-frontend.pages.dev');
   });
 });

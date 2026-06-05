@@ -2,11 +2,21 @@
   "name": "@tripora/shared",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Shared types and constants for Tripora monorepo",
-  "main": "index.ts",
-  "types": "index.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "build": "echo ok",
+    "build": "tsc",
     "test": "echo ok",
     "lint": "echo ok"
   }

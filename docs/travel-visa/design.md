@@ -85,7 +85,7 @@ Frontend (Next.js 15) → Backend API (Express) → PostgreSQL
 | Detail  | `/travel-visa/[destination]` | Country info, visa status, documents, fees, timeline                |
 | Compare | `/travel-visa/compare`       | Side-by-side multi-destination comparison                           |
 | Admin   | `/travel-visa/admin`         | Tabbed CRUD (requirements, documents, fees, corrections review)     |
-| Ops     | `/admin/ops`                 | Backend admin-ops queues + booking confirm/reject (pending only)    |
+| Ops     | `/admin/ops`                 | Read-only ops queues (active bookings after auto-confirm)           |
 
 ## Data Flow
 

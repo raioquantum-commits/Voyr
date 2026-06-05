@@ -1,252 +1,195 @@
 # Deployment Guide
 
-## Architecture Overview
+Production layout: **Cloudflare Pages** (frontend) → **Cloudflare Worker**
+(gateway) → **Railway** (backend) → **Supabase** (Postgres) + **Redis Cloud** +
+**Cloudflare R2** (documents).
+
+## Architecture
 
 ```
-┌──────────────┐     ┌───────────────┐     ┌───────────────┐
-│  Cloudflare   │     │  Cloudflare    │     │  Container    │
-│  Pages        │────▶│  Worker        │────▶│  Orchestration│
-│  (Frontend)   │     │  (Gateway)     │     │  (Backend)    │
-│               │     │                │     │               │
-│  *.pages.dev  │     │  *.workers.dev │     │  fly.io / ECS │
-└──────────────┘     └───────────────┘     └───────┬───────┘
-                                                    │
-                                           ┌────────▼────────┐
-                                           │  Managed         │
-                                           │  PostgreSQL      │
-                                           │  (RDS / Cloud    │
-                                           │   SQL / Neon)    │
-                                           └─────────────────┘
+┌──────────────────┐     ┌─────────────────────┐     ┌─────────────────────┐
+│ Cloudflare Pages │────▶│ Cloudflare Worker   │────▶│ Railway (Docker)    │
+│ tripora-frontend │     │ tripora-travel-ops  │     │ tripora-backend     │
+└──────────────────┘     └─────────────────────┘     └──────────┬──────────┘
+                                                                   │
+                          ┌────────────────────────────────────────┤
+                          │                                        │
+                   ┌──────▼──────┐  ┌─────────────┐  ┌────────────▼────────┐
+                   │  Supabase   │  │ Redis Cloud │  │ Cloudflare R2       │
+                   │  PostgreSQL │  │             │  │ (+ public r2.dev)   │
+                   └─────────────┘  └─────────────┘  └─────────────────────┘
 ```
+
+**Current production URLs:**
+
+| Service  | URL                                                    |
+| -------- | ------------------------------------------------------ |
+| Frontend | https://tripora-frontend.pages.dev                     |
+| Gateway  | https://tripora-travel-ops.aryansaxenaalig.workers.dev |
+| Backend  | https://tripora-backend-production.up.railway.app      |
 
 ## Prerequisites
 
-- Cloudflare account (for Pages, Workers, R2, Queues)
-- PostgreSQL provider (RDS, Cloud SQL, Neon, etc.)
-- OpenAI / Anthropic API key
-- Stripe / Razorpay account
-- Resend API key (email)
+- Cloudflare account (Pages, Workers, R2)
+- Railway account (backend hosting)
+- Supabase project (Postgres)
+- Redis Cloud (or other managed Redis)
+- DeepSeek API key (default AI)
+- Resend API key (OTP email)
+- `PAYMENT_MODE=mock` for Tier C (no live Razorpay yet)
 
-## 1. Backend Deployment
+## 1. Database (Supabase)
 
-### Option A: Container (Recommended)
-
-The backend includes a production `Dockerfile`:
-
-```dockerfile
-# Multi-stage build: node:20-alpine
-# Health check, non-root user, tsc compilation
-```
-
-**Build and deploy:**
+Run once from your machine (not on Railway):
 
 ```bash
 cd backend
-
-# Build image
-docker build -t tripora-backend .
-
-# Test locally
-docker run -p 3001:3001 \
-  -e DATABASE_URL=postgresql://... \
-  -e JWT_SECRET=... \
-  -e AI_PROVIDER=openai \
-  -e OPENAI_API_KEY=... \
-  tripora-backend
-
-# Deploy to your container platform
-# Examples:
-docker push <registry>/tripora-backend:latest
-fly deploy          # fly.io
-ecs deploy          # AWS ECS
+npm run migrate:up
+npx tsx src/db/run-seed.ts
+npm run db:verify
 ```
 
-### Option B: Direct Node.js
+Set `DATABASE_URL` and `DB_SSL=true` on Railway via
+`.\scripts\railway-sync-env.ps1`.
+
+## 2. Backend (Railway)
+
+See [railway-deploy.md](./railway-deploy.md) for full steps.
 
 ```bash
-cd backend
-npm ci --production
-npm run build
-
-# Run with process manager (pm2, systemd)
-node dist/index.js
+railway login
+railway link                    # project: tripora-backend
+.\scripts\railway-sync-env.ps1
+railway domain --service tripora-backend
+railway up --service tripora-backend
 ```
 
-### Required Environment Variables
+**Docker:** `docker/backend.Dockerfile` (monorepo root build via
+`railway.toml`).
 
-| Variable                                                      | Description                                                                         |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                | Production PostgreSQL URL (use connection pooling)                                  |
-| `JWT_SECRET`                                                  | Strong random secret (64+ chars)                                                    |
-| `NODE_ENV`                                                    | `production`                                                                        |
-| `CORS_ORIGIN`                                                 | Frontend URL (e.g., `https://tripora.pages.dev`)                                    |
-| `AI_PROVIDER`                                                 | `openai`, `anthropic`, or `openrouter`                                              |
-| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`                        | Production AI key (match provider)                                                  |
-| `PAYMENT_WEBHOOK_SECRET`                                      | Razorpay webhook signing secret (`RAZORPAY_WEBHOOK_SECRET` alias)                   |
-| `PAYMENT_CHECKOUT_BASE_URL`                                   | Razorpay checkout base (default `https://checkout.razorpay.com/pay`)                |
-| `RESEND_API_KEY`                                              | Production Resend key                                                               |
-| `REDIS_URL`                                                   | Redis (required at backend startup)                                                 |
-| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | R2 credentials (documents)                                                          |
-| `FRONTEND_URL`                                                | Frontend URL (share links + payment `return_url`; server-only, not `NEXT_PUBLIC_*`) |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`                                | Google OAuth (backend verifies tokens)                                              |
+**Required Railway vars:**
 
-## 2. Gateway Deployment (Cloudflare Worker)
+| Variable           | Example / notes                                      |
+| ------------------ | ---------------------------------------------------- |
+| `DATABASE_URL`     | Supabase URI (`%40` for `@` in password)             |
+| `DB_SSL`           | `true`                                               |
+| `JWT_SECRET`       | Same as gateway                                      |
+| `REDIS_URL`        | Redis Cloud URL                                      |
+| `NODE_ENV`         | `production`                                         |
+| `FRONTEND_URL`     | `https://tripora-frontend.pages.dev`                 |
+| `CORS_ORIGIN`      | Same as `FRONTEND_URL`                               |
+| `AI_PROVIDER`      | `deepseek`                                           |
+| `DEEPSEEK_API_KEY` | …                                                    |
+| `RESEND_API_KEY`   | …                                                    |
+| `EMAIL_FROM`       | `Tripora <onboarding@resend.dev>`                    |
+| `PAYMENT_MODE`     | `mock`                                               |
+| `ADMIN_EMAILS`     | Allowlisted admin emails                             |
+| R2 vars            | For PDF uploads (`R2_PUBLIC_URL` = r2.dev subdomain) |
+
+Verify: `GET https://tripora-backend-production.up.railway.app/health`
+
+## 3. Gateway (Cloudflare Worker)
 
 ```bash
 cd gateway
+# Prefer OAuth over R2-only API tokens:
+Remove-Item Env:CLOUDFLARE_API_TOKEN -ErrorAction SilentlyContinue
+npx wrangler login
 
-# Set secrets (not in wrangler.toml!)
-npx wrangler secret put JWT_SECRET
-npx wrangler secret put BACKEND_ORIGIN
-
-# Deploy
-npm run deploy
+npx wrangler secret put JWT_SECRET    # same as backend
+npx wrangler deploy
 ```
 
-**`wrangler.toml`** configures the worker name, environment variables for dev,
-and routes. For production, use `wrangler secret put` for sensitive values and
-`[env.production]` blocks.
+`BACKEND_ORIGIN` is set in `gateway/wrangler.toml`:
 
-## 3. Frontend Deployment (Cloudflare Pages)
+```toml
+[vars]
+BACKEND_ORIGIN = "https://tripora-backend-production.up.railway.app"
+```
+
+Local dev overrides via `gateway/.dev.vars` → `http://localhost:3001`.
+
+**Do not** also define `BACKEND_ORIGIN` as a wrangler secret (binding name
+conflict).
+
+## 4. Frontend (Cloudflare Pages)
+
+Build env (set in CI or locally before deploy):
+
+```bash
+NEXT_PUBLIC_API_URL=https://tripora-travel-ops.aryansaxenaalig.workers.dev
+NEXT_PUBLIC_APP_URL=https://tripora-frontend.pages.dev
+NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+NEXT_PUBLIC_SENTRY_DSN=...   # optional
+```
+
+Deploy:
 
 ```bash
 cd frontend
-
-# Build
 npm run build
-
-# The output in .next/ can be deployed to:
-# - Cloudflare Pages (via wrangler.toml or dashboard)
-# - Vercel
-# - Any static/dynamic hosting
-
-# Deploy via Wrangler
-npx wrangler pages deploy .next
-
-# Or connect your git repo to Cloudflare Pages dashboard
-# Build command: npm run build
-# Output directory: .next
+npx wrangler pages deploy out --project-name tripora-frontend --branch main
 ```
 
-### Frontend Environment Variables
+Or from repo root: `npm run deploy:cloudflare`.
 
-| Variable                       | Value                                                        |
-| ------------------------------ | ------------------------------------------------------------ |
-| `NEXT_PUBLIC_API_URL`          | Gateway URL (e.g., `https://gateway.tripora.workers.dev`)    |
-| `NEXT_PUBLIC_APP_URL`          | Frontend URL (e.g., `https://tripora.pages.dev`)             |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google OAuth web client ID                                   |
-| `NEXT_PUBLIC_MAPBOX_TOKEN`     | Mapbox token for chat TripMap (optional)                     |
-| `NEXT_PUBLIC_ADMIN_ID`         | Admin header value for `/admin/ops` and `/travel-visa/admin` |
+Static export writes to **`frontend/out/`** (not `.next/`).
 
-## 4. Cloudflare R2 & Queues
+## 5. Cloudflare R2 (documents)
 
-### R2 Bucket
+Configure bucket + S3 credentials in Railway env. Set `R2_PUBLIC_URL` to your
+public `pub-*.r2.dev` URL so PDF links work in the browser.
 
-Deploy the bucket configuration:
+Reference: `infra/r2-config.toml`.
 
-```bash
-# infra/r2-config.toml defines the bucket
-npx wrangler r2 bucket create tripora-documents
-```
+## 6. Queues (optional)
 
-### Queues
+Without `QUEUE_URL`, document jobs run **inline** after payment (see
+`document.service.ts`). For async workers, create queues per
+`infra/queues-config.toml` and set `QUEUE_URL` on Railway.
 
-Create the queues defined in `infra/queues-config.toml`:
+## 7. CI/CD
 
-```bash
-npx wrangler queues create tripora-document-generation
-npx wrangler queues create tripora-notifications
-```
+`.github/workflows/ci.yml` on push to `main`:
 
-## 5. Database (Production)
+1. Lint + test (backend, frontend, gateway)
+2. Set gateway `JWT_SECRET` secret
+3. Deploy gateway worker
+4. Build frontend with production `NEXT_PUBLIC_*` vars
+5. Deploy Pages (`out/`)
 
-- Use a managed PostgreSQL provider (RDS, Cloud SQL, Neon, Supabase)
-- Enable connection pooling (PgBouncer, Supabase pooler)
-- Run migrations on deploy:
+GitHub secrets / vars needed:
 
-```bash
-cd backend
-DATABASE_URL=postgresql://... npm run migrate:up
-```
+| Name                     | Purpose                           |
+| ------------------------ | --------------------------------- |
+| `CLOUDFLARE_API_TOKEN`   | Workers + Pages deploy            |
+| `CLOUDFLARE_ACCOUNT_ID`  | Account ID                        |
+| `JWT_SECRET`             | Gateway worker secret             |
+| `NEXT_PUBLIC_API_URL`    | Repo variable (optional override) |
+| `NEXT_PUBLIC_APP_URL`    | Repo variable                     |
+| `NEXT_PUBLIC_SUPABASE_*` | Repo variables                    |
 
-- Set up automated backups
-- Monitor connection count (max: 20 pool connections default)
-
-## 6. CI/CD Pipeline (Recommended)
-
-```yaml
-# .github/workflows/deploy.yml (example)
-name: Deploy
-
-on:
-  push:
-    branches: [main]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: npm ci
-      - run: npm test
-
-  deploy-backend:
-    needs: test
-    # ... build and push Docker image
-
-  deploy-gateway:
-    needs: test
-    # ... wrangler deploy
-
-  deploy-frontend:
-    needs: test
-    # ... wrangler pages deploy
-```
-
-## 7. Environment-Specific Configs
-
-### Development
-
-```env
-NODE_ENV=development
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/tripora
-CORS_ORIGIN=http://localhost:3000
-```
-
-### Staging
-
-```env
-NODE_ENV=production
-DATABASE_URL=postgresql://.../tripora_staging
-CORS_ORIGIN=https://staging.tripora.pages.dev
-```
-
-### Production
-
-```env
-NODE_ENV=production
-DATABASE_URL=postgresql://.../tripora_production?sslmode=require
-CORS_ORIGIN=https://tripora.com
-```
+Backend deploy is **manual via Railway CLI** (or Railway GitHub integration).
 
 ## 8. Monitoring
 
-- **Health checks:** `GET /health` (database connectivity)
-- **Metrics:** `GET /metrics` (request latency, event counts)
-- **Alerting:** Slack webhook via `ALERT_WEBHOOK_URL` env var
-- **Logs:** Structured JSON output at configurable `LOG_LEVEL`
-- **Graceful shutdown:** SIGTERM/SIGINT handling for clean pool closing
+- `GET /health` — database connectivity
+- `GET /metrics` — request metrics
+- `SENTRY_DSN` — backend + frontend error tracking
+- `ALERT_WEBHOOK_URL` — optional Slack alerts
 
-## 9. Security Checklist
+## 9. Security checklist
 
-- [ ] Use strong `JWT_SECRET` (64+ random characters)
-- [ ] Set production Stripe/Razorpay webhook secrets
-- [ ] Enable SSL/TLS on database connections
-- [ ] Restrict CORS origin to your frontend domain
-- [ ] Use `wrangler secret put` — never commit secrets to git
-- [ ] Remove committed `.env` files from git tracking
-- [ ] Set up database access restrictions (IP allowlist)
-- [ ] Enable rate limiting on auth endpoints
-- [ ] Rotate API keys periodically
+- [ ] `JWT_SECRET` identical on backend (Railway) and gateway (wrangler secret)
+- [ ] `CORS_ORIGIN` matches Pages URL only
+- [ ] `ADMIN_EMAILS` set in production (no open admin in prod)
+- [ ] Resend sender verified before production email volume
+- [ ] Never commit `.env` / `.dev.vars`
+- [ ] Unset R2-only `CLOUDFLARE_API_TOKEN` when deploying Workers via OAuth
+- [ ] Rotate keys if exposed in chat or logs
+
+## Related docs
+
+- [tier-c-deploy.md](./tier-c-deploy.md) — mock payment launch checklist
+- [railway-deploy.md](./railway-deploy.md) — Railway-specific troubleshooting

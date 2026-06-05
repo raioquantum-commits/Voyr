@@ -4,15 +4,17 @@
 
 **Files:**
 
-| Path                         | Purpose                                                 |
-| ---------------------------- | ------------------------------------------------------- |
-| `CLAUDE.md`                  | Agent configuration and skill definitions at repo root  |
-| `docs/architecture.md`       | System architecture, data flow, design decisions        |
-| `docs/api.md`                | Complete API reference                                  |
-| `docs/setup.md`              | Local dev, env vars, `useApi()` client                  |
-| `docs/deployment.md`         | Production deploy (CF Pages, Worker, backend container) |
-| `docs/handoff.md`            | Cloudflare deployment status and key paths              |
-| `docs/travel-visa/design.md` | Visa module data model and frontend routes              |
+| Path                         | Purpose                                                |
+| ---------------------------- | ------------------------------------------------------ |
+| `CLAUDE.md`                  | Agent configuration and skill definitions at repo root |
+| `docs/architecture.md`       | System architecture, data flow, design decisions       |
+| `docs/api.md`                | Complete API reference                                 |
+| `docs/setup.md`              | Local dev, env vars, `useApi()` client                 |
+| `docs/deployment.md`         | Production deploy (Railway + CF Pages/Worker)          |
+| `docs/railway-deploy.md`     | Railway backend deploy and troubleshooting             |
+| `docs/tier-c-deploy.md`      | Tier C checklist (mock payments)                       |
+| `docs/handoff.md`            | Current deploy status and URLs                         |
+| `docs/travel-visa/design.md` | Visa module data model and frontend routes             |
 
 ---
 

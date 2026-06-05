@@ -15,10 +15,19 @@
     "test": "npm run test --workspaces",
     "lint": "npm run lint --workspaces",
     "deploy": "npm run deploy --workspace=gateway",
-    "prepare": "husky"
+    "deploy:gateway": "npm run deploy --workspace=gateway",
+    "deploy:cloudflare": "powershell -File scripts/deploy-cloudflare.ps1",
+    "deploy:railway:env": "powershell -File scripts/railway-sync-env.ps1",
+    "db:migrate": "npm run migrate:up --workspace=backend",
+    "db:verify": "node backend/scripts/verify-db.mjs",
+    "prepare": "node -e \"if(process.env.HUSKY==='0')process.exit(0);require('child_process').execSync('husky',{stdio:'inherit'})\""
   },
   "engines": {
     "node": ">=20.0.0"
+  },
+  "overrides": {
+    "eslint": "9.39.4",
+    "@eslint/plugin-kit": "0.3.4"
   },
   "dependencies": {
     "aria-query": "^5.3.2"

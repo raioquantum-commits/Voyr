@@ -123,10 +123,10 @@ export function errorHandler(
     return;
   }
 
-  // Unexpected errors — log full stack, return generic 500
+  // Unexpected errors — log stack in non-production only
   logger.withRequestId(requestId).error('Unhandled error', {
     error: err.message,
-    stack: err.stack,
+    ...(process.env.NODE_ENV !== 'production' && { stack: err.stack }),
     path: req.path,
     method: req.method,
   });

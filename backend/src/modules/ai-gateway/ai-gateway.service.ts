@@ -11,6 +11,8 @@
  */
 
 import { createLogger, ValidationError, withRetryOrThrow, RETRY_EXTERNAL_API, isHttpRetryable } from '../../infra/index.js';
+import { getAIConfig } from './ai-provider-config.js';
+import type { AIProviderConfig } from './ai-provider-config.js';
 
 const logger = createLogger('ai-gateway-service');
 
@@ -50,43 +52,6 @@ export interface AIGatewayService {
 }
 
 
-interface AIProviderConfig {
-  apiKey: string;
-  model: string;
-  baseUrl: string;
-  provider: 'openai' | 'anthropic' | 'openrouter';
-}
-
-function getAIConfig(): AIProviderConfig {
-  const provider = (process.env.AI_PROVIDER || 'openai') as 'openai' | 'anthropic' | 'openrouter';
-
-  if (provider === 'anthropic') {
-    return {
-      apiKey: process.env.ANTHROPIC_API_KEY || '',
-      model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-20250514',
-      baseUrl: process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com/v1',
-      provider: 'anthropic',
-    };
-  }
-
-  if (provider === 'openrouter') {
-    return {
-      apiKey: process.env.OPENROUTER_API_KEY || '',
-      model: process.env.OPENROUTER_MODEL || 'inclusionai/ring-2.6-1t:free',
-      baseUrl: 'https://openrouter.ai/api/v1',
-      provider: 'openrouter',
-    };
-  }
-
-  return {
-    apiKey: process.env.OPENAI_API_KEY || '',
-    model: process.env.OPENAI_MODEL || 'gpt-4o',
-    baseUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
-    provider: 'openai',
-  };
-}
-
-
 async function callAI(
   systemPrompt: string,
   userMessage: string,
@@ -96,7 +61,9 @@ async function callAI(
 
   if (!config.apiKey) {
     logger.warn('AI provider API key not configured, returning mock response');
-    throw new ValidationError('AI provider is not configured. Set AI_PROVIDER and the corresponding API key.');
+    throw new ValidationError(
+      'AI provider is not configured. Set AI_PROVIDER and the matching API key (e.g. DEEPSEEK_API_KEY).',
+    );
   }
 
   const messages = [

@@ -65,8 +65,8 @@ microservices, all sharing a single PostgreSQL database.
                                         │
                               ┌─────────▼─────────┐
                               │    PostgreSQL      │
-                              │    28+ tables      │
-                              │    11 migrations   │
+                              │    33 tables       │
+                              │    12 migrations   │
                               └───────────────────┘
 ```
 
@@ -81,7 +81,7 @@ User Message
 Frontend POST /ai/stream  ───▶  Backend /ai/stream
     │                              │
     │                              ▼
-    │                   AI Provider (OpenAI/Anthropic)
+    │                   AI Provider (DeepSeek default; OpenAI / Anthropic / OpenRouter)
     │                              │
     │                              ├── text_delta events ──▶ SSE stream ──▶ React Markdown
     │                              │
@@ -108,22 +108,19 @@ AI calls generate_quote  ──▶  Immutable quote with pricing (ACTIVE, 48h ex
 AI calls start_checkout  ──▶  Payment session: checkout_url + payment_id + return_url
           │
           ▼
-User pays (Razorpay)     ──▶  /payment/return polls GET /payment/:id
+User completes mock checkout  ──▶  /payment/mock → POST /payment/mock/complete
           │
           ▼
-Webhook /webhook/payment ──▶  Authoritative paid/failed status
-          │                   │
-          │                   ▼
-          │              Booking created (PENDING)
-          │                   │
-          │                   ▼
-          │              Admin confirms (CONFIRMED)
-          │                   │
-          │                   ├── Supplier coordination
-          │                   └── Document generation (PDF → R2)
-          │                   └── Email notification (Resend)
+/payment/return polls GET /payment/:id  ──▶  status paid
+          │
           ▼
-Booking status: ACTIVE
+Booking auto-confirmed (BOOKING_CONFIRMED)
+          │
+          ├── Document generation (inline if no QUEUE_URL, else queue consumer)
+          │       └── PDF upload → R2 → public r2.dev URL
+          └── Email notification (Resend)
+          ▼
+Booking progresses through document states → CUSTOMER_NOTIFIED (happy path)
 ```
 
 ### Conversation Persistence
@@ -211,7 +208,7 @@ tripora/
 ├── backend/                  # Express + TypeScript API
 │   └── src/
 │       ├── index.ts          # Express setup: middleware, routes, error handler, shutdown
-│       ├── db/               # PostgreSQL pool, query helpers, migrations, seeds
+│       ├── db/               # PostgreSQL pool, migrations (12), seeds, verify-db
 │       ├── infra/            # Cross-cutting concerns
 │       │   ├── auth.middleware.ts     # requireAuth + requireAdmin
 │       │   ├── idempotency.service.ts # Deduplication with property tests
@@ -237,7 +234,7 @@ tripora/
 │           ├── makcorps/     # Hotel pricing data
 │           ├── notifications/# Email delivery
 │           ├── package/      # Trip package CRUD
-│           ├── payment/      # Stripe/Razorpay
+│           ├── payment/      # Mock + Razorpay webhook paths
 │           ├── quote/        # Immutable pricing
 │           ├── saved-trips/  # Wishlist persistence
 │           ├── tinyfish/     # Third-party API abstraction
@@ -275,12 +272,15 @@ module-name/
 
 ## Security Architecture
 
-1. **Authentication:** Email OTP → JWT access/refresh tokens
-2. **Gateway:** Validates JWT at the edge before requests reach backend
-3. **Backend Auth:** Global `requireAuth` middleware checks `x-user-id` header
-4. **Admin Auth:** `requireAdmin` middleware checks `x-admin-id` header on admin
-   routes
+1. **Authentication:** Email OTP → JWT access/refresh tokens (Google route
+   optional, UI not shipped)
+2. **Gateway:** Validates JWT at the edge; forwards `x-user-id` and
+   `x-user-email`
+3. **Backend Auth:** Global `requireAuth` middleware checks `x-user-id`
+4. **Admin Auth:** `requireAdmin` checks `ADMIN_EMAILS` / `ADMIN_USER_IDS` from
+   JWT-derived headers; `GET /admin/access` for UI gating
 5. **Public endpoints:** `/health`, `/metrics`, `/auth/login`, `/auth/verify`,
-   `/webhook/*`
-6. **Webhook security:** HMAC signature validation on payment webhooks
-7. **Idempotency:** Prevents duplicate processing of payment/bookings
+   `/auth/refresh`, `/webhook/*` (gateway public list)
+6. **Webhook security:** HMAC on payment webhooks (live Razorpay) or mock
+   webhook secret
+7. **Idempotency:** Prevents duplicate payments, bookings, and document jobs

@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
-import { GoogleOAuthProvider } from '@react-oauth/google';
 import LoginPage from './page';
 
 // Mock next/navigation
@@ -24,11 +23,7 @@ vi.mock('../auth/context', () => ({
 }));
 
 function renderLoginPage() {
-  return render(
-    <GoogleOAuthProvider clientId="test-client-id">
-      <LoginPage />
-    </GoogleOAuthProvider>
-  );
+  return render(<LoginPage />);
 }
 
 function getEmailInput() {

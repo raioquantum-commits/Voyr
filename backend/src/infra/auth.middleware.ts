@@ -25,6 +25,9 @@ const PUBLIC_PATHS = [
   '/metrics',
   '/auth/login',
   '/auth/verify',
+  '/auth/refresh',
+  '/auth/google',
+  '/auth/logout',
 ];
 
 /**

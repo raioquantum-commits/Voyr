@@ -1,7 +1,7 @@
 /**
  * Admin Ops Routes — Express router for admin dashboard endpoints.
  *
- * GET /admin/pending-bookings   — Bookings awaiting manual confirmation
+ * GET /admin/active-bookings    — Confirmed bookings (document pipeline)
  * GET /admin/failed-payments    — Payments with FAILED status
  * GET /admin/expired-quotes     — Quotes with EXPIRED status
  * GET /admin/supplier-pending   — Bookings awaiting supplier confirmation
@@ -12,22 +12,29 @@
 import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createAdminOpsService } from './admin-ops.service.js';
-import { requireAdmin } from '../../infra/admin.middleware.js';
+import { isAdminRequest, requireAdmin } from '../../infra/admin.middleware.js';
 
 const router = Router();
 const adminOpsService = createAdminOpsService();
 
-// All admin routes require admin authorization
+/**
+ * GET /admin/access — whether the current user may use admin dashboards.
+ */
+router.get('/access', (req: Request, res: Response) => {
+  res.status(200).json({ admin: isAdminRequest(req) });
+});
+
+// All other admin routes require admin authorization
 router.use(requireAdmin);
 
 
 /**
- * GET /admin/pending-bookings
- * Returns all bookings in BOOKING_PENDING_MANUAL_CONFIRMATION status.
+ * GET /admin/active-bookings
+ * Returns recently confirmed bookings in the document/customer pipeline.
  */
-router.get('/pending-bookings', async (_req: Request, res: Response, next: NextFunction) => {
+router.get('/active-bookings', async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const bookings = await adminOpsService.getPendingBookings();
+    const bookings = await adminOpsService.getActiveBookings();
     res.status(200).json(bookings);
   } catch (err) {
     next(err);

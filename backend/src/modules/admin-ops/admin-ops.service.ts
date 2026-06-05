@@ -4,7 +4,7 @@
  * Implements the AdminOpsService interface from the design document.
  *
  * Provides filtered views of:
- * - Pending bookings (awaiting manual confirmation)
+ * - Active bookings (confirmed, in document pipeline)
  * - Failed payments
  * - Expired quotes
  * - Supplier-pending bookings
@@ -52,7 +52,7 @@ export interface DocumentJob {
 }
 
 export interface AdminOpsService {
-  getPendingBookings(): Promise<Booking[]>;
+  getActiveBookings(): Promise<Booking[]>;
   getFailedPayments(): Promise<Payment[]>;
   getExpiredQuotes(): Promise<Quote[]>;
   getSupplierPending(): Promise<Booking[]>;
@@ -64,18 +64,19 @@ export interface AdminOpsService {
 export function createAdminOpsService(): AdminOpsService {
   return {
     /**
-     * Get all bookings awaiting manual admin confirmation.
+     * Bookings confirmed after payment (document pipeline in progress or complete).
      */
-    async getPendingBookings(): Promise<Booking[]> {
-      logger.info('Fetching pending bookings');
+    async getActiveBookings(): Promise<Booking[]> {
+      logger.info('Fetching active bookings');
       const bookings = await queryRows<Booking>(
         `SELECT id, quote_id, status, created_at
          FROM bookings
-         WHERE status = $1
-         ORDER BY created_at ASC`,
-        ['BOOKING_PENDING_MANUAL_CONFIRMATION'],
+         WHERE status = ANY($1::text[])
+         ORDER BY created_at DESC
+         LIMIT 100`,
+        [['BOOKING_CONFIRMED', 'DOCUMENTS_GENERATING', 'DOCUMENTS_GENERATED', 'CUSTOMER_NOTIFIED']],
       );
-      logger.info('Pending bookings fetched', { count: bookings.length });
+      logger.info('Active bookings fetched', { count: bookings.length });
       return bookings;
     },
 

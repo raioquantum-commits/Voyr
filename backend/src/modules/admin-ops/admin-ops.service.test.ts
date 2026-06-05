@@ -2,7 +2,7 @@
  * Unit tests for the Admin Ops Service.
  *
  * Tests each dashboard query returns correct filtered results:
- * - getPendingBookings (Req 12.1)
+ * - getActiveBookings (Req 12.1)
  * - getFailedPayments (Req 12.2)
  * - getExpiredQuotes (Req 12.3)
  * - getSupplierPending (Req 12.4)
@@ -37,14 +37,14 @@ vi.mock('../../infra/index.js', () => ({
 const BOOKING_1: Booking = {
   id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
   quote_id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
-  status: 'BOOKING_PENDING_MANUAL_CONFIRMATION',
+  status: 'BOOKING_CONFIRMED',
   created_at: '2026-04-01T10:00:00.000Z',
 };
 
 const BOOKING_2: Booking = {
   id: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
   quote_id: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
-  status: 'BOOKING_PENDING_MANUAL_CONFIRMATION',
+  status: 'BOOKING_CONFIRMED',
   created_at: '2026-04-02T12:00:00.000Z',
 };
 
@@ -114,42 +114,36 @@ describe('Admin Ops Service — Unit Tests', () => {
   });
 
 
-  describe('getPendingBookings', () => {
-    it('should query bookings with BOOKING_PENDING_MANUAL_CONFIRMATION status', async () => {
+  describe('getActiveBookings', () => {
+    it('should query confirmed and document-pipeline bookings', async () => {
       mockQueryRows.mockResolvedValueOnce([BOOKING_1, BOOKING_2]);
 
-      const result = await service.getPendingBookings();
+      const result = await service.getActiveBookings();
 
       expect(result).toEqual([BOOKING_1, BOOKING_2]);
-      expect(result).toHaveLength(2);
       expect(mockQueryRows).toHaveBeenCalledTimes(1);
 
       const [sql, params] = mockQueryRows.mock.calls[0];
       expect(sql).toContain('bookings');
-      expect(sql).toContain('WHERE status = $1');
-      expect(params).toEqual(['BOOKING_PENDING_MANUAL_CONFIRMATION']);
+      expect(sql).toContain('ANY');
+      expect(params[0]).toContain('BOOKING_CONFIRMED');
     });
 
-    it('should return an empty array when no pending bookings exist', async () => {
+    it('should return an empty array when no active bookings exist', async () => {
       mockQueryRows.mockResolvedValueOnce([]);
 
-      const result = await service.getPendingBookings();
+      const result = await service.getActiveBookings();
 
       expect(result).toEqual([]);
-      expect(result).toHaveLength(0);
-      expect(mockQueryRows).toHaveBeenCalledTimes(1);
-
-      const [, params] = mockQueryRows.mock.calls[0];
-      expect(params).toEqual(['BOOKING_PENDING_MANUAL_CONFIRMATION']);
     });
 
-    it('should order results by created_at ascending', async () => {
+    it('should order results by created_at descending', async () => {
       mockQueryRows.mockResolvedValueOnce([BOOKING_1, BOOKING_2]);
 
-      await service.getPendingBookings();
+      await service.getActiveBookings();
 
       const [sql] = mockQueryRows.mock.calls[0];
-      expect(sql).toContain('ORDER BY created_at ASC');
+      expect(sql).toContain('ORDER BY created_at DESC');
     });
   });
 
@@ -367,7 +361,7 @@ describe('Admin Ops Service — Unit Tests', () => {
     it('each method queries with its own distinct status value', async () => {
       mockQueryRows.mockResolvedValue([]);
 
-      await service.getPendingBookings();
+      await service.getActiveBookings();
       await service.getFailedPayments();
       await service.getExpiredQuotes();
       await service.getSupplierPending();
@@ -376,17 +370,13 @@ describe('Admin Ops Service — Unit Tests', () => {
 
       expect(mockQueryRows).toHaveBeenCalledTimes(6);
 
-      const statuses = mockQueryRows.mock.calls.map(
-        (call: [string, string[]]) => call[1][0],
-      );
-      expect(statuses).toEqual([
-        'BOOKING_PENDING_MANUAL_CONFIRMATION',
-        'FAILED',
-        'EXPIRED',
-        'SUPPLIER_CONFIRMATION_PENDING',
-        'FAILED',
-        'REFUND_PENDING',
-      ]);
+      const activeStatuses = mockQueryRows.mock.calls[0][1][0] as string[];
+      expect(activeStatuses).toContain('BOOKING_CONFIRMED');
+      expect(mockQueryRows.mock.calls[1][1][0]).toBe('FAILED');
+      expect(mockQueryRows.mock.calls[2][1][0]).toBe('EXPIRED');
+      expect(mockQueryRows.mock.calls[3][1][0]).toBe('SUPPLIER_CONFIRMATION_PENDING');
+      expect(mockQueryRows.mock.calls[4][1][0]).toBe('FAILED');
+      expect(mockQueryRows.mock.calls[5][1][0]).toBe('REFUND_PENDING');
     });
   });
 });

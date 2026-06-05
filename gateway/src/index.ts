@@ -13,6 +13,7 @@
 export interface Env {
   BACKEND_ORIGIN: string;
   JWT_SECRET: string;
+  CORS_ORIGIN?: string;
 }
 
 export interface JwtPayload {
@@ -23,16 +24,86 @@ export interface JwtPayload {
   type?: string;
 }
 
+/**
+ * Whether the browser origin may call this API (Pages prod + preview + local dev).
+ */
+export function isAllowedOrigin(origin: string | null, corsOrigin?: string): boolean {
+  if (!origin) return false;
+
+  const configured = (corsOrigin || 'https://tripora-frontend.pages.dev')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+
+  if (configured.includes('*')) return true;
+  if (configured.includes(origin)) return true;
+
+  try {
+    const url = new URL(origin);
+    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return true;
+    if (url.hostname === 'tripora-frontend.pages.dev') return true;
+    if (url.hostname.endsWith('.tripora-frontend.pages.dev')) return true;
+  } catch {
+    return false;
+  }
+
+  return false;
+}
+
+export function buildCorsHeaders(request: Request, env: Env): Headers | null {
+  const origin = request.headers.get('Origin');
+  if (!origin || !isAllowedOrigin(origin, env.CORS_ORIGIN)) {
+    return null;
+  }
+
+  const headers = new Headers();
+  headers.set('Access-Control-Allow-Origin', origin);
+  headers.set('Vary', 'Origin');
+  headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  headers.set(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Authorization, x-user-id, x-user-email, x-admin-id, x-request-id, x-idempotency-key, idempotency-key, x-signature',
+  );
+  headers.set('Access-Control-Max-Age', '86400');
+  return headers;
+}
+
+export function withCors(response: Response, corsHeaders: Headers | null): Response {
+  if (!corsHeaders) return response;
+
+  const headers = new Headers(response.headers);
+  corsHeaders.forEach((value, key) => headers.set(key, value));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+export function handlePreflight(request: Request, env: Env): Response | null {
+  if (request.method !== 'OPTIONS') return null;
+
+  const corsHeaders = buildCorsHeaders(request, env);
+  if (!corsHeaders) {
+    return new Response(null, { status: 403 });
+  }
+
+  return new Response(null, { status: 204, headers: corsHeaders });
+}
+
 const PUBLIC_ENDPOINTS = [
   '/auth/login',
   '/auth/verify',
+  '/auth/refresh',
+  '/auth/google',
+  '/auth/logout',
   '/landing',
   '/webhook/payment',
 ];
 
 /**
  * Determines whether a request path is a public endpoint that does not require JWT.
- * Public endpoints: /auth/login, /auth/verify, /landing, /webhook/payment
+ * Auth token exchange routes must be public (no access token yet).
  */
 export function isPublicEndpoint(path: string): boolean {
   return PUBLIC_ENDPOINTS.some((ep) => path === ep || path.startsWith(ep + '/') || path.startsWith(ep + '?'));
@@ -206,6 +277,11 @@ export async function routeRequest(request: Request, env: Env): Promise<Response
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    return routeRequest(request, env);
+    const preflight = handlePreflight(request, env);
+    if (preflight) return preflight;
+
+    const corsHeaders = buildCorsHeaders(request, env);
+    const response = await routeRequest(request, env);
+    return withCors(response, corsHeaders);
   },
 };

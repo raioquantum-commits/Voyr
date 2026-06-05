@@ -166,19 +166,18 @@ describe('Integration — API Gateway Routing', () => {
     });
 
     it('should forward requests to various protected endpoints', async () => {
-      const protectedPaths = [
-        '/booking/confirm',
-        '/admin/pending-bookings',
-        '/ai/stream',
-        '/auth/refresh',
-        '/payment/session',
+      const protectedPaths: Array<{ path: string; method: string }> = [
+        { path: '/booking/00000000-0000-0000-0000-000000000001', method: 'GET' },
+        { path: '/admin/active-bookings', method: 'GET' },
+        { path: '/ai/stream', method: 'POST' },
+        { path: '/payment/session', method: 'POST' },
       ];
 
-      for (const path of protectedPaths) {
+      for (const { path, method } of protectedPaths) {
         fetchSpy.mockClear();
         const token = await signJwt(validPayload());
         const request = makeRequest(path, {
-          method: 'POST',
+          method,
           headers: { authorization: `Bearer ${token}` },
         });
 
@@ -192,14 +191,14 @@ describe('Integration — API Gateway Routing', () => {
 
     it('should preserve query parameters when forwarding authenticated requests', async () => {
       const token = await signJwt(validPayload());
-      const request = makeRequest('/admin/pending-bookings?page=2&limit=25', {
+      const request = makeRequest('/admin/active-bookings?page=2&limit=25', {
         headers: { authorization: `Bearer ${token}` },
       });
 
       await routeRequest(request, ENV);
 
       const forwarded = fetchSpy.mock.calls[0][0] as Request;
-      expect(forwarded.url).toBe('http://localhost:3001/admin/pending-bookings?page=2&limit=25');
+      expect(forwarded.url).toBe('http://localhost:3001/admin/active-bookings?page=2&limit=25');
     });
   });
 
@@ -225,8 +224,8 @@ describe('Integration — API Gateway Routing', () => {
         iat: Math.floor(Date.now() / 1000) - 7200,
         exp: Math.floor(Date.now() / 1000) - 3600, // expired 1 hour ago
       }));
-      const request = makeRequest('/booking/confirm', {
-        method: 'POST',
+      const request = makeRequest('/booking/00000000-0000-0000-0000-000000000001', {
+        method: 'GET',
         headers: { authorization: `Bearer ${token}` },
       });
 

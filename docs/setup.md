@@ -4,53 +4,50 @@
 
 - **Node.js** ≥ 20.0.0
 - **npm** ≥ 10
-- **PostgreSQL** 15+ (local install or Docker)
+- **PostgreSQL** — local Docker **or** Supabase project
+- **Redis** — local or Redis Cloud (`REDIS_URL` required at backend startup)
 - **Git**
-- (Optional) **Cloudflare account** for gateway/frontend deployment
+- (Optional) **Cloudflare account** — gateway / Pages deploy
+- (Optional) **Railway account** — production backend
 
-## Quick Start (3 minutes)
+## Quick Start
 
 ```bash
-# Clone
 git clone https://github.com/AryanSaxenaa/Tripora-Travel-Ops.git
 cd Tripora-Travel-Ops
-
-# Install all workspace dependencies
 npm install
 
-# Set up environment files
-cp .env.example .env
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env.local
-cp gateway/.env.example gateway/.env
+cp gateway/.env.example gateway/.dev.vars
 
-# Edit backend/.env — at minimum set:
-#   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/tripora
-#   JWT_SECRET=your-secret-here
-#   OPENAI_API_KEY=sk-... (or use Anthropic)
+# Edit backend/.env — minimum:
+#   DATABASE_URL=...
+#   JWT_SECRET=...
+#   REDIS_URL=...
+#   DEEPSEEK_API_KEY=...
+# Match JWT_SECRET in gateway/.dev.vars
 ```
 
 ## Database Setup
 
-### Option A: Local PostgreSQL
+### Option A: Supabase (production + can use for dev)
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. **Project Settings → Database → Connection string → URI**
+3. Put in `backend/.env` as `DATABASE_URL` (encode `@` in password as `%40`).
+4. Set `DB_SSL=true`.
+
+**Windows note:** direct host `db.*.supabase.co` is IPv6-only. Use:
 
 ```bash
-# macOS (Homebrew)
-brew install postgresql@16
-brew services start postgresql@16
-createdb tripora
-
-# Linux
-sudo apt install postgresql postgresql-contrib
-sudo systemctl start postgresql
-sudo -u postgres createdb tripora
-
-# Windows
-# Download from https://www.postgresql.org/download/windows/
-# Or use Docker (recommended for Windows)
+cd backend
+npm run migrate:up    # uses scripts/migrate-up.mjs (IPv6 + SSL)
 ```
 
-### Option B: Docker (Recommended for non-macOS)
+Or use the **session pooler** URL (port 6543) from the Supabase dashboard.
+
+### Option B: Local PostgreSQL (Docker)
 
 ```bash
 docker run -d \
@@ -61,141 +58,148 @@ docker run -d \
   postgres:16-alpine
 ```
 
-### Run Migrations
+```env
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/tripora
+DB_SSL=false
+```
+
+### Migrations & seed
 
 ```bash
 cd backend
-npm run migrate:up
+npm run migrate:up          # 12 migrations → 33 tables
+npx tsx src/db/run-seed.ts  # visa + demo inventory
+npm run db:verify           # list tables + migration count
 ```
 
-This applies all 11 migrations, creating 28+ tables.
-
-### (Optional) Seed Visa Data
+From repo root:
 
 ```bash
-cd backend
-npx tsx src/db/seed-travel-visa.ts
+npm run db:migrate
+npm run db:verify
 ```
 
-## Environment Variables Reference
+## Environment Variables
 
-### Root `.env`
+### Backend (`backend/.env`)
 
-| Variable            | Required | Default  | Description                  |
-| ------------------- | -------- | -------- | ---------------------------- |
-| `DATABASE_URL`      | Yes      | —        | PostgreSQL connection string |
-| `JWT_SECRET`        | Yes      | —        | Token signing secret         |
-| `AI_PROVIDER`       | Yes      | `openai` | `openai` or `anthropic`      |
-| `OPENAI_API_KEY`    | One of   | —        | OpenAI API key               |
-| `ANTHROPIC_API_KEY` | One of   | —        | Anthropic API key            |
-| `PAYMENT_PROVIDER`  | Yes      | `stripe` | `stripe` or `razorpay`       |
-| `RESEND_API_KEY`    | Yes      | —        | Email delivery key           |
+| Variable           | Required         | Description                            |
+| ------------------ | ---------------- | -------------------------------------- |
+| `DATABASE_URL`     | Yes              | Supabase or local Postgres             |
+| `DB_SSL`           | Yes for Supabase | `true` for Supabase                    |
+| `JWT_SECRET`       | Yes              | Must match `gateway/.dev.vars`         |
+| `REDIS_URL`        | Yes              | Redis connection string                |
+| `AI_PROVIDER`      | No               | Default `deepseek`                     |
+| `DEEPSEEK_API_KEY` | Yes (default)    | DeepSeek API key                       |
+| `RESEND_API_KEY`   | For OTP email    | Resend API key                         |
+| `EMAIL_FROM`       | For email        | e.g. `Tripora <onboarding@resend.dev>` |
+| `PAYMENT_MODE`     | No               | Default `mock`                         |
+| `ADMIN_EMAILS`     | For admin UI     | Comma-separated allowlist              |
+| `FRONTEND_URL`     | Prod             | Payment return URL base                |
+| `CORS_ORIGIN`      | Prod             | Must match frontend origin             |
 
-See `backend/.env.example` for the full backend reference.
+Full list: `backend/.env.example`.
 
-### Frontend `.env.local`
+### Frontend (`frontend/.env.local`)
 
-| Variable                       | Required         | Description                                                    |
-| ------------------------------ | ---------------- | -------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`          | Yes              | Backend or gateway base URL (e.g. `http://localhost:3001`)     |
-| `NEXT_PUBLIC_APP_URL`          | Yes              | Public app URL for metadata (e.g. `http://localhost:3000`)     |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | For Google login | Must match backend Google client ID                            |
-| `NEXT_PUBLIC_MAPBOX_TOKEN`     | For TripMap      | Mapbox token; map shows placeholder if empty                   |
-| `NEXT_PUBLIC_ADMIN_ID`         | Dev admin UI     | Sent as `x-admin-id` on visa/ops admin pages (default `admin`) |
+| Variable                               | Required | Description                                |
+| -------------------------------------- | -------- | ------------------------------------------ |
+| `NEXT_PUBLIC_API_URL`                  | Yes      | Gateway `:8787` or backend `:3001` locally |
+| `NEXT_PUBLIC_APP_URL`                  | Yes      | `http://localhost:3000` locally            |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Optional | Supabase project URL                       |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Optional | Supabase publishable key                   |
+| `NEXT_PUBLIC_MAPBOX_TOKEN`             | Optional | Trip map; placeholder if unset             |
 
-### API client (frontend)
+OTP-only — no `NEXT_PUBLIC_GOOGLE_CLIENT_ID` required.
 
-Authenticated requests use `useApi()` from `auth/context.tsx` (`apiFetch` /
-`adminFetch`). The provider wires token refresh on `401`; do not use the removed
-module-level `lib/api.ts` pattern.
+### Gateway (`gateway/.dev.vars`)
+
+| Variable         | Description                           |
+| ---------------- | ------------------------------------- |
+| `JWT_SECRET`     | Same as backend                       |
+| `BACKEND_ORIGIN` | `http://localhost:3001` for local dev |
+
+Production `BACKEND_ORIGIN` is in `gateway/wrangler.toml` (Railway URL).
+
+### API client
+
+Use `useApi()` from `auth/context.tsx` (`apiFetch`, `adminFetch`). Token refresh
+on `401` is wired in `AuthProvider`.
 
 ## Running the Project
 
-### Development Mode
-
 ```bash
-# Terminal 1 — Backend (Express on :3001)
+# Terminal 1 — Backend (:3001)
 npm run dev:backend
 
-# Terminal 2 — Frontend (Next.js on :3000)
+# Terminal 2 — Frontend (:3000)
 npm run dev:frontend
 
-# Terminal 3 — Gateway (Wrangler on :8787, optional)
+# Terminal 3 — Gateway (:8787, optional)
 npm run dev:gateway
 ```
 
-The frontend auto-reloads on changes. The backend uses `tsx watch` for hot
-reload.
+With gateway, set `NEXT_PUBLIC_API_URL=http://127.0.0.1:8787`.
 
-### Production Build
+## Production Build
 
 ```bash
-npm run build
+npm run build --workspace=frontend   # → frontend/out/
+npm run build --workspace=backend    # → backend/dist/
+npm run build --workspace=gateway    # wrangler dry-run
 ```
 
-This builds:
-
-- **Frontend:** `next build` → `.next/`
-- **Backend:** `tsc` → `backend/dist/`
-- **Gateway:** `wrangler build` → `dist/`
-
-## Running Tests
+## Tests
 
 ```bash
-# All workspaces
 npm test
-
-# Individual workspaces
 npm run test --workspace=backend
 npm run test --workspace=frontend
 npm run test --workspace=gateway
-
-# With coverage
-npx vitest run --coverage --workspace=backend
 ```
 
-**Note:** Travel-visa integration tests require a running PostgreSQL with seeded
-data.
+Backend integration tests need PostgreSQL with migrated schema. Travel-visa
+tests expect seeded data.
 
 ## Common Issues
 
-### PostgreSQL connection refused
+### `ENOTFOUND db.*.supabase.co` (Windows)
 
-Ensure PostgreSQL is running. Check `DATABASE_URL` in `backend/.env`.
+Use `npm run migrate:up` (handles IPv6-first + SSL), or switch to Supabase
+pooler URL.
 
-### Migration fails
+### `SELF_SIGNED_CERT_IN_CHAIN`
 
-Ensure database exists: `createdb tripora`.
+`npm run migrate:up` sets TLS for Supabase. Do not disable TLS in production.
+
+### PostgreSQL connection refused (local)
+
+Ensure Postgres is running and `DATABASE_URL` matches.
 
 ### AI stream not responding
 
-Verify `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` is set and `AI_PROVIDER` matches.
+Check `DEEPSEEK_API_KEY` and `AI_PROVIDER=deepseek`.
 
 ### CORS errors
 
-Ensure `CORS_ORIGIN` in `backend/.env` matches your frontend URL
-(`http://localhost:3000`).
+Set `CORS_ORIGIN=http://localhost:3000` in `backend/.env`.
 
 ### Gateway auth fails
 
-Ensure `JWT_SECRET` in `gateway/.env` matches `backend/.env`.
+`JWT_SECRET` in `gateway/.dev.vars` must match `backend/.env`.
+
+### Wrangler deploy auth error
+
+If `CLOUDFLARE_API_TOKEN` is R2-only, unset it and run `npx wrangler login`.
 
 ## Useful Commands
 
 ```bash
-# Create a new migration
 cd backend
 npm run migrate:create -- --name add-new-feature
-
-# Revert last migration
 npm run migrate:down
+npm run db:verify
 
-# Check migration status
-npx node-pg-migrate status
-
-# Rebuild workspaces
-npm run build --workspaces
-
-# Format check (if prettier is configured)
-npm run lint --workspaces
+npm run deploy:cloudflare      # gateway + Pages (from repo root)
+npm run deploy:railway:env     # sync backend/.env → Railway
 ```

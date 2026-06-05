@@ -1,55 +1,84 @@
 # Tripora Deployment — Handoff Document
 
-Last updated: June 4, 2026.
+Last updated: June 5, 2026.
 
-## Completed (infrastructure)
+## Production topology
 
-- **Cloudflare Auth**: OAuth login for Workers/Pages deploys
-- **Gateway Worker**: e.g. `https://tripora-gateway.<account>.workers.dev` →
-  routes to backend
-- **Frontend**: Cloudflare Pages static export (`output: 'export'` in
-  `next.config.ts`)
-- **Queues**: `tripora-document-generation`, `tripora-notifications` (+ DLQs)
-- **CI** (`.github/workflows/ci.yml`): monorepo install, tests, deploy hooks
-- **Share links**: `/chat/shared?token=` (query param for static export)
+| Layer     | Host              | URL / name                                             |
+| --------- | ----------------- | ------------------------------------------------------ |
+| Frontend  | Cloudflare Pages  | https://tripora-frontend.pages.dev                     |
+| Gateway   | Cloudflare Worker | https://tripora-travel-ops.aryansaxenaalig.workers.dev |
+| Backend   | Railway           | https://tripora-backend-production.up.railway.app      |
+| Database  | Supabase Postgres | Project `testprojectref`                         |
+| Cache     | Redis Cloud       | Via `REDIS_URL` on Railway                             |
+| Documents | Cloudflare R2     | Bucket `tripora`, public r2.dev URL                    |
 
-## Completed (product — recent)
+## Completed
 
-- **Admin ops UI**: `/admin/ops` → `GET /admin/*` queues; confirm/reject only on
-  pending manual bookings
-- **Payment return**: `/payment/return` + `return_url` on
-  `POST /payment/session`
-- **Visa admin**: `/travel-visa/admin` with PUT/DELETE/PATCH wired to admin APIs
-- **Auth client**: `useApi()` from `AuthProvider` (no global `lib/api` handler)
-- **Chat**: Mapbox TripMap, guest banner, Google OAuth, conversation status
-  labels
+### Infrastructure
 
-## Pending / ops
+- Gateway worker `tripora-travel-ops` deployed; `JWT_SECRET` set via wrangler
+- `BACKEND_ORIGIN` → Railway URL in `gateway/wrangler.toml`
+- Frontend static export deployed to Pages (`out/`)
+- Supabase: **12 migrations**, **33 tables**, visa + inventory seeded
+- Railway project `tripora-backend` linked; env synced from `backend/.env`
+- CI deploys gateway + Pages on push to `main`
 
-1. **R2 buckets** — enable in Cloudflare if document storage is needed in prod
-2. **Secrets in CI** — Cloudflare API token + GitHub secrets for auto-deploy
-3. **Production env** — set `FRONTEND_URL`, `PAYMENT_WEBHOOK_SECRET`,
-   `JWT_SECRET`, `REDIS_URL`, AI keys
-4. **Admin security** — `NEXT_PUBLIC_ADMIN_ID` is dev-only; replace with real
-   admin auth before prod
+### Product
+
+- OTP-only login (Google button removed from UI)
+- Mock payments (`PAYMENT_MODE=mock`, `/payment/mock`, `/payment/return`)
+- Auto booking confirm after payment (no manual admin confirm/reject)
+- Admin ops UI `/admin/ops` — server-side `ADMIN_EMAILS` allowlist
+- Visa admin `/travel-visa/admin` with CRUD + corrections
+- `useApi()` / `adminFetch` with JWT refresh in `AuthProvider`
+- DeepSeek default AI provider
+- Inline document generation when `QUEUE_URL` unset
+- Resend test sender: `Tripora <onboarding@resend.dev>`
+
+## Pending (when Railway is available)
+
+1. **`railway up --service tripora-backend`** — backend returns 404 until deploy
+   succeeds
+2. Confirm `GET /health` on Railway URL → `database: connected`
+3. End-to-end smoke: OTP → chat → mock pay → admin ops active booking
+
+## Optional later
+
+- Live Razorpay (`PAYMENT_MODE=live` + webhook secret)
+- Verify custom domain in Resend (replace `onboarding@resend.dev`)
+- Mapbox token for TripMap
+- Cloudflare Queues for async document workers
+- Google OAuth UI (backend route exists)
 
 ## Key paths
 
-| Area               | Path                                                                       |
-| ------------------ | -------------------------------------------------------------------------- |
-| Frontend env       | `frontend/.env.example` → `.env.local`                                     |
-| Backend env        | `backend/.env.example` → `.env`                                            |
-| Admin ops page     | `frontend/src/app/admin/ops/`                                              |
-| Payment return     | `frontend/src/app/payment/return/`                                         |
-| API client         | `frontend/src/app/auth/context.tsx` (`useApi`)                             |
-| Payment return URL | `backend/src/modules/payment/payment.service.ts` (`buildPaymentReturnUrl`) |
+| Area             | Path                                                         |
+| ---------------- | ------------------------------------------------------------ |
+| Backend env      | `backend/.env` → `scripts/railway-sync-env.ps1`              |
+| Gateway config   | `gateway/wrangler.toml`, `gateway/.dev.vars`                 |
+| Frontend env     | `frontend/.env.local`                                        |
+| Migrations       | `backend/scripts/migrate-up.mjs`, `npm run migrate:up`       |
+| DB verify        | `backend/scripts/verify-db.mjs`                              |
+| Deploy scripts   | `scripts/deploy-cloudflare.ps1`, `npm run deploy:cloudflare` |
+| Docker           | `docker/backend.Dockerfile`, `railway.toml`                  |
+| Admin ops UI     | `frontend/src/app/admin/ops/`                                |
+| Payment return   | `frontend/src/app/payment/return/`                           |
+| Admin middleware | `backend/src/infra/admin.middleware.ts`                      |
 
 ## Docs index
 
-| Doc                                  | Purpose               |
-| ------------------------------------ | --------------------- |
-| [README.md](../README.md)            | Overview, quick start |
-| [setup.md](./setup.md)               | Local dev setup       |
-| [api.md](./api.md)                   | REST reference        |
-| [architecture.md](./architecture.md) | System design         |
-| [deployment.md](./deployment.md)     | Production deploy     |
+| Doc                                      | Purpose                         |
+| ---------------------------------------- | ------------------------------- |
+| [README.md](../README.md)                | Overview, quick start           |
+| [setup.md](./setup.md)                   | Local dev, Supabase, migrations |
+| [deployment.md](./deployment.md)         | Full production deploy          |
+| [railway-deploy.md](./railway-deploy.md) | Railway backend                 |
+| [tier-c-deploy.md](./tier-c-deploy.md)   | Mock payment checklist          |
+| [api.md](./api.md)                       | REST reference                  |
+| [architecture.md](./architecture.md)     | System design                   |
+
+## Wrangler note
+
+If `CLOUDFLARE_API_TOKEN` in the shell is R2-scoped, Workers deploy fails with
+auth error 10000. Unset it and use `npx wrangler login` instead.

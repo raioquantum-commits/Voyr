@@ -1,5 +1,6 @@
 import pg from 'pg';
 import type { QueryResult, QueryResultRow } from 'pg';
+import { resolveDatabaseUrl } from './database-url.js';
 
 const { Pool } = pg;
 
@@ -9,8 +10,9 @@ const { Pool } = pg;
  */
 function getPoolConfig(): pg.PoolConfig {
   if (process.env.DATABASE_URL) {
+    const connectionString = resolveDatabaseUrl(process.env.DATABASE_URL);
     return {
-      connectionString: process.env.DATABASE_URL,
+      connectionString,
       ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
       max: parseInt(process.env.DB_POOL_MAX || '20', 10),
       idleTimeoutMillis: parseInt(process.env.DB_IDLE_TIMEOUT || '30000', 10),

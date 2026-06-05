@@ -1,11 +1,11 @@
 import * as Sentry from "@sentry/nextjs";
 
+const isProduction = process.env.NODE_ENV === "production";
+
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN || "",
 
-  // Adjust this value in production, or use tracesSampler for greater control
-  tracesSampleRate: 1,
-
-  // Setting this option to true will print useful information in the console while you're setting up Sentry.
+  tracesSampleRate: isProduction ? 0.1 : 1,
+  sendDefaultPii: false,
   debug: false,
 });

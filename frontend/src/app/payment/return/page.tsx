@@ -113,7 +113,7 @@ function PaymentReturnContent() {
             <PiCheckCircleFill className="mx-auto h-14 w-14 text-emerald-500" />
             <h1 className="mt-4 text-2xl font-extrabold text-slate-900">Payment successful</h1>
             <p className="mt-2 text-sm text-slate-600">
-              Your booking is being confirmed. Check your trip chat and bookings page for updates.
+              Your booking is confirmed. Check your trip chat and bookings page for updates.
             </p>
           </div>
         ) : isFailed ? (

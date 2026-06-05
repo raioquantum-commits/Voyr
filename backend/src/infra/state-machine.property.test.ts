@@ -231,8 +231,6 @@ describe('State Machine Engine — Property-Based Tests', () => {
       'CUSTOMER_NOTIFIED',
       'PAYMENT_FAILED',
       'FAILED',
-      'REFUNDED',
-      'CANCELLED',
       'QUOTE_EXPIRED',
     ];
 

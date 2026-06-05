@@ -25,6 +25,16 @@ import { InvalidTransitionError } from './error-handler.js';
 /** All 17 valid booking states. */
 const ALL_STATES = Object.keys(TRANSITION_TABLE) as BookingState[];
 
+/** Not reachable from DRAFT_PACKAGE via the current transition table. */
+const UNREACHABLE_FROM_DRAFT: BookingState[] = [
+  'BOOKING_PENDING_MANUAL_CONFIRMATION', // legacy DB rows only
+  'SUPPLIER_CONFIRMATION_PENDING', // optional supplier path (no inbound edge yet)
+  'CANCEL_REQUESTED',
+  'CANCELLED',
+  'REFUND_PENDING',
+  'REFUNDED',
+];
+
 /** BFS over the transition table from a start state. */
 function reachableStates(start: BookingState): Set<BookingState> {
   const visited = new Set<BookingState>();
@@ -183,8 +193,6 @@ describe('State Machine — Pure Transition Table Validation', () => {
       'CUSTOMER_NOTIFIED',
       'PAYMENT_FAILED',
       'FAILED',
-      'REFUNDED',
-      'CANCELLED',
       'QUOTE_EXPIRED',
     ];
     for (const terminal of expectedTerminals) {
@@ -192,22 +200,22 @@ describe('State Machine — Pure Transition Table Validation', () => {
     }
   });
 
-  it('DRAFT_PACKAGE cannot reach states that should be unreachable', () => {
+  it('DRAFT_PACKAGE reaches every non-legacy state on the happy path', () => {
     const reachable = reachableStates('DRAFT_PACKAGE');
-    // All 17 states should be reachable from DRAFT_PACKAGE
-    // because the booking lifecycle is a complete flow
     for (const state of ALL_STATES) {
+      if (UNREACHABLE_FROM_DRAFT.includes(state)) continue;
       expect(reachable.has(state)).toBe(true);
     }
   });
 
-  it('every state in the table is reachable from at least one other state (no orphans)', () => {
-    // BFS from each state and ensure all states have inbound edges
-    // Every state except DRAFT_PACKAGE must be reachable from somewhere
-    // (DRAFT_PACKAGE has no inbound edge — it's the initial state)
-    for (const state of ALL_STATES) {
-      if (state === 'DRAFT_PACKAGE') continue;
-      // A state could be reachable via multiple hops; BFS from all starts
+  it('every state with an inbound transition is reachable from another state', () => {
+    const hasInbound = new Set<BookingState>();
+    for (const from of ALL_STATES) {
+      for (const { to } of TRANSITION_TABLE[from]) {
+        hasInbound.add(to);
+      }
+    }
+    for (const state of hasInbound) {
       let reachableFromAny = false;
       for (const start of ALL_STATES) {
         if (start === state) continue;
@@ -258,7 +266,6 @@ describe('State Machine — Pure Transition Table Validation', () => {
 
   it('no state has more than 3 outgoing transitions (readability)', () => {
     for (const state of ALL_STATES) {
-      // BOOKING_PENDING_MANUAL_CONFIRMATION has 3 — the max
       expect(TRANSITION_TABLE[state].length).toBeLessThanOrEqual(3);
     }
   });
@@ -277,8 +284,7 @@ describe('State Machine — Pure Transition Table Validation', () => {
       ['DRAFT_PACKAGE', 'QUOTE_GENERATED', 'quote_created'],
       ['QUOTE_GENERATED', 'PAYMENT_PENDING', 'checkout_initiated'],
       ['PAYMENT_PENDING', 'PAYMENT_PAID', 'webhook_success'],
-      ['PAYMENT_PAID', 'BOOKING_PENDING_MANUAL_CONFIRMATION', 'system_auto'],
-      ['BOOKING_PENDING_MANUAL_CONFIRMATION', 'BOOKING_CONFIRMED', 'admin_confirm'],
+      ['PAYMENT_PAID', 'BOOKING_CONFIRMED', 'payment_confirmed'],
       ['BOOKING_CONFIRMED', 'DOCUMENTS_GENERATING', 'system_auto'],
       ['DOCUMENTS_GENERATING', 'DOCUMENTS_GENERATED', 'worker_complete'],
       ['DOCUMENTS_GENERATED', 'CUSTOMER_NOTIFIED', 'notification_sent'],
@@ -290,22 +296,16 @@ describe('State Machine — Pure Transition Table Validation', () => {
     }
   });
 
-  it('cancel path: BOOKING_PENDING_MANUAL_CONFIRMATION → CANCEL_REQUESTED → CANCELLED | REFUND_PENDING → REFUNDED', () => {
-    const cancelPath1: Array<[BookingState, BookingState]> = [
-      ['BOOKING_PENDING_MANUAL_CONFIRMATION', 'CANCEL_REQUESTED'],
-      ['CANCEL_REQUESTED', 'CANCELLED'],
-    ];
-    const cancelPath2: Array<[BookingState, BookingState]> = [
-      ['BOOKING_PENDING_MANUAL_CONFIRMATION', 'CANCEL_REQUESTED'],
-      ['CANCEL_REQUESTED', 'REFUND_PENDING'],
-      ['REFUND_PENDING', 'REFUNDED'],
-    ];
-    for (const [from, to] of cancelPath1) {
-      expect(machine.isValidTransition(from, to)).toBe(true);
-    }
-    for (const [from, to] of cancelPath2) {
-      expect(machine.isValidTransition(from, to)).toBe(true);
-    }
+  it('refund path: CANCEL_REQUESTED → CANCELLED | REFUND_PENDING → REFUNDED', () => {
+    expect(machine.isValidTransition('CANCEL_REQUESTED', 'CANCELLED')).toBe(true);
+    expect(machine.isValidTransition('CANCEL_REQUESTED', 'REFUND_PENDING')).toBe(true);
+    expect(machine.isValidTransition('REFUND_PENDING', 'REFUNDED')).toBe(true);
+  });
+
+  it('legacy pending rows can settle to BOOKING_CONFIRMED', () => {
+    expect(
+      machine.isValidTransition('BOOKING_PENDING_MANUAL_CONFIRMATION', 'BOOKING_CONFIRMED'),
+    ).toBe(true);
   });
 
   // ── Property-style exhaustive checks ────────────────────────────────

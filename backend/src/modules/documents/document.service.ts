@@ -12,6 +12,7 @@
  * - Moves to dead-letter queue and transitions to FAILED on max retries
  */
 
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import PDFDocument from 'pdfkit';
 import { queryOne, queryRows, query } from '../../db/index.js';
 import {
@@ -93,36 +94,40 @@ export interface QueueClient {
 
 function createDefaultR2Client(): R2Client {
   const accountId = process.env.R2_ACCOUNT_ID || '';
-  const bucketName = process.env.R2_BUCKET_NAME || 'tripora-documents';
-  const publicUrl = process.env.R2_PUBLIC_URL || `https://${bucketName}.${accountId}.r2.cloudflarestorage.com`;
+  const bucketName = process.env.R2_BUCKET_NAME || 'tripora';
+  const endpoint = process.env.R2_ENDPOINT?.replace(/\/$/, '');
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID || '';
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY || '';
+  const publicUrl =
+    process.env.R2_PUBLIC_URL?.replace(/\/$/, '') ||
+    (accountId ? `https://${bucketName}.${accountId}.r2.cloudflarestorage.com` : '');
+
+  const s3Client =
+    endpoint && accessKeyId && secretAccessKey
+      ? new S3Client({
+          region: 'auto',
+          endpoint,
+          credentials: { accessKeyId, secretAccessKey },
+        })
+      : null;
 
   return {
     async put(key: string, body: Buffer, options?: { contentType?: string }): Promise<{ url: string }> {
-      // In production, use the S3-compatible API or Cloudflare Workers R2 binding
-      // For now, we simulate the upload and return the expected URL
-      const endpoint = process.env.R2_ENDPOINT;
+      const contentType = options?.contentType || 'application/pdf';
 
-      if (endpoint) {
-        // Use S3-compatible API
-        const url = `${endpoint}/${bucketName}/${key}`;
-        const response = await fetch(url, {
-          method: 'PUT',
-          body,
-          headers: {
-            'Content-Type': options?.contentType || 'application/pdf',
-            'Authorization': `Bearer ${process.env.R2_ACCESS_TOKEN || ''}`,
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error(`R2 upload failed: ${response.status} ${response.statusText}`);
-        }
-
+      if (s3Client) {
+        await s3Client.send(
+          new PutObjectCommand({
+            Bucket: bucketName,
+            Key: key,
+            Body: body,
+            ContentType: contentType,
+          }),
+        );
         return { url: `${publicUrl}/${key}` };
       }
 
-      // Fallback: return constructed URL (for environments without R2 configured)
-      logger.warn('R2 endpoint not configured, returning constructed URL', { key });
+      logger.warn('R2 S3 credentials not configured, returning constructed URL only', { key });
       return { url: `${publicUrl}/${key}` };
     },
   };
@@ -234,6 +239,17 @@ export function createDocumentService(
         };
 
         await queue.publish(message);
+
+        // When no queue consumer is configured, process inline so PDFs still generate.
+        if (!process.env.QUEUE_URL) {
+          void this.processQueueMessage(message).catch((err: Error) => {
+            logger.error('Inline document processing failed', {
+              bookingId,
+              jobId,
+              error: err.message,
+            });
+          });
+        }
 
         // 5. Complete idempotency
         await idempotencyService.complete(idempotencyKey, { jobId, bookingId });

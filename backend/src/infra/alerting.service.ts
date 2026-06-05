@@ -3,7 +3,7 @@
  *
  * Monitors:
  * - Webhook processing failures
- * - Bookings stuck in pending beyond threshold
+ * - Bookings stuck in document generation beyond threshold
  * - Queue backlog exceeding threshold
  *
  * Alerts are emitted as structured JSON logs at 'error' level with
@@ -20,7 +20,7 @@ const logger = createLogger('alerting');
 
 
 export interface AlertConfig {
-  /** How long a booking can stay in pending before alerting (ms). Default: 1 hour */
+  /** How long a booking can stay in DOCUMENTS_GENERATING before alerting (ms). Default: 1 hour */
   bookingPendingThresholdMs: number;
   /** Maximum queue backlog before alerting. Default: 100 */
   queueBacklogThreshold: number;
@@ -38,7 +38,7 @@ export interface Alert {
 
 export type AlertType =
   | 'webhook_processing_failure'
-  | 'booking_stuck_pending'
+  | 'booking_stuck_documents'
   | 'queue_backlog_exceeded';
 
 export type AlertHandler = (alert: Alert) => void | Promise<void>;
@@ -47,7 +47,7 @@ export interface AlertingService {
   /** Trigger an alert for a webhook processing failure */
   alertWebhookFailure(paymentId: string, error: string): void;
 
-  /** Check for bookings stuck in pending beyond threshold */
+  /** Check for bookings stuck in document generation beyond threshold */
   checkStuckBookings(): Promise<void>;
 
   /** Check for queue backlog exceeding threshold */
@@ -115,16 +115,16 @@ class AlertingServiceImpl implements AlertingService {
 
       const stuckBookings = await queryRows<{ id: string; created_at: string }>(
         `SELECT id, created_at FROM bookings
-         WHERE status = 'BOOKING_PENDING_MANUAL_CONFIRMATION'
+         WHERE status = 'DOCUMENTS_GENERATING'
          AND created_at < $1`,
         [thresholdDate],
       );
 
       if (stuckBookings.length > 0) {
         const alert: Alert = {
-          type: 'booking_stuck_pending',
+          type: 'booking_stuck_documents',
           severity: 'warning',
-          message: `${stuckBookings.length} booking(s) stuck in pending beyond threshold (${this.config.bookingPendingThresholdMs}ms)`,
+          message: `${stuckBookings.length} booking(s) stuck in document generation beyond threshold (${this.config.bookingPendingThresholdMs}ms)`,
           metadata: {
             count: stuckBookings.length,
             bookingIds: stuckBookings.map((b) => b.id),

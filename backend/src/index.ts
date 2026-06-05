@@ -1,20 +1,10 @@
+import './instrument.js';
 import * as Sentry from '@sentry/node';
-import { nodeProfilingIntegration } from '@sentry/profiling-node';
-
-Sentry.init({
-  dsn: process.env.SENTRY_DSN || '',
-  integrations: [
-    nodeProfilingIntegration(),
-  ],
-  // Performance Monitoring
-  tracesSampleRate: 1.0,
-  // Set sampling rate for profiling - this is relative to tracesSampleRate
-  profilesSampleRate: 1.0,
-});
-
 import express from 'express';
-import dotenv from 'dotenv';
 import { connectRedis } from './infra/redis.js';
+import { validateProductionEnvironment } from './infra/env-validation.js';
+
+validateProductionEnvironment();
 
 await connectRedis();
 import {
@@ -45,8 +35,6 @@ import { makcorpsRoutes } from './modules/makcorps/index.js';
 import { aviationStackRoutes } from './modules/aviation-stack/index.js';
 import { tinyfishRoutes } from './modules/tinyfish/index.js';
 import { savedTripsRoutes } from './modules/saved-trips/index.js';
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -112,14 +100,31 @@ app.use('/hotels', cacheMiddleware(86400), makcorpsRoutes);
 app.use('/flights', cacheMiddleware(86400), aviationStackRoutes);
 app.use('/search', tinyfishRoutes);
 
+if (process.env.NODE_ENV === 'development') {
+  app.get('/debug-sentry', () => {
+    throw new Error('My first Sentry error!');
+  });
+}
+
 // Sentry error handler must be before any other error middleware and after all controllers
 Sentry.setupExpressErrorHandler(app);
 
 // Error handling middleware — must be registered after all routes
 app.use(errorHandler);
 
-// Metrics endpoint for observability
-app.get('/metrics', (_req, res) => {
+// Metrics endpoint for observability (Bearer token required in production)
+app.get('/metrics', (req, res) => {
+  if (process.env.NODE_ENV === 'production') {
+    const metricsToken = process.env.METRICS_TOKEN;
+    const authHeader = req.headers.authorization;
+    if (!metricsToken || authHeader !== `Bearer ${metricsToken}`) {
+      res.status(401).json({
+        error: { code: 'UNAUTHORIZED', message: 'Authentication required', statusCode: 401 },
+      });
+      return;
+    }
+  }
+
   const metrics = getMetricsService();
   res.json(metrics.getSummary());
 });

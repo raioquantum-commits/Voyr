@@ -83,6 +83,22 @@ router.post('/webhook', async (req: Request, res: Response, next: NextFunction) 
 });
 
 /**
+ * POST /payment/mock/complete
+ * Body: { payment_id: string, status?: 'paid' | 'failed' }
+ * Only when PAYMENT_MODE=mock — simulates provider webhook.
+ */
+router.post('/mock/complete', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const payment_id = requireString(req.body.payment_id, 'payment_id');
+    const status = req.body.status === 'failed' ? 'failed' : 'paid';
+    await paymentService.completeMockPayment(payment_id, status);
+    res.status(200).json({ ok: true, payment_id, status });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
  * GET /payment/:id
  * Returns the payment record.
  */

@@ -23,6 +23,7 @@ import {
   RETRY_EXTERNAL_API,
   isHttpRetryable,
 } from '../../infra/index.js';
+import { getResendFromAddress, logResendFailure } from '../../infra/resend.js';
 import { logAudit } from '../../infra/audit.service.js';
 
 const logger = createLogger('notification-service');
@@ -53,12 +54,19 @@ export interface EmailOptions {
 
 function createDefaultEmailClient(): EmailClient {
   const resendApiKey = process.env.RESEND_API_KEY;
-  const fromAddress = process.env.EMAIL_FROM || 'Tripora <noreply@tripora.com>';
+  const fromAddress = getResendFromAddress();
 
   return {
     async send(options: EmailOptions): Promise<{ success: boolean }> {
-      if (!resendApiKey || process.env.NODE_ENV === 'test') {
-        logger.info('[DEV] Email sent', {
+      if (process.env.NODE_ENV === 'test') {
+        return { success: true };
+      }
+
+      if (!resendApiKey) {
+        if (process.env.NODE_ENV === 'production') {
+          throw new Error('RESEND_API_KEY is required in production');
+        }
+        logger.info('[DEV] Email skipped (RESEND not configured)', {
           to: options.to,
           subject: options.subject,
           attachments: options.attachments?.length ?? 0,
@@ -81,13 +89,7 @@ function createDefaultEmailClient(): EmailClient {
       });
 
       if (!response.ok) {
-        const errorBody = await response.text();
-        logger.error('Resend API error', {
-          status: response.status,
-          body: errorBody,
-          to: options.to,
-        });
-        throw new Error(`Email send failed: ${response.status} ${response.statusText}`);
+        throw await logResendFailure(logger, response, { to: options.to, context: 'notification' });
       }
 
       return { success: true };
@@ -98,7 +100,7 @@ function createDefaultEmailClient(): EmailClient {
 
 export function createNotificationService(emailClient?: EmailClient): NotificationService {
   const email = emailClient || createDefaultEmailClient();
-  const fromAddress = process.env.EMAIL_FROM || 'Tripora <noreply@tripora.com>';
+  const fromAddress = getResendFromAddress();
 
   return {
     /**

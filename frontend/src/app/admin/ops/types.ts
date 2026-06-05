@@ -1,5 +1,5 @@
 export type OpsTab =
-  | "pending-bookings"
+  | "active-bookings"
   | "failed-payments"
   | "expired-quotes"
   | "supplier-pending"
@@ -47,9 +47,4 @@ export function isOpsQuoteRow(row: OpsRow): row is OpsQuoteRow {
 
 export function isOpsDocumentJobRow(row: OpsRow): row is OpsDocumentJobRow {
   return "booking_id" in row && !("quote_id" in row);
-}
-
-/** Only manual-confirmation queue supports confirm/reject. */
-export function tabAllowsBookingActions(tab: OpsTab): boolean {
-  return tab === "pending-bookings";
 }

@@ -1,27 +1,21 @@
-name = "tripora-gateway"
+# Primary worker name — keep in sync with root wrangler.toml (Cloudflare Workers Builds)
+name = "tripora-travel-ops"
 main = "src/index.ts"
 compatibility_date = "2024-12-30"
 
 # ─── Environment Variables ───────────────────────────────────────────────────
+# Production backend (Railway). Local dev overrides via gateway/.dev.vars → localhost:3001
 [vars]
-BACKEND_ORIGIN = "http://localhost:3001"
-# JWT_SECRET should be set via `.dev.vars` file or `wrangler secret put JWT_SECRET`
+BACKEND_ORIGIN = "https://tripora-backend-production.up.railway.app"
+CORS_ORIGIN = "https://tripora-frontend.pages.dev"
 
 # ─── Production Environment ──────────────────────────────────────────────────
 [env.production]
-name = "tripora-gateway-production"
+name = "tripora-travel-ops-production"
 routes = [
   { pattern = "api.tripora.com/*", zone_name = "tripora.com" }
 ]
 
-[env.production.vars]
-BACKEND_ORIGIN = "https://backend.tripora.com"
-# JWT_SECRET should be set via `wrangler secret put JWT_SECRET --env production`
-
 # ─── Staging Environment ─────────────────────────────────────────────────────
 [env.staging]
-name = "tripora-gateway-staging"
-
-[env.staging.vars]
-BACKEND_ORIGIN = "https://backend-staging.tripora.com"
-# JWT_SECRET should be set via `wrangler secret put JWT_SECRET --env staging`
+name = "tripora-travel-ops-staging"

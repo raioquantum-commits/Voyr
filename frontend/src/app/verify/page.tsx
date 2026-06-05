@@ -119,11 +119,17 @@ function VerifyContent() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="mb-8 flex items-center justify-center gap-2.5 animate-fade-in">
-          <img src="/images/Tripora-logo.png" alt="Tripora" className="h-12 w-auto" />
-          <div>
-            <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
-            <div className="text-[10px] font-medium text-slate-400">AI Travel Planner</div>
+        <div className="mb-8 flex justify-center animate-fade-in">
+          <div className="inline-flex items-center gap-2.5">
+            <img
+              src="/images/Tripora-logo.png"
+              alt="Tripora"
+              className="block h-12 w-auto shrink-0"
+            />
+            <div className="text-left leading-tight">
+              <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
+              <div className="text-[10px] font-medium text-slate-400">AI Travel Planner</div>
+            </div>
           </div>
         </div>
 

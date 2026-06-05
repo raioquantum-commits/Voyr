@@ -6,10 +6,7 @@ export function resolveApiUrl(path: string): string {
   return `${API_BASE_URL}${normalized}`;
 }
 
+/** Same as user auth — admin is enforced server-side via ADMIN_EMAILS / ADMIN_USER_IDS. */
 export function getAdminHeaders(): Record<string, string> {
-  const adminId = process.env.NEXT_PUBLIC_ADMIN_ID || "admin";
-  return {
-    ...getAuthHeaders(),
-    "x-admin-id": adminId,
-  };
+  return getAuthHeaders();
 }

@@ -19,6 +19,11 @@ export async function connectRedis() {
       logger.info('Connected to Redis');
     } catch (err) {
       logger.error('Failed to connect to Redis', { error: (err as Error).message });
+      const strict =
+        process.env.NODE_ENV === 'production' || process.env.REDIS_REQUIRED === 'true';
+      if (strict) {
+        throw err;
+      }
     }
   }
 }
