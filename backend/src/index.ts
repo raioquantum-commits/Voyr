@@ -29,12 +29,14 @@ import { notificationRoutes } from './modules/notifications/index.js';
 import { aiGatewayRoutes } from './modules/ai-gateway/index.js';
 import { adminOpsRoutes } from './modules/admin-ops/index.js';
 import { conversationRoutes } from './modules/conversation/index.js';
+import { savedTripsRoutes } from './modules/saved-trips/index.js';
 import { travelVisaRoutes, visaCorrectionsRoutes, visaAdminRoutes } from './modules/travel-visa/index.js';
 import { geoapifyRoutes } from './modules/geoapify/index.js';
 import { makcorpsRoutes } from './modules/makcorps/index.js';
 import { aviationStackRoutes } from './modules/aviation-stack/index.js';
 import { tinyfishRoutes } from './modules/tinyfish/index.js';
-import { savedTripsRoutes } from './modules/saved-trips/index.js';
+import { curatedListingsAdminRoutes } from './modules/curated-listings/index.js';
+import { pricingAdminRoutes } from './modules/pricing/index.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -93,6 +95,8 @@ app.use('/saved-trips', savedTripsRoutes);
 app.use('/travel-visa', cacheMiddleware(86400), travelVisaRoutes);
 app.use('/travel-visa', visaCorrectionsRoutes);
 app.use('/admin', visaAdminRoutes);
+app.use('/admin', curatedListingsAdminRoutes);
+app.use('/admin', pricingAdminRoutes);
 
 // Data source API routes
 app.use('/places', cacheMiddleware(86400), geoapifyRoutes);

@@ -1,9 +1,26 @@
 "use client";
 
-import { PiClockFill, PiTagFill, PiCrosshairFill, PiMountainsFill, PiBuildingsFill, PiHeartFill, PiTreeFill, PiForkKnifeFill, PiMoonFill, PiShoppingBagFill, PiDropFill } from "react-icons/pi";
-import { formatPrice } from "./chat-types";
+import {
+  PiClockFill,
+  PiTagFill,
+  PiCrosshairFill,
+  PiMountainsFill,
+  PiBuildingsFill,
+  PiHeartFill,
+  PiTreeFill,
+  PiForkKnifeFill,
+  PiMoonFill,
+  PiShoppingBagFill,
+  PiDropFill,
+} from "react-icons/pi";
+import OptionList from "./cards/OptionList";
+import OptionCardShell from "./cards/OptionCardShell";
+import PriceTag from "./cards/PriceTag";
+import SelectButton from "./cards/SelectButton";
+import { optionKey, isTriporaPick, type CuratedOptionMeta } from "./cards/option-utils";
+import ListingBadge from "./cards/ListingBadge";
 
-interface ActivityOption {
+interface ActivityOption extends CuratedOptionMeta {
   name: string;
   description: string;
   duration: string;
@@ -19,6 +36,8 @@ interface ActivityOptionsCardProps {
   destination: string;
   activities: ActivityOption[];
   onSelect?: (activity: ActivityOption) => void;
+  selectedIds?: string[];
+  selectingId?: string | null;
 }
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
@@ -32,57 +51,79 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   Water: <PiDropFill className="h-5 w-5" />,
 };
 
-export default function ActivityOptionsCard({ destination, activities, onSelect }: ActivityOptionsCardProps) {
+export default function ActivityOptionsCard({
+  destination,
+  activities,
+  onSelect,
+  selectedIds = [],
+  selectingId,
+}: ActivityOptionsCardProps) {
   return (
     <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-scale-in">
       <div className="border-b border-slate-100 px-5 py-4">
-        <h3 className="font-bold text-slate-900"><PiCrosshairFill className="mr-1.5 inline-block h-5 w-5 -mt-0.5 text-violet-500" /> Activities — {destination}</h3>
+        <h3 className="font-bold text-slate-900">
+          <PiCrosshairFill className="mr-1.5 inline-block h-5 w-5 -mt-0.5 text-violet-500" />
+          Activities — {destination}
+        </h3>
       </div>
 
-      <div className="divide-y divide-slate-100">
-        {activities.map((activity, idx) => (
-          <div
-            key={activity.name}
-            className="flex items-start gap-4 px-5 py-3.5 transition-all duration-200 hover:bg-slate-50 hover:translate-x-0.5 animate-slide-up-sm"
-            style={{ animationDelay: `${idx * 60}ms` }}
-          >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-              {CATEGORY_ICONS[activity.category] || <PiTagFill className="h-5 w-5" />}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-2">
-                <h4 className="font-semibold text-slate-900">{activity.name}</h4>
-                <span className="shrink-0 font-bold text-violet-600">
-                  {formatPrice(activity.price, activity.currency)}
-                </span>
+      <OptionList>
+        {activities.map((activity, idx) => {
+          const id = optionKey(activity);
+          const selected = selectedIds.includes(id);
+          const loading = selectingId === id;
+          return (
+            <OptionCardShell
+              key={id}
+              option={activity}
+              selected={selected}
+              loading={loading}
+              layout="row"
+              animationDelay={idx * 60}
+              className="!border-0 !bg-transparent !p-0 !shadow-none hover:!translate-y-0"
+            >
+              <div className="flex w-full items-start gap-4 px-5 py-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                  {CATEGORY_ICONS[activity.category] || <PiTagFill className="h-5 w-5" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="font-semibold text-slate-900">{activity.name}</h4>
+                      {isTriporaPick(activity) && (
+                        <ListingBadge label={activity.badges?.[0] || "Tripora Pick"} />
+                      )}
+                    </div>
+                    <PriceTag amount={activity.price} currency={activity.currency} size="sm" />
+                  </div>
+                  <p className="mt-0.5 text-sm text-slate-500">{activity.description}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                    <span className="flex items-center gap-1">
+                      <PiClockFill className="h-3 w-3" /> {activity.duration}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <PiTagFill className="h-3 w-3" /> {activity.category}
+                    </span>
+                    {activity.difficulty && (
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
+                        {activity.difficulty}
+                      </span>
+                    )}
+                  </div>
+                  <SelectButton
+                    label="Add to my trip"
+                    selectedLabel="Added"
+                    selected={selected}
+                    loading={loading}
+                    onClick={onSelect ? () => onSelect(activity) : undefined}
+                    className="!w-auto"
+                  />
+                </div>
               </div>
-              <p className="mt-0.5 text-sm text-slate-500">{activity.description}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                <span className="flex items-center gap-1">
-                  <PiClockFill className="h-3 w-3" /> {activity.duration}
-                </span>
-                <span className="flex items-center gap-1">
-                  <PiTagFill className="h-3 w-3" /> {activity.category}
-                </span>
-                {activity.difficulty && (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
-                    {activity.difficulty}
-                  </span>
-                )}
-              </div>
-              {onSelect && (
-                <button
-                  type="button"
-                  onClick={() => onSelect(activity)}
-                  className="mt-2 rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
-                >
-                  Add to my trip
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
+            </OptionCardShell>
+          );
+        })}
+      </OptionList>
     </div>
   );
 }

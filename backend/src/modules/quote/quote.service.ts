@@ -122,7 +122,11 @@ function calculatePricing(items: PackageItemWithPrice[]): {
   final_amount: number;
   currency: string;
 } {
-  const base_amount = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+  const base_amount = items.reduce((sum, item) => {
+    const sellFromMeta = item.metadata?.sell_amount;
+    const unitPrice = sellFromMeta != null ? Number(sellFromMeta) : Number(item.price);
+    return sum + unitPrice * item.quantity;
+  }, 0);
   const tax_amount = Math.round(base_amount * TAX_RATE * 100) / 100;
   const markup_amount = Math.round(base_amount * MARKUP_RATE * 100) / 100;
   const fee_amount = FEE_FLAT;
@@ -183,18 +187,34 @@ export function createQuoteService(): QuoteService {
 
         // Insert quote_items with JSONB snapshots of service options
         for (const item of items) {
+          const meta = item.metadata ?? {};
+          const sellAmount = meta.sell_amount != null ? Number(meta.sell_amount) : Number(item.price);
+          const costAmount = meta.cost_amount != null ? Number(meta.cost_amount) : sellAmount;
           const snapshot = {
             option_id: item.option_id,
             option_name: item.option_name,
             service_name: item.service_name,
             service_type: item.service_type,
             supplier_name: item.supplier_name,
-            price: Number(item.price),
+            price: sellAmount,
             currency: item.currency,
             quantity: item.quantity,
             selected_date: item.selected_date,
             capacity: item.capacity,
-            metadata: item.metadata,
+            metadata: meta,
+            ...(meta.supply_source
+              ? {
+                  supply_source: meta.supply_source,
+                  supply_product: meta.supply_product ?? item.service_type,
+                  cost_amount: costAmount,
+                  sell_amount: sellAmount,
+                  margin_amount: meta.margin_amount ?? sellAmount - costAmount,
+                  margin_rule_id: meta.margin_rule_id ?? null,
+                  customer_segment: meta.customer_segment ?? 'b2c',
+                  curated_listing_id: meta.curated_listing_id,
+                  provider_search_ref: meta.provider_search_ref,
+                }
+              : {}),
           };
 
           await client.query(

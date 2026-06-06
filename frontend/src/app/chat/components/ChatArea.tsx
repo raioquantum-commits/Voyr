@@ -16,7 +16,7 @@ import MessageActions from "./MessageActions";
 import StreamingCursor from "./StreamingCursor";
 import ImagePreview from "./ImagePreview";
 import ChatGuestBanner from "../../components/ChatGuestBanner";
-import type { TripState } from "./chat-types";
+import type { TripState, SelectedPlanIds } from "./chat-types";
 
 interface ChatAreaProps {
   messages: ChatMessage[];
@@ -28,7 +28,14 @@ interface ChatAreaProps {
   onShare: () => void;
   onBook: () => void;
   onRegenerate: (messageId: string) => void;
-  onPlanSelect?: (type: "hotel" | "activity" | "flight", item: Record<string, unknown>) => void;
+  onPlanSelect?: (
+    type: "hotel" | "activity" | "flight" | "ticket",
+    item: Record<string, unknown>,
+  ) => void;
+  selectedPlanIds?: SelectedPlanIds;
+  selectingPlanId?: string | null;
+  planToast?: { message: string; type: "success" | "error" } | null;
+  onDismissPlanToast?: () => void;
   tripState: TripState;
   conversationId: string | null;
   isAuthenticated: boolean;
@@ -46,6 +53,10 @@ export default function ChatArea({
   onBook,
   onRegenerate,
   onPlanSelect,
+  selectedPlanIds,
+  selectingPlanId,
+  planToast,
+  onDismissPlanToast,
   tripState,
   conversationId,
   isAuthenticated,
@@ -56,12 +67,19 @@ export default function ChatArea({
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAnchorRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
 
-  // Auto-scroll to bottom when messages change
+  const handleScroll = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const threshold = 120;
+    isNearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < threshold;
+  }, []);
+
   useEffect(() => {
-    if (scrollAnchorRef.current) {
-      scrollAnchorRef.current.scrollIntoView({ behavior: "smooth" });
-    }
+    if (!isNearBottomRef.current) return;
+    scrollAnchorRef.current?.scrollIntoView({ behavior: isStreaming ? "auto" : "smooth" });
   }, [messages, isStreaming]);
 
   const handleSend = useCallback(() => {
@@ -125,8 +143,35 @@ export default function ChatArea({
         onSaved={() => onRefreshConversations?.()}
       />
 
+      {planToast && (
+        <div
+          className={`mx-8 mt-3 rounded-xl border px-4 py-2.5 text-sm font-semibold animate-toast-in ${
+            planToast.type === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="line-clamp-2">{planToast.message}</span>
+            {onDismissPlanToast && (
+              <button
+                type="button"
+                onClick={onDismissPlanToast}
+                className="shrink-0 text-xs opacity-60 hover:opacity-100"
+              >
+                Dismiss
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-8 py-6">
+      <div
+        ref={scrollContainerRef}
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto px-8 py-6"
+      >
         <div className="mx-auto max-w-[800px]">
           {messages.map((msg) => (
             <div key={msg.id}>
@@ -158,6 +203,8 @@ export default function ChatArea({
                               toolCall={tc}
                               conversationId={conversationId}
                               onPlanSelect={onPlanSelect}
+                              selectedPlanIds={selectedPlanIds}
+                              selectingPlanId={selectingPlanId}
                             />
                           ))}
                         </div>

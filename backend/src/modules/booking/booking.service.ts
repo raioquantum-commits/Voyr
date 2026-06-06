@@ -119,6 +119,17 @@ async function confirmBookingAfterPayment(
 
   await snapshotQuoteItems(bookingId, quoteId);
 
+  try {
+    const { createFulfillmentService } = await import('../fulfillment/fulfillment.service.js');
+    const fulfillmentService = createFulfillmentService();
+    await fulfillmentService.createFromQuoteItems(bookingId, quoteId);
+  } catch (fulErr) {
+    logger.error('Failed to create booking fulfillments', {
+      booking_id: bookingId,
+      error: (fulErr as Error).message,
+    });
+  }
+
   await logAudit('system', 'booking.confirmed', 'booking', bookingId, {
     previous_status: currentStatus,
     new_status: BS.BOOKING_CONFIRMED,

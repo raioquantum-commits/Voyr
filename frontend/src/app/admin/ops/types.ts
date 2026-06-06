@@ -4,7 +4,8 @@ export type OpsTab =
   | "expired-quotes"
   | "supplier-pending"
   | "document-failures"
-  | "refund-requests";
+  | "refund-requests"
+  | "fulfillments";
 
 export interface OpsBookingRow {
   id: string;
@@ -35,7 +36,29 @@ export interface OpsDocumentJobRow {
   status: string;
 }
 
-export type OpsRow = OpsBookingRow | OpsPaymentRow | OpsQuoteRow | OpsDocumentJobRow;
+export interface OpsFulfillmentRow {
+  id: string;
+  booking_id: string;
+  supply_source: string;
+  supply_product: string;
+  fulfillment_status: string;
+  settlement_status: string;
+  sell_amount: number;
+  cost_amount: number;
+  currency: string;
+  created_at: string;
+}
+
+export type OpsRow =
+  | OpsBookingRow
+  | OpsPaymentRow
+  | OpsQuoteRow
+  | OpsDocumentJobRow
+  | OpsFulfillmentRow;
+
+export function isOpsFulfillmentRow(row: OpsRow): row is OpsFulfillmentRow {
+  return "supply_source" in row && "fulfillment_status" in row;
+}
 
 export function isOpsPaymentRow(row: OpsRow): row is OpsPaymentRow {
   return "amount" in row;

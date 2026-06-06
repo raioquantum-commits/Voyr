@@ -30,6 +30,7 @@ export {
   ValidationError,
   NotFoundError,
   UnauthorizedError,
+  ForbiddenError,
   InvalidTransitionError,
 } from './error-handler.js';
 

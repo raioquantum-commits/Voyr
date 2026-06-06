@@ -1,11 +1,13 @@
 "use client";
 
 import type { ToolCallData } from "@/types/chat";
+import type { SelectedPlanIds } from "./chat-types";
 import ItineraryCard from "./ItineraryCard";
 import BudgetCard from "./BudgetCard";
 import HotelOptionsCard from "./HotelOptionsCard";
 import ActivityOptionsCard from "./ActivityOptionsCard";
 import FlightOptionsCard from "./FlightOptionsCard";
+import TicketOptionsCard from "./TicketOptionsCard";
 import ComparisonCard from "./ComparisonCard";
 import PackageCreatedCard from "./PackageCreatedCard";
 import QuoteCard from "./QuoteCard";
@@ -16,12 +18,14 @@ export interface ToolRenderContext {
   conversationId?: string | null;
 }
 
-export type PlanSelectionType = "hotel" | "activity" | "flight";
+export type PlanSelectionType = "hotel" | "activity" | "flight" | "ticket";
 
 interface ToolCallRendererProps {
   toolCall: ToolCallData;
   conversationId?: string | null;
   onPlanSelect?: (type: PlanSelectionType, item: Record<string, unknown>) => void;
+  selectedPlanIds?: SelectedPlanIds;
+  selectingPlanId?: string | null;
 }
 
 type ToolFactory = (
@@ -52,7 +56,13 @@ const TOOL_FACTORIES: Record<string, ToolFactory> = {
   ),
 };
 
-export default function ToolCallRenderer({ toolCall, conversationId, onPlanSelect }: ToolCallRendererProps) {
+export default function ToolCallRenderer({
+  toolCall,
+  conversationId,
+  onPlanSelect,
+  selectedPlanIds,
+  selectingPlanId,
+}: ToolCallRendererProps) {
   const ctx: ToolRenderContext = { conversationId };
 
   if (toolCall.name === "show_hotel_options") {
@@ -62,7 +72,9 @@ export default function ToolCallRenderer({ toolCall, conversationId, onPlanSelec
     return (
       <HotelOptionsCard
         destination={toolCall.arguments.destination as string}
-        options={options as Parameters<typeof HotelOptionsCard>[0]["options"]}
+        options={options as unknown as Parameters<typeof HotelOptionsCard>[0]["options"]}
+        selectedId={selectedPlanIds?.hotel}
+        selectingId={selectingPlanId}
         onSelect={
           onPlanSelect
             ? (hotel) =>
@@ -75,6 +87,9 @@ export default function ToolCallRenderer({ toolCall, conversationId, onPlanSelec
                   location: hotel.location,
                   hotel_id: hotel.hotel_id,
                   vendor: hotel.vendor,
+                  listing_id: hotel.listing_id,
+                  source: hotel.source,
+                  featured: hotel.featured,
                 })
             : undefined
         }
@@ -89,7 +104,9 @@ export default function ToolCallRenderer({ toolCall, conversationId, onPlanSelec
     return (
       <ActivityOptionsCard
         destination={toolCall.arguments.destination as string}
-        activities={activities as Parameters<typeof ActivityOptionsCard>[0]["activities"]}
+        activities={activities as unknown as Parameters<typeof ActivityOptionsCard>[0]["activities"]}
+        selectedIds={selectedPlanIds?.activities}
+        selectingId={selectingPlanId}
         onSelect={
           onPlanSelect
             ? (activity) =>
@@ -100,6 +117,9 @@ export default function ToolCallRenderer({ toolCall, conversationId, onPlanSelec
                   category: activity.category,
                   place_id: activity.place_id,
                   address: activity.address,
+                  listing_id: activity.listing_id,
+                  source: activity.source,
+                  featured: activity.featured,
                 })
             : undefined
         }
@@ -114,12 +134,17 @@ export default function ToolCallRenderer({ toolCall, conversationId, onPlanSelec
       departure_iata: string;
       arrival_iata: string;
       label: string;
+      listing_id?: string;
+      source?: string;
+      featured?: boolean;
     }>;
     return (
       <FlightOptionsCard
         destination={toolCall.arguments.destination as string}
         note={toolCall.arguments.note as string | undefined}
-        options={options}
+        options={options as unknown as Parameters<typeof FlightOptionsCard>[0]["options"]}
+        selectedId={selectedPlanIds?.flight}
+        selectingId={selectingPlanId}
         onSelect={
           onPlanSelect
             ? (route) =>
@@ -129,6 +154,50 @@ export default function ToolCallRenderer({ toolCall, conversationId, onPlanSelec
                   departure_iata: route.departure_iata,
                   arrival_iata: route.arrival_iata,
                   label: route.label,
+                  listing_id: route.listing_id,
+                  source: route.source,
+                  featured: route.featured,
+                })
+            : undefined
+        }
+      />
+    );
+  }
+
+  if (toolCall.name === "show_ticket_options") {
+    const tickets = toolCall.arguments.tickets as Array<{
+      name: string;
+      venue?: string;
+      event_date?: string;
+      seat_class?: string;
+      price: number;
+      currency: string;
+      listing_id?: string;
+      description?: string;
+      source?: string;
+      featured?: boolean;
+      badges?: string[];
+    }>;
+    return (
+      <TicketOptionsCard
+        destination={toolCall.arguments.destination as string}
+        tickets={tickets as unknown as Parameters<typeof TicketOptionsCard>[0]["tickets"]}
+        selectedId={selectedPlanIds?.ticket}
+        selectingId={selectingPlanId}
+        onSelect={
+          onPlanSelect
+            ? (ticket) =>
+                onPlanSelect("ticket", {
+                  name: ticket.name,
+                  venue: ticket.venue,
+                  event_date: ticket.event_date,
+                  seat_class: ticket.seat_class,
+                  listing_id: ticket.listing_id,
+                  sell_amount: ticket.price,
+                  cost_amount: (ticket as unknown as Record<string, unknown>).cost_amount,
+                  currency: ticket.currency,
+                  source: ticket.source,
+                  featured: ticket.featured,
                 })
             : undefined
         }

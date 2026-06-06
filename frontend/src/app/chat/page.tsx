@@ -1,7 +1,8 @@
 "use client";
 
-import { Suspense, useRef, useEffect, useCallback } from "react";
+import { Suspense, useRef, useEffect, useCallback, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { PiMapTrifoldFill } from "react-icons/pi";
 import AppShell from "../components/AppShell";
 import type { SidebarConversation } from "../components/AppShell";
 import LoginPromptModal from "../components/LoginPromptModal";
@@ -10,6 +11,7 @@ import { useStreamChat } from "./useStreamChat";
 import { useApi } from "../auth/context";
 import ChatArea from "./components/ChatArea";
 import RightPanel from "./components/RightPanel";
+import MobilePlanSheet from "./components/MobilePlanSheet";
 import { extractTripState } from "./components/chat-types";
 
 
@@ -17,6 +19,7 @@ function ChatPageContent() {
   const searchParams = useSearchParams();
   const { isAuthenticated } = useAuth();
   const { apiFetch } = useApi();
+  const [mobilePlanOpen, setMobilePlanOpen] = useState(false);
   const {
     messages,
     isStreaming,
@@ -33,6 +36,11 @@ function ChatPageContent() {
     startBooking,
     regenerateMessage,
     selectPlanItem,
+    planSelections,
+    selectedPlanIds,
+    selectingPlanId,
+    planToast,
+    clearPlanToast,
     authRequired,
     clearAuthRequired,
   } = useStreamChat();
@@ -42,7 +50,6 @@ function ChatPageContent() {
       ? `${window.location.pathname}${window.location.search}`
       : "/chat";
 
-  // Auto-send message from query param (from landing page form) when signed in
   const autoSentRef = useRef(false);
   useEffect(() => {
     const prefillMessage = searchParams.get("message");
@@ -53,7 +60,6 @@ function ChatPageContent() {
     }
   }, [searchParams, sendMessage, isStreaming, isAuthenticated]);
 
-  // Load specific conversation from query param
   const loadedIdRef = useRef<string | null>(null);
   useEffect(() => {
     const idParam = searchParams.get("id");
@@ -63,10 +69,8 @@ function ChatPageContent() {
     }
   }, [searchParams, loadConversation]);
 
-  // Derive trip state from messages (reactive right panel)
   const tripState = extractTripState(messages);
 
-  // Map conversations to sidebar format
   const sidebarConversations: SidebarConversation[] = conversations.map((c) => ({
     id: c.id,
     title: c.title,
@@ -74,7 +78,6 @@ function ChatPageContent() {
     updated_at: c.updated_at,
   }));
 
-  // Share handler — generates share link via API
   const handleShare = useCallback(async () => {
     const fallbackCopy = () => {
       navigator.clipboard.writeText(window.location.href).catch((e) => console.error('Clipboard write failed:', e));
@@ -100,6 +103,8 @@ function ChatPageContent() {
     }
   }, [activeConversationId, apiFetch]);
 
+  const hasPlanContent = !!tripState.destination;
+
   return (
     <AppShell
       activePage="Chat"
@@ -108,7 +113,7 @@ function ChatPageContent() {
       onConversationClick={loadConversation}
       onNewChat={resetChat}
     >
-      <div className="flex h-full">
+      <div className="relative flex h-full">
         <ChatArea
           messages={messages}
           isStreaming={isStreaming}
@@ -120,12 +125,39 @@ function ChatPageContent() {
           onBook={startBooking}
           onRegenerate={regenerateMessage}
           onPlanSelect={selectPlanItem}
+          selectedPlanIds={selectedPlanIds}
+          selectingPlanId={selectingPlanId}
+          planToast={planToast}
+          onDismissPlanToast={clearPlanToast}
           tripState={tripState}
           conversationId={activeConversationId}
           isAuthenticated={isAuthenticated}
           onRefreshConversations={refreshConversations}
         />
-        <RightPanel tripState={tripState} bookingState={bookingState} />
+        <RightPanel
+          tripState={tripState}
+          bookingState={bookingState}
+          planSelections={planSelections}
+        />
+
+        {hasPlanContent && (
+          <button
+            type="button"
+            onClick={() => setMobilePlanOpen(true)}
+            className="fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-full bg-violet-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-violet-300 animate-scale-in lg:hidden"
+          >
+            <PiMapTrifoldFill className="h-4 w-4" />
+            Plan
+          </button>
+        )}
+
+        <MobilePlanSheet
+          open={mobilePlanOpen}
+          onClose={() => setMobilePlanOpen(false)}
+          tripState={tripState}
+          bookingState={bookingState}
+          planSelections={planSelections}
+        />
       </div>
       <LoginPromptModal
         open={authRequired}

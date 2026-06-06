@@ -4,16 +4,22 @@ import { createConversationService } from '../conversation/conversation.service.
 import { createGeoapifyService } from '../geoapify/geoapify.service.js';
 import { createMakcorpsService } from '../makcorps/makcorps.service.js';
 import { createAviationStackService } from '../aviation-stack/aviation-stack.service.js';
-import { createTripPlanService } from '../trip-plan/trip-plan.service.js';
+import { createCuratedListingsService } from '../curated-listings/curated-listings.service.js';
+import { createPricingService } from '../pricing/pricing.service.js';
+import { createContextBuilderService } from '../conversation/context-builder.service.js';
+import { createTripPlanService } from './trip-plan.service.js';
 import { emptyTripPlan, type PlanSelectionRequest, type TripPlan } from '../trip-plan/trip-plan.types.js';
 import { ValidationError } from '../../infra/error-handler.js';
 
 const router = Router({ mergeParams: true });
 const conversationService = createConversationService();
+const contextBuilder = createContextBuilderService();
 const tripPlanService = createTripPlanService({
   makcorps: createMakcorpsService(),
   geoapify: createGeoapifyService(),
   aviationStack: createAviationStackService(),
+  curatedListings: createCuratedListingsService(),
+  pricing: createPricingService(),
 });
 
 function requireString(value: unknown, field: string): string {
@@ -33,9 +39,12 @@ function parseStoredPlan(raw: Record<string, unknown>): TripPlan {
       hotels: live.hotels ?? [],
       places: live.places ?? [],
       routes: live.routes ?? [],
+      curated: live.curated ?? [],
       fetched_at: live.fetched_at ?? null,
     },
     selected_activities: (raw.selected_activities as TripPlan['selected_activities']) ?? [],
+    selected_ticket: (raw.selected_ticket as TripPlan['selected_ticket']) ?? null,
+    customer_segment: (raw.customer_segment as TripPlan['customer_segment']) ?? 'b2c',
     api_errors: (raw.api_errors as string[]) ?? [],
   } as TripPlan;
 }
@@ -46,6 +55,8 @@ function parseStoredPlan(raw: Record<string, unknown>): TripPlan {
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const conversationId = requireString(req.params.id, 'id');
+    const userId = requireString(req.headers['x-user-id'] as string, 'x-user-id header');
+    await contextBuilder.assertConversationOwnership(conversationId, userId);
     const raw = await conversationService.getPlanData(conversationId);
     res.status(200).json(parseStoredPlan(raw));
   } catch (err) {
@@ -60,9 +71,12 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 router.post('/select', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const conversationId = requireString(req.params.id, 'id');
+    const userId = requireString(req.headers['x-user-id'] as string, 'x-user-id header');
+    await contextBuilder.assertConversationOwnership(conversationId, userId);
+
     const type = req.body.type as PlanSelectionRequest['type'];
-    if (!['hotel', 'activity', 'flight', 'remove_activity'].includes(type)) {
-      throw new ValidationError('type must be hotel, activity, flight, or remove_activity');
+    if (!['hotel', 'activity', 'flight', 'ticket', 'remove_activity'].includes(type)) {
+      throw new ValidationError('type must be hotel, activity, flight, ticket, or remove_activity');
     }
     const item = req.body.item;
     if (!item || typeof item !== 'object') {

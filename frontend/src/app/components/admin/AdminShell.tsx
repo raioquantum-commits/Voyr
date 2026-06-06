@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 
-export type AdminSection = "visa" | "ops";
+export type AdminSection = "visa" | "ops" | "listings" | "pricing";
+
+const SECTION_BADGE: Record<AdminSection, { label: string; className: string }> = {
+  visa: { label: "Visa", className: "bg-amber-100 text-amber-700" },
+  ops: { label: "Ops", className: "bg-rose-100 text-rose-700" },
+  listings: { label: "Listings", className: "bg-violet-100 text-violet-700" },
+  pricing: { label: "Pricing", className: "bg-emerald-100 text-emerald-700" },
+};
 
 export default function AdminShell({
   section,
@@ -15,6 +22,8 @@ export default function AdminShell({
   subtitle?: string;
   children: React.ReactNode;
 }) {
+  const badge = SECTION_BADGE[section];
+
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
@@ -26,7 +35,7 @@ export default function AdminShell({
               <div className="text-xs font-medium text-slate-500">Admin</div>
             </div>
           </Link>
-          <nav className="flex items-center gap-4 text-sm">
+          <nav className="flex flex-wrap items-center gap-4 text-sm">
             <Link
               href="/travel-visa/admin"
               className={
@@ -36,6 +45,26 @@ export default function AdminShell({
               }
             >
               Visa data
+            </Link>
+            <Link
+              href="/admin/listings"
+              className={
+                section === "listings"
+                  ? "font-bold text-violet-600"
+                  : "text-slate-500 hover:text-violet-600"
+              }
+            >
+              Listings
+            </Link>
+            <Link
+              href="/admin/pricing"
+              className={
+                section === "pricing"
+                  ? "font-bold text-violet-600"
+                  : "text-slate-500 hover:text-violet-600"
+              }
+            >
+              Pricing
             </Link>
             <Link
               href="/admin/ops"
@@ -50,12 +79,8 @@ export default function AdminShell({
             <Link href="/travel-visa" className="text-slate-500 hover:text-violet-600">
               Visa checker
             </Link>
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-bold ${
-                section === "ops" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"
-              }`}
-            >
-              {section === "ops" ? "Ops" : "Visa"}
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${badge.className}`}>
+              {badge.label}
             </span>
           </nav>
         </div>

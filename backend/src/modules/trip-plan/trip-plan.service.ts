@@ -1,7 +1,13 @@
 import type { MakcorpsService } from '../makcorps/makcorps.service.js';
 import type { GeoapifyService } from '../geoapify/geoapify.service.js';
 import type { AviationStackService } from '../aviation-stack/aviation-stack.service.js';
+import type { Route } from '../aviation-stack/aviation-stack.service.js';
 import type { TripIntent } from '../ai-gateway/trip-intent.js';
+import type { CuratedListingsService } from '../curated-listings/curated-listings.service.js';
+import type { PricingService } from '../pricing/pricing.service.js';
+import type { CuratedListingSnapshot } from '../curated-listings/curated-listings.types.js';
+import { redisClient } from '../../infra/redis.js';
+import { createTravelSupplyRegistry, type TravelSupplyRegistry } from '../travel-supply/index.js';
 import {
   buildDisplayToolsFromPlan,
   buildFollowUpToolsFromPlan,
@@ -13,6 +19,7 @@ import {
   type SelectedActivity,
   type SelectedFlightRoute,
   type SelectedHotel,
+  type SelectedTicket,
   type TripPlan,
 } from './trip-plan.types.js';
 
@@ -37,6 +44,8 @@ export interface TripPlanServiceDeps {
   makcorps: MakcorpsService;
   geoapify: GeoapifyService;
   aviationStack: AviationStackService;
+  curatedListings: CuratedListingsService;
+  pricing: PricingService;
 }
 
 function getTripDates(nights: number): { checkin: string; checkout: string } {
@@ -92,45 +101,84 @@ export function mergeIntentIntoPlan(plan: TripPlan, intent: TripIntent): TripPla
 }
 
 export function createTripPlanService(deps: TripPlanServiceDeps) {
+  const supply: TravelSupplyRegistry = createTravelSupplyRegistry({
+    makcorps: deps.makcorps,
+    geoapify: deps.geoapify,
+    aviationStack: deps.aviationStack,
+  });
+
+  async function fetchCachedLiveSlice<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
+    try {
+      const cached = await redisClient.get(key);
+      if (cached) return JSON.parse(cached) as T;
+    } catch {
+      /* cache optional */
+    }
+    const value = await loader();
+    try {
+      await redisClient.setEx(key, ttlSeconds, JSON.stringify(value));
+    } catch {
+      /* cache optional */
+    }
+    return value;
+  }
+
   async function fetchLiveData(plan: TripPlan): Promise<TripPlan> {
     const next: TripPlan = {
       ...plan,
-      live_data: { hotels: [], places: [], routes: [], fetched_at: new Date().toISOString() },
+      live_data: { hotels: [], places: [], routes: [], curated: [], fetched_at: new Date().toISOString() },
       api_errors: [],
     };
 
+    if (plan.destination) {
+      try {
+        const cacheKey = `supply:curated:${plan.destination.toLowerCase()}`;
+        const offers = await fetchCachedLiveSlice(cacheKey, 3600, () =>
+          supply.get('curated')!.search({ destinationSlug: plan.destination! }),
+        );
+        next.live_data.curated = offers.map((o) => o.raw as CuratedListingSnapshot);
+      } catch (err) {
+        next.api_errors.push(`Curated listings unavailable: ${(err as Error).message}`);
+      }
+    }
+
     if (plan.cityid && plan.checkin && plan.checkout) {
       try {
-        const hotelResult = await deps.makcorps.searchHotels({
-          cityid: plan.cityid,
-          checkin: plan.checkin,
-          checkout: plan.checkout,
-          adults: plan.travelers,
-          rooms: 1,
-          cur: 'USD',
-          pagination: 0,
-        });
-        next.live_data.hotels = hotelResult.hotels.slice(0, 12);
-        if (next.live_data.hotels.length === 0) {
+        const cacheKey = `supply:makcorps:${plan.cityid}:${plan.checkin}:${plan.checkout}:${plan.travelers}`;
+        const hotelOffers = await fetchCachedLiveSlice(cacheKey, 86400, () =>
+          supply.get('makcorps')!.search({
+            product: 'hotel',
+            cityid: plan.cityid!,
+            checkin: plan.checkin!,
+            checkout: plan.checkout!,
+            travelers: plan.travelers,
+            limit: 12,
+          }),
+        );
+        next.live_data.hotels = hotelOffers.map((o) => o.raw as TripPlan['live_data']['hotels'][number]);
+        if (next.live_data.hotels.length === 0 && next.live_data.curated.filter((c) => c.listing_type === 'hotel').length === 0) {
           next.api_errors.push('No live hotel rates returned for this destination and dates.');
         }
       } catch (err) {
         next.api_errors.push(`Hotel search unavailable: ${(err as Error).message}`);
       }
-    } else if (plan.destination) {
+    } else if (plan.destination && next.live_data.curated.filter((c) => c.listing_type === 'hotel').length === 0) {
       next.api_errors.push('Hotel search needs a supported destination with a mapped city ID.');
     }
 
     if (plan.destination) {
       try {
         const searchText = plan.country ? `${plan.destination}, ${plan.country}` : plan.destination;
-        const places = await deps.geoapify.searchPlaces({
-          text: searchText,
-          categories: 'tourism.attraction,tourism.sights,entertainment,catering.restaurant',
-          limit: 12,
-        });
-        next.live_data.places = places;
-        if (places.length === 0) {
+        const placesCacheKey = `supply:geoapify:${searchText.toLowerCase()}`;
+        const placeOffers = await fetchCachedLiveSlice(placesCacheKey, 21600, () =>
+          supply.get('geoapify')!.search({
+            product: 'activity',
+            destinationSlug: searchText,
+            limit: 12,
+          }),
+        );
+        next.live_data.places = placeOffers.map((o) => o.raw as TripPlan['live_data']['places'][number]);
+        if (next.live_data.places.length === 0 && next.live_data.curated.filter((c) => c.listing_type === 'activity').length === 0) {
           next.api_errors.push('No attractions or activities found for this destination.');
         }
       } catch (err) {
@@ -144,11 +192,16 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
 
     if (arrivalIata) {
       try {
-        const routesResult = await deps.aviationStack.getRoutes(100, 0);
-        next.live_data.routes = routesResult.data
-          .filter((route) => route.arrival_airport_iata === arrivalIata)
-          .slice(0, 8);
-        if (next.live_data.routes.length === 0) {
+        const routesCacheKey = `supply:aviation:${arrivalIata}`;
+        const routeOffers = await fetchCachedLiveSlice(routesCacheKey, 86400, () =>
+          supply.get('aviation_stack')!.search({
+            product: 'flight',
+            arrivalIata,
+            limit: 8,
+          }),
+        );
+        next.live_data.routes = routeOffers.map((o) => o.raw as Route);
+        if (next.live_data.routes.length === 0 && next.live_data.curated.filter((c) => c.listing_type === 'flight').length === 0) {
           next.api_errors.push(`No published airline routes found to ${arrivalIata}.`);
         }
       } catch (err) {
@@ -179,6 +232,11 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
           location: selection.item.location as string | undefined,
           hotel_id: selection.item.hotel_id as number | undefined,
           vendor: selection.item.vendor as string | undefined,
+          source: (selection.item.source as SelectedHotel['source']) ?? 'api',
+          listing_id: selection.item.listing_id as string | undefined,
+          cost_amount: selection.item.cost_amount as number | undefined,
+          sell_amount: selection.item.sell_amount as number | undefined,
+          supply_source: (selection.item.supply_source as string) ?? (selection.item.source === 'curated' ? 'curated' : 'makcorps'),
         };
         return { ...plan, selected_hotel: hotel };
       }
@@ -190,16 +248,29 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
           category: selection.item.category as string,
           place_id: selection.item.place_id as string | undefined,
           address: selection.item.address as string | undefined,
+          source: (selection.item.source as SelectedActivity['source']) ?? 'api',
+          listing_id: selection.item.listing_id as string | undefined,
+          price: selection.item.price as number | undefined,
+          currency: selection.item.currency as string | undefined,
+          cost_amount: selection.item.cost_amount as number | undefined,
+          sell_amount: selection.item.sell_amount as number | undefined,
         };
-        const exists = plan.selected_activities.some((a) => a.name === activity.name);
+        const exists = plan.selected_activities.some(
+          (a) => a.listing_id && activity.listing_id
+            ? a.listing_id === activity.listing_id
+            : a.name === activity.name,
+        );
         if (exists) return plan;
         return { ...plan, selected_activities: [...plan.selected_activities, activity] };
       }
       case 'remove_activity': {
         const name = selection.item.name as string;
+        const listingId = selection.item.listing_id as string | undefined;
         return {
           ...plan,
-          selected_activities: plan.selected_activities.filter((a) => a.name !== name),
+          selected_activities: plan.selected_activities.filter(
+            (a) => (listingId ? a.listing_id !== listingId : a.name !== name),
+          ),
         };
       }
       case 'flight': {
@@ -209,8 +280,25 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
           departure_iata: selection.item.departure_iata as string,
           arrival_iata: selection.item.arrival_iata as string,
           label: selection.item.label as string,
+          source: (selection.item.source as SelectedFlightRoute['source']) ?? 'api',
+          listing_id: selection.item.listing_id as string | undefined,
+          sell_amount: selection.item.sell_amount as number | undefined,
+          cost_amount: selection.item.cost_amount as number | undefined,
         };
         return { ...plan, selected_flight: flight };
+      }
+      case 'ticket': {
+        const ticket: SelectedTicket = {
+          name: selection.item.name as string,
+          venue: selection.item.venue as string | undefined,
+          event_date: selection.item.event_date as string | undefined,
+          seat_class: selection.item.seat_class as string | undefined,
+          listing_id: selection.item.listing_id as string,
+          sell_amount: selection.item.sell_amount as number,
+          cost_amount: selection.item.cost_amount as number,
+          currency: (selection.item.currency as string) || 'USD',
+        };
+        return { ...plan, selected_ticket: ticket };
       }
       default:
         return plan;
@@ -230,6 +318,13 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
     }
     if (plan.selected_flight) {
       lines.push(`Selected flight route: ${plan.selected_flight.label}`);
+    }
+    if (plan.selected_ticket) {
+      lines.push(`Selected ticket: ${plan.selected_ticket.name}`);
+    }
+    const curatedCount = plan.live_data.curated.length;
+    if (curatedCount > 0) {
+      lines.push(`Tripora Pick listings: ${plan.live_data.curated.slice(0, 4).map((c) => c.title).join(', ')}`);
     }
     if (plan.live_data.hotels.length > 0) {
       lines.push(`Live hotels available: ${plan.live_data.hotels.slice(0, 3).map((h) => h.name).join(', ')}`);
@@ -254,6 +349,8 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
       location: undefined,
       hotel_id: hotel.hotelId,
       vendor: hotel.vendor1 || hotel.vendor2,
+      source: 'api',
+      supply_source: 'makcorps',
     };
   }
 
@@ -265,6 +362,7 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
       category: placeCategory(place.categories),
       place_id: place.id,
       address: place.address,
+      source: 'api',
     };
   }
 
@@ -276,10 +374,10 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
     applySelection,
     buildPlanSummary,
     buildDisplayTools(plan: TripPlan): DisplayToolCall[] {
-      return buildDisplayToolsFromPlan(plan);
+      return buildDisplayToolsFromPlan(plan, deps.pricing);
     },
-    buildFollowUpTools(plan: TripPlan, followUp: 'activities' | 'hotels' | 'budget' | 'itinerary' | 'flights'): DisplayToolCall[] {
-      return buildFollowUpToolsFromPlan(plan, followUp);
+    buildFollowUpTools(plan: TripPlan, followUp: 'activities' | 'hotels' | 'budget' | 'itinerary' | 'flights' | 'tickets'): DisplayToolCall[] {
+      return buildFollowUpToolsFromPlan(plan, followUp, deps.pricing);
     },
     hotelFromMakcorps,
     activityFromPlace,
@@ -293,6 +391,8 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
           return `Removed **${selection.item.name}** from your plan.`;
         case 'flight':
           return `Noted your preferred route: **${plan.selected_flight?.label}**. I can help compare alternatives or move to booking when you're ready.`;
+        case 'ticket':
+          return `**${plan.selected_ticket?.name}** is on your plan. I'll include it in your quote when you're ready to book.`;
         default:
           return 'Your plan has been updated.';
       }

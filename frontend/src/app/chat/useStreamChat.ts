@@ -15,12 +15,19 @@
  * - Chat reset
  */
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import type { ToolCallData, ChatMessage, BookingState, ConversationListItem } from "@/types/chat";
 import { useAuth } from "../auth/context";
 import { useConversations } from "./useConversations";
 import { useStreamSSE, type SSEStreamCallbacks } from "./useStreamSSE";
 import { useBooking } from "./useBooking";
+import {
+  EMPTY_PLAN_SELECTIONS,
+  EMPTY_SELECTED_IDS,
+  type PlanSelections,
+  type SelectedPlanIds,
+} from "./components/chat-types";
+import { optionKey } from "./components/cards/option-utils";
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
@@ -101,7 +108,15 @@ interface UseStreamChatReturn {
   refreshConversations: () => Promise<void>;
   startBooking: () => void;
   regenerateMessage: (messageId: string) => void;
-  selectPlanItem: (type: "hotel" | "activity" | "flight", item: Record<string, unknown>) => Promise<void>;
+  selectPlanItem: (
+    type: "hotel" | "activity" | "flight" | "ticket",
+    item: Record<string, unknown>,
+  ) => Promise<void>;
+  planSelections: PlanSelections;
+  selectedPlanIds: SelectedPlanIds;
+  selectingPlanId: string | null;
+  planToast: { message: string; type: "success" | "error" } | null;
+  clearPlanToast: () => void;
   authRequired: boolean;
   clearAuthRequired: () => void;
 }
@@ -113,6 +128,18 @@ export function useStreamChat(): UseStreamChatReturn {
   // ─── Messages & Suggestions state ───
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
+  const [planSelections, setPlanSelections] = useState<PlanSelections>(EMPTY_PLAN_SELECTIONS);
+  const [selectedPlanIds, setSelectedPlanIds] = useState<SelectedPlanIds>(EMPTY_SELECTED_IDS);
+  const [selectingPlanId, setSelectingPlanId] = useState<string | null>(null);
+  const [planToast, setPlanToast] = useState<{ message: string; type: "success" | "error" } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!planToast) return;
+    const timer = setTimeout(() => setPlanToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [planToast]);
 
   // ─── Sub-hooks ───
   const conv = useConversations();
@@ -263,6 +290,10 @@ export function useStreamChat(): UseStreamChatReturn {
   const resetChat = useCallback(() => {
     setMessages([WELCOME_MESSAGE]);
     setSuggestions(DEFAULT_SUGGESTIONS);
+    setPlanSelections(EMPTY_PLAN_SELECTIONS);
+    setSelectedPlanIds(EMPTY_SELECTED_IDS);
+    setSelectingPlanId(null);
+    setPlanToast(null);
     conv.resetConversation();
     booking.resetBooking();
   }, [conv, booking]);
@@ -274,6 +305,9 @@ export function useStreamChat(): UseStreamChatReturn {
         setMessages(loaded.length > 0 ? loaded : [WELCOME_MESSAGE]);
         conv.setActiveConversationId(conversationId);
         setSuggestions(DEFAULT_SUGGESTIONS);
+        setPlanSelections(EMPTY_PLAN_SELECTIONS);
+        setSelectedPlanIds(EMPTY_SELECTED_IDS);
+        setSelectingPlanId(null);
         sse.clearError();
         booking.resetBooking();
       }
@@ -324,11 +358,18 @@ export function useStreamChat(): UseStreamChatReturn {
   );
 
   const selectPlanItem = useCallback(
-    async (type: "hotel" | "activity" | "flight", item: Record<string, unknown>) => {
+    async (type: "hotel" | "activity" | "flight" | "ticket", item: Record<string, unknown>) => {
       if (!isAuthenticated) {
         setAuthRequired(true);
         return;
       }
+      const itemId = optionKey({
+        listing_id: item.listing_id as string | undefined,
+        route_id: item.route_id as string | undefined,
+        name: item.name as string | undefined,
+      });
+      setSelectingPlanId(itemId);
+
       const convId = conv.activeConversationId || (await conv.ensureConversation());
       try {
         const response = await apiFetch(`/conversations/${convId}/plan/select`, {
@@ -344,6 +385,32 @@ export function useStreamChat(): UseStreamChatReturn {
           message: string;
           tool_calls: ToolCallData[];
         };
+
+        setSelectedPlanIds((prev) => {
+          if (type === "hotel") return { ...prev, hotel: itemId };
+          if (type === "flight") return { ...prev, flight: itemId };
+          if (type === "ticket") return { ...prev, ticket: itemId };
+          if (type === "activity" && !prev.activities.includes(itemId)) {
+            return { ...prev, activities: [...prev.activities, itemId] };
+          }
+          return prev;
+        });
+
+        setPlanSelections((prev) => {
+          const name = String(item.name || item.label || "Selected");
+          if (type === "hotel") return { ...prev, hotel: { id: itemId, name } };
+          if (type === "flight") {
+            return { ...prev, flight: { id: itemId, label: String(item.label || name) } };
+          }
+          if (type === "ticket") return { ...prev, ticket: { id: itemId, name } };
+          if (type === "activity") {
+            const exists = prev.activities.some((a) => a.id === itemId);
+            if (exists) return prev;
+            return { ...prev, activities: [...prev.activities, { id: itemId, name }] };
+          }
+          return prev;
+        });
+
         const assistantMsg: ChatMessage = {
           id: `ai-plan-${Date.now()}`,
           role: "assistant",
@@ -358,12 +425,18 @@ export function useStreamChat(): UseStreamChatReturn {
         ]);
         setSuggestions([
           "Show flight routes",
+          "Show ticket options",
           "Adjust my itinerary",
           "Update budget",
           "I am ready to book",
         ]);
+        setPlanToast({ message: data.message, type: "success" });
       } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to update plan";
+        setPlanToast({ message, type: "error" });
         console.error("Plan selection failed:", err);
+      } finally {
+        setSelectingPlanId(null);
       }
     },
     [apiFetch, conv, isAuthenticated],
@@ -386,6 +459,11 @@ export function useStreamChat(): UseStreamChatReturn {
     startBooking,
     regenerateMessage,
     selectPlanItem,
+    planSelections,
+    selectedPlanIds,
+    selectingPlanId,
+    planToast,
+    clearPlanToast: () => setPlanToast(null),
     authRequired,
     clearAuthRequired: () => setAuthRequired(false),
   };

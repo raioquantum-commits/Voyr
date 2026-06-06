@@ -106,4 +106,28 @@ router.get('/refund-requests', async (_req: Request, res: Response, next: NextFu
   }
 });
 
+router.get('/fulfillments', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const rows = await adminOpsService.getPendingFulfillments();
+    res.status(200).json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/fulfillments/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { fulfillment_status, settlement_status } = req.body;
+    const fulfillmentId = typeof req.params.id === 'string' ? req.params.id : req.params.id[0];
+    await adminOpsService.updateFulfillmentStatus(
+      fulfillmentId,
+      fulfillment_status,
+      settlement_status,
+    );
+    res.status(200).json({ updated: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export { router as adminOpsRoutes };

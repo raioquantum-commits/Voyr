@@ -41,6 +41,7 @@ describe('buildDisplayToolsFromPlan', () => {
             arrival_airport_icao: 'WADD',
           },
         ],
+        curated: [],
         fetched_at: new Date().toISOString(),
       },
     };
@@ -75,12 +76,61 @@ describe('buildDisplayToolsFromPlan', () => {
         hotels: [],
         places: [],
         routes: [],
+        curated: [],
         fetched_at: null,
       },
     };
 
     const tools = buildDisplayToolsFromPlan(plan);
     expect(tools.some((t) => t.name === 'show_hotel_options')).toBe(false);
+  });
+
+  it('prepends curated listings before API hotels', () => {
+    const plan: TripPlan = {
+      ...emptyTripPlan(),
+      destination: 'bali',
+      nights: 3,
+      days: 4,
+      travelers: 2,
+      live_data: {
+        hotels: [
+          {
+            hotelId: 1,
+            name: 'API Hotel',
+            geocode: { latitude: 0, longitude: 0 },
+            reviews: { rating: 4, count: 10 },
+            vendor1: 'OTA',
+            price1: '$100',
+          },
+        ],
+        places: [],
+        routes: [],
+        curated: [
+          {
+            listing_id: 'c1',
+            listing_type: 'hotel',
+            title: 'Tripora Resort',
+            description: 'Pick',
+            destination_slug: 'bali',
+            cost_price: 80,
+            sell_price: 120,
+            currency: 'USD',
+            source: 'curated',
+            featured: true,
+            supply_source: 'curated',
+            payload: { rating: 5 },
+            badges: ['Tripora Pick'],
+          },
+        ],
+        fetched_at: new Date().toISOString(),
+      },
+    };
+
+    const tools = buildDisplayToolsFromPlan(plan);
+    const hotels = tools.find((t) => t.name === 'show_hotel_options');
+    const options = (hotels?.arguments as { options: { name: string; featured?: boolean }[] }).options;
+    expect(options[0].name).toBe('Tripora Resort');
+    expect(options[0].featured).toBe(true);
   });
 });
 
@@ -93,6 +143,7 @@ describe('buildFollowUpToolsFromPlan', () => {
         hotels: [],
         places: [{ id: '1', name: 'Temple', lat: 0, lon: 0, address: 'Bali', categories: [] }],
         routes: [],
+        curated: [],
         fetched_at: null,
       },
     };

@@ -678,6 +678,46 @@ Delete a saved trip item.
 | Fee records       | 40 (all 40 countries)                                              |
 | API endpoints     | 60+ total (including aviation-stack, geoapify, makcorps, tinyfish) |
 
+## 19. Admin Curated Listings — `/admin/listings`
+
+Requires admin allowlist. CRUD for broker-owned inventory shown first in chat.
+
+| Method | Path                    | Description                                  |
+| ------ | ----------------------- | -------------------------------------------- |
+| GET    | `/admin/listings/types` | Supported listing types                      |
+| GET    | `/admin/listings`       | List (`?type=`, `?destination=`, `?active=`) |
+| GET    | `/admin/listings/:id`   | Get one listing                              |
+| POST   | `/admin/listings`       | Create listing (cost/sell, payload)          |
+| PUT    | `/admin/listings/:id`   | Update listing                               |
+| DELETE | `/admin/listings/:id`   | Delete listing                               |
+
+Listings include `cost_price`, `sell_price`, `inventory_option_id` (optional
+link to inventory for quotes), and `fulfillment_mode` (`manual` | `inventory`).
+
+## 20. Admin Pricing — `/admin/pricing`
+
+| Method | Path                         | Description                                  |
+| ------ | ---------------------------- | -------------------------------------------- |
+| GET    | `/admin/pricing/margins`     | List margin rules                            |
+| POST   | `/admin/pricing/margins`     | Create rule (provider, segment, destination) |
+| PUT    | `/admin/pricing/margins/:id` | Update rule                                  |
+| DELETE | `/admin/pricing/margins/:id` | Delete rule                                  |
+| POST   | `/admin/pricing/preview`     | Preview margin on a base price               |
+
+## 21. Admin Fulfillments — `/admin/fulfillments`
+
+Broker ledger rows created after customer payment (curated manual + provider
+pending).
+
+| Method | Path                      | Description                                      |
+| ------ | ------------------------- | ------------------------------------------------ |
+| GET    | `/admin/fulfillments`     | Pending fulfillments queue                       |
+| PATCH  | `/admin/fulfillments/:id` | Update `fulfillment_status`, `settlement_status` |
+
+Quote item snapshots include broker fields when selections use curated
+inventory: `supply_source`, `cost_amount`, `sell_amount`, `margin_amount`,
+`customer_segment`, `curated_listing_id`.
+
 ## Error Responses
 
 All endpoints return errors in a consistent format:

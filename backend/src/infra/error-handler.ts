@@ -63,6 +63,15 @@ export class UnauthorizedError extends AppError {
 }
 
 /**
+ * 403 Forbidden — authenticated but not permitted.
+ */
+export class ForbiddenError extends AppError {
+  constructor(message = 'Forbidden') {
+    super(message, 403, 'FORBIDDEN');
+  }
+}
+
+/**
  * Invalid state transition error — used by the state machine engine.
  */
 export class InvalidTransitionError extends AppError {

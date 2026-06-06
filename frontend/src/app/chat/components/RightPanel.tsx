@@ -12,23 +12,35 @@ import {
 import type { BookingState } from "@/types/chat";
 import TripMap from "./TripMap";
 import { DAY_IMAGES } from "./chat-types";
-import type { TripState } from "./chat-types";
+import type { PlanSelections, TripState } from "./chat-types";
+import PlanSelectionsSummary from "./PlanSelectionsSummary";
 
 interface RightPanelProps {
   tripState: TripState;
   bookingState: BookingState;
+  planSelections?: PlanSelections;
+  embedded?: boolean;
 }
 
-export default function RightPanel({ tripState, bookingState }: RightPanelProps) {
+export default function RightPanel({
+  tripState,
+  bookingState,
+  planSelections,
+  embedded = false,
+}: RightPanelProps) {
   const [activeTab, setActiveTab] = useState<"itinerary" | "details" | "map">("itinerary");
   const [expanded, setExpanded] = useState(false);
 
   const hasTrip = !!tripState.destination;
   const visibleDays = expanded ? tripState.days_plan : tripState.days_plan.slice(0, 4);
 
+  const asideClass = embedded
+    ? "w-full shrink-0 bg-white px-3 py-4 overflow-y-auto"
+    : "hidden w-[340px] shrink-0 border-l border-slate-100 bg-white px-5 py-6 overflow-y-auto lg:block";
+
   if (!hasTrip) {
     return (
-      <aside className="w-[340px] shrink-0 border-l border-slate-100 bg-white px-5 py-8 overflow-y-auto">
+      <aside className={asideClass}>
         <div className="flex h-full flex-col items-center justify-center text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-50">
             <PiMagicWandFill className="h-8 w-8 text-violet-300" />
@@ -43,7 +55,12 @@ export default function RightPanel({ tripState, bookingState }: RightPanelProps)
   }
 
   return (
-    <aside className="w-[340px] shrink-0 border-l border-slate-100 bg-white px-5 py-6 overflow-y-auto">
+    <aside className={asideClass}>
+      {planSelections && (
+        <div className="mb-4">
+          <PlanSelectionsSummary planSelections={planSelections} />
+        </div>
+      )}
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="grid grid-cols-3 border-b border-slate-200 text-center text-sm font-bold">
           <button

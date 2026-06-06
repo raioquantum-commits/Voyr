@@ -5,7 +5,7 @@ import { streamChat } from './ai-stream.service.js';
 import type { StreamEvent } from './ai-stream.service.js';
 import { ValidationError } from '../../infra/error-handler.js';
 import { createLogger, redisClient } from '../../infra/index.js';
-import crypto from 'crypto';
+import { createHash } from 'crypto';
 import { createPackageService } from '../package/package.service.js';
 import { createQuoteService } from '../quote/quote.service.js';
 import { createPaymentService } from '../payment/payment.service.js';
@@ -26,10 +26,16 @@ import {
   planDataGapMessage,
   ACTIVITY_FOLLOW_UP_SUGGESTIONS,
 } from './display-tools-builder.js';
+import { createCuratedListingsService } from '../curated-listings/curated-listings.service.js';
+import { createPricingService } from '../pricing/pricing.service.js';
+import { createContextBuilderService } from '../conversation/context-builder.service.js';
+import { routeBrokerFlow } from './broker-flow.router.js';
+import { guardAssistantResponse } from './response-guard.service.js';
+import { buildBrokerSystemBlock } from './system-prompt.js';
+import { planToPackageItems, attachBrokerMetadataToOption } from '../trip-plan/plan-to-package.js';
 import {
-  detectDestination,
   detectFollowUpIntent,
-  parseTripIntent,
+  detectDestination,
   parseTripIntentFromHistory,
 } from './trip-intent.js';
 
@@ -44,10 +50,15 @@ const makcorpsService = createMakcorpsService();
 const aviationStackService = createAviationStackService();
 const tinyfishService = createTinyFishService();
 const conversationService = createConversationService();
+const curatedListingsService = createCuratedListingsService();
+const pricingService = createPricingService();
+const contextBuilder = createContextBuilderService();
 const tripPlanService = createTripPlanService({
   makcorps: makcorpsService,
   geoapify: geoapifyService,
   aviationStack: aviationStackService,
+  curatedListings: curatedListingsService,
+  pricing: pricingService,
 });
 
 function requireString(value: unknown, field: string): string {
@@ -67,11 +78,27 @@ function parseStoredPlan(raw: Record<string, unknown>): TripPlan {
       hotels: live.hotels ?? [],
       places: live.places ?? [],
       routes: live.routes ?? [],
+      curated: live.curated ?? [],
       fetched_at: live.fetched_at ?? null,
     },
     selected_activities: (raw.selected_activities as TripPlan['selected_activities']) ?? [],
+    selected_ticket: (raw.selected_ticket as TripPlan['selected_ticket']) ?? null,
+    customer_segment: (raw.customer_segment as TripPlan['customer_segment']) ?? 'b2c',
     api_errors: (raw.api_errors as string[]) ?? [],
   } as TripPlan;
+}
+
+async function persistAssistantTurn(
+  conversationId: string,
+  content: string,
+  toolCalls: unknown[],
+): Promise<void> {
+  await conversationService.appendMessage(conversationId, {
+    role: 'assistant',
+    content,
+    tool_calls: toolCalls,
+  });
+  await conversationService.compactRollingSummary(conversationId);
 }
 
 function emitPlanCards(
@@ -81,8 +108,8 @@ function emitPlanCards(
   followUp?: ReturnType<typeof detectFollowUpIntent>,
 ): boolean {
   const tools = mode === 'followup' && followUp
-    ? buildFollowUpToolsFromPlan(plan, followUp)
-    : buildDisplayToolsFromPlan(plan);
+    ? buildFollowUpToolsFromPlan(plan, followUp, pricingService)
+    : buildDisplayToolsFromPlan(plan, pricingService);
 
   if (tools.length === 0) return false;
   for (const tool of tools) {
@@ -100,15 +127,25 @@ async function executeBookingTool(
   conversationId: string | undefined,
   toolName: string,
   args: Record<string, unknown>,
+  plan: TripPlan,
 ): Promise<{ success: boolean; data: Record<string, unknown> }> {
   try {
     switch (toolName) {
       case 'create_package': {
         const result = await packageService.createPackage(userId, {
-          destination: args.destination as string,
-          nights: args.nights as number,
-          people: args.people as number,
+          destination: (args.destination as string) || plan.destination || 'trip',
+          nights: (args.nights as number) || plan.nights || 3,
+          people: (args.people as number) || plan.travelers || 2,
         });
+        const packageLines = await planToPackageItems(plan, { curatedListings: curatedListingsService });
+        for (const line of packageLines) {
+          await attachBrokerMetadataToOption(line.option_id, line.broker);
+          await packageService.addItem(result.package_id, {
+            option_id: line.option_id,
+            quantity: line.quantity,
+            selected_date: line.selected_date,
+          });
+        }
         if (conversationId) {
           await conversationService.linkPackage(conversationId, result.package_id);
           await conversationService.updateStatus(conversationId, 'package_created');
@@ -260,15 +297,6 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
   
   const conversationId = req.body.conversation_id as string | undefined;
 
-  let conversationHistory: ChatMessage[] = Array.isArray(req.body.conversation_history)
-    ? req.body.conversation_history.filter(
-        (entry: ChatMessage) =>
-          entry.role &&
-          ['user', 'assistant', 'system'].includes(entry.role) &&
-          typeof entry.content === 'string',
-      )
-    : [];
-
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache',
@@ -280,20 +308,40 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
   req.on('close', () => { clientDisconnected = true; });
 
   const userId = req.headers['x-user-id'] as string;
+  const cacheKey = conversationId
+    ? `ai:stream:${conversationId}:${createHash('sha256').update(message).digest('hex').slice(0, 16)}`
+    : null;
 
   try {
+    await pricingService.ensureRulesLoaded();
+
     if (conversationId) {
-      const userMessageCount = await conversationService.getMessageCount(conversationId, 'user');
-      if (userMessageCount >= 20) {
-        res.status(403).json({ message: 'You have reached the maximum of 20 messages for this trip. Please upgrade your plan to continue.' });
-        return;
-      }
+      await contextBuilder.assertConversationOwnership(conversationId, userId);
+      await conversationService.appendMessage(conversationId, { role: 'user', content: message });
     }
 
-    const cacheKey = `ai_response:v4:${crypto.createHash('sha256').update(JSON.stringify({ message, history: conversationHistory, conversationId })).digest('hex')}`;
+    let conversationHistory: ChatMessage[] = [];
+    if (conversationId) {
+      const rawPlanForCtx = await conversationService.getPlanData(conversationId);
+      const planForCtx = parseStoredPlan(rawPlanForCtx);
+      const brokerCtx = await contextBuilder.buildBrokerContext({
+        userId,
+        userEmail: req.headers['x-user-email'] as string,
+        conversationId,
+        planSummary: tripPlanService.buildPlanSummary(planForCtx),
+        plan: planForCtx,
+      });
+      conversationHistory = contextBuilder.contextToHistory(brokerCtx);
+    } else if (Array.isArray(req.body.conversation_history)) {
+      conversationHistory = req.body.conversation_history.filter(
+        (entry: ChatMessage) =>
+          entry.role &&
+          ['user', 'assistant', 'system'].includes(entry.role) &&
+          typeof entry.content === 'string',
+      );
+    }
 
     const tripIntent = parseTripIntentFromHistory(conversationHistory, message);
-    const followUpIntent = detectFollowUpIntent(message);
     let activePlan: TripPlan = emptyTripPlan();
 
     if (conversationId) {
@@ -301,22 +349,57 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
       activePlan = parseStoredPlan(rawPlan);
     }
 
+    const brokerAction = routeBrokerFlow(message, conversationHistory, activePlan);
+
     if (tripIntent) {
       activePlan = await tripPlanService.ensureFreshPlan(activePlan, tripIntent);
+      activePlan.customer_segment =
+        (await contextBuilder.getTravelProfile(userId))?.customer_segment ?? 'b2c';
       if (conversationId) {
         await conversationService.savePlanData(conversationId, activePlan as unknown as Record<string, unknown>);
+        if (tripIntent.destination) {
+          await contextBuilder.upsertDestinationHint(userId, tripIntent.destination);
+        }
       }
 
-      if (followUpIntent && !parseTripIntent(message)) {
+      if (brokerAction.type === 'followup_cards' && brokerAction.followUp) {
         const events: StreamEvent[] = [];
         const write = (event: StreamEvent) => {
           events.push(event);
           writeSSE(res, event);
         };
-        const intro = followUpIntroText(followUpIntent, activePlan);
-        write({ type: 'text_delta', data: { text: intro + (planDataGapMessage(activePlan) || '') } });
-        emitPlanCards(activePlan, write, 'followup', followUpIntent);
+        const intro = followUpIntroText(brokerAction.followUp, activePlan);
+        const introText = intro + (planDataGapMessage(activePlan) || '');
+        write({ type: 'text_delta', data: { text: introText } });
+        emitPlanCards(activePlan, write, 'followup', brokerAction.followUp);
         write({ type: 'done', data: {} });
+        if (conversationId) {
+          await persistAssistantTurn(
+            conversationId,
+            introText,
+            events.filter((e) => e.type === 'tool_call').map((e) => e.data),
+          );
+        }
+        return;
+      }
+
+      if (brokerAction.type === 'full_plan_cards') {
+        const events: StreamEvent[] = [];
+        const write = (event: StreamEvent) => {
+          events.push(event);
+          writeSSE(res, event);
+        };
+        const intro = brokerAction.intro + (planDataGapMessage(activePlan) || '');
+        write({ type: 'text_delta', data: { text: intro } });
+        emitPlanCards(activePlan, write, 'full');
+        write({ type: 'done', data: {} });
+        if (conversationId) {
+          await persistAssistantTurn(
+            conversationId,
+            intro,
+            events.filter((e) => e.type === 'tool_call').map((e) => e.data),
+          );
+        }
         return;
       }
 
@@ -324,7 +407,10 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
         ...conversationHistory,
         {
           role: 'system',
-          content: `## Current Trip Plan (live data + user selections)\n${tripPlanService.buildPlanSummary(activePlan)}\n\nYou are a human travel agent. Be concise. Never say you are fetching data. Interactive cards show live options — tell the user to tap cards to select hotels, activities, and routes. When they select, the plan updates automatically.`,
+          content: buildBrokerSystemBlock({
+            planSummary: tripPlanService.buildPlanSummary(activePlan),
+            bookingStage: 'planning',
+          }),
         },
       ];
     }
@@ -376,6 +462,7 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
               conversationId,
               toolData.name,
               toolData.arguments,
+              workingPlan,
             );
             interceptSSE({
               type: 'tool_result',
@@ -444,13 +531,26 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
       );
     }
 
-    const { events, hasBookingTools, hasDisplayTools } = await streamWithRoundtrip(
+    const { events, hasBookingTools, hasDisplayTools, plan: finalPlan } = await streamWithRoundtrip(
       message,
       conversationHistory,
       activePlan,
     );
 
-    if (!hasBookingTools && hasDisplayTools && events.length > 0 && !clientDisconnected) {
+    if (conversationId && events.length > 0) {
+      const rawText = events
+        .filter((e) => e.type === 'text_delta')
+        .map((e) => (e.data as { text: string }).text)
+        .join('');
+      const guarded = guardAssistantResponse(rawText, finalPlan);
+      await persistAssistantTurn(
+        conversationId,
+        guarded.text || '(Responded with interactive cards)',
+        events.filter((e) => e.type === 'tool_call').map((e) => e.data),
+      );
+    }
+
+    if (!hasBookingTools && hasDisplayTools && events.length > 0 && !clientDisconnected && cacheKey) {
       try {
         await redisClient.setEx(cacheKey, 3600, JSON.stringify(events));
       } catch (err) {

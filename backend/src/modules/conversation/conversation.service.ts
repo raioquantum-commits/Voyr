@@ -78,6 +78,7 @@ export interface ConversationService {
   deleteConversation(conversationId: string): Promise<void>;
   getPlanData(conversationId: string): Promise<Record<string, unknown>>;
   savePlanData(conversationId: string, plan: Record<string, unknown>): Promise<void>;
+  compactRollingSummary(conversationId: string): Promise<void>;
 }
 
 
@@ -248,6 +249,36 @@ export function createConversationService(): ConversationService {
       await query(
         `UPDATE conversations SET plan_data = $1, updated_at = now() WHERE id = $2`,
         [JSON.stringify(plan), conversationId],
+      );
+    },
+
+    async compactRollingSummary(conversationId: string): Promise<void> {
+      const count = await this.getMessageCount(conversationId);
+      if (count <= 24) return;
+
+      const oldest = await queryRows<{ id: string; role: string; content: string }>(
+        `SELECT id, role, content FROM conversation_messages
+         WHERE conversation_id = $1 ORDER BY created_at ASC LIMIT 8`,
+        [conversationId],
+      );
+      if (oldest.length === 0) return;
+
+      const chunk = oldest
+        .map((m) => `${m.role}: ${m.content.replace(/\s+/g, ' ').slice(0, 160)}`)
+        .join('\n');
+
+      await query(
+        `UPDATE conversations SET
+          rolling_summary = trim(both E'\\n' from concat(COALESCE(rolling_summary, ''), E'\\n', $1)),
+          updated_at = now()
+         WHERE id = $2`,
+        [chunk, conversationId],
+      );
+
+      const ids = oldest.map((m) => m.id);
+      await query(
+        `DELETE FROM conversation_messages WHERE id = ANY($1::uuid[])`,
+        [ids],
       );
     },
   };

@@ -51,6 +51,19 @@ export interface DocumentJob {
   status: string;
 }
 
+export interface BookingFulfillmentRow {
+  id: string;
+  booking_id: string;
+  supply_source: string;
+  supply_product: string;
+  fulfillment_status: string;
+  settlement_status: string;
+  sell_amount: number;
+  cost_amount: number;
+  currency: string;
+  created_at: string;
+}
+
 export interface AdminOpsService {
   getActiveBookings(): Promise<Booking[]>;
   getFailedPayments(): Promise<Payment[]>;
@@ -58,6 +71,8 @@ export interface AdminOpsService {
   getSupplierPending(): Promise<Booking[]>;
   getDocumentFailures(): Promise<DocumentJob[]>;
   getRefundRequests(): Promise<Booking[]>;
+  getPendingFulfillments(): Promise<BookingFulfillmentRow[]>;
+  updateFulfillmentStatus(id: string, status: string, settlementStatus?: string): Promise<void>;
 }
 
 
@@ -158,6 +173,25 @@ export function createAdminOpsService(): AdminOpsService {
       );
       logger.info('Refund requests fetched', { count: bookings.length });
       return bookings;
+    },
+
+    async getPendingFulfillments(): Promise<BookingFulfillmentRow[]> {
+      return queryRows<BookingFulfillmentRow>(
+        `SELECT id, booking_id, supply_source, supply_product, fulfillment_status,
+                settlement_status, sell_amount, cost_amount, currency, created_at
+         FROM booking_fulfillments
+         WHERE fulfillment_status NOT IN ('confirmed', 'cancelled')
+         ORDER BY created_at DESC
+         LIMIT 100`,
+      );
+    },
+
+    async updateFulfillmentStatus(id: string, status: string, settlementStatus?: string): Promise<void> {
+      const { createFulfillmentService } = await import('../fulfillment/fulfillment.service.js');
+      await createFulfillmentService().updateStatus(id, {
+        fulfillment_status: status,
+        settlement_status: settlementStatus,
+      });
     },
   };
 }

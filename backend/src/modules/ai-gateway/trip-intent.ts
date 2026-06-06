@@ -68,7 +68,7 @@ export function parseTripIntent(message: string): TripIntent | null {
   return buildTripIntent(destination, message);
 }
 
-export type FollowUpIntent = 'activities' | 'hotels' | 'budget' | 'itinerary' | 'flights' | null;
+export type FollowUpIntent = 'activities' | 'hotels' | 'budget' | 'itinerary' | 'flights' | 'tickets' | null;
 
 export function detectFollowUpIntent(message: string): FollowUpIntent {
   const lower = message.toLowerCase();
@@ -80,6 +80,9 @@ export function detectFollowUpIntent(message: string): FollowUpIntent {
   }
   if (/flight|airline|route|fly to|flying/.test(lower)) {
     return 'flights';
+  }
+  if (/ticket|event|concert|show|match/.test(lower)) {
+    return 'tickets';
   }
   if (/budget|cost|price|how much|breakdown/.test(lower)) {
     return 'budget';

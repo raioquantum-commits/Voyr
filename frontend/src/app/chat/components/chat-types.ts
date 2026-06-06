@@ -18,6 +18,31 @@ export interface TripState {
   budget_items: { category: string; amount: number }[];
 }
 
+export interface PlanSelections {
+  hotel: { id: string; name: string } | null;
+  activities: { id: string; name: string }[];
+  flight: { id: string; label: string } | null;
+  ticket: { id: string; name: string } | null;
+}
+
+export const EMPTY_PLAN_SELECTIONS: PlanSelections = {
+  hotel: null,
+  activities: [],
+  flight: null,
+  ticket: null,
+};
+
+export interface SelectedPlanIds {
+  hotel?: string;
+  activities: string[];
+  flight?: string;
+  ticket?: string;
+}
+
+export const EMPTY_SELECTED_IDS: SelectedPlanIds = {
+  activities: [],
+};
+
 // ─── Shared constants ─────────────────────────────────────────────────
 
 /** Currency-aware price formatter. INR gets Indian number formatting. */
