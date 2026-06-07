@@ -1,5 +1,5 @@
 import type { MakcorpsService } from '../makcorps/makcorps.service.js';
-import { parsePrice } from '../trip-plan/trip-plan.utils.js';
+import { parsePrice } from '../../utils/format.js';
 import type { GeoapifyService } from '../geoapify/geoapify.service.js';
 import type { AviationStackService } from '../aviation-stack/aviation-stack.service.js';
 import type { CuratedListingsService } from '../curated-listings/curated-listings.service.js';
@@ -162,7 +162,6 @@ export function createCuratedListingAdapter(curated: CuratedListingsService): Tr
   };
 }
 
-/** Stub for future Riya Connect integration. */
 export function createRiyaConnectAdapter(): TravelSupplyAdapter {
   return {
     id: 'riya_connect',

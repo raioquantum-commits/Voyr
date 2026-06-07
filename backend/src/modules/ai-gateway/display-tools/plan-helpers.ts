@@ -1,7 +1,7 @@
 import type { GeoapifyPlace } from '../../geoapify/geoapify.service.js';
 import type { CuratedListingSnapshot } from '../../curated-listings/curated-listings.types.js';
 import type { TripPlan } from '../../trip-plan/trip-plan.types.js';
-import { capitalize, parsePrice } from '../../trip-plan/trip-plan.utils.js';
+import { capitalize, parsePrice } from '../../../utils/format.js';
 
 export function categorizeHotel(price: number, rating: number): string {
   if (price >= 200 || rating >= 4.5) return 'Luxury';

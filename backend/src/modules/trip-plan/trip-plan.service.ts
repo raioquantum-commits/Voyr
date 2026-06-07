@@ -2,23 +2,20 @@ import type { MakcorpsService } from '../makcorps/makcorps.service.js';
 import type { GeoapifyService } from '../geoapify/geoapify.service.js';
 import type { AviationStackService } from '../aviation-stack/aviation-stack.service.js';
 import type { Route } from '../aviation-stack/aviation-stack.service.js';
-import type { TripIntent } from '../ai-gateway/trip-intent.js';
 import type { CuratedListingsService } from '../curated-listings/curated-listings.service.js';
-import type { PricingService } from '../pricing/pricing.service.js';
 import type { CuratedListingSnapshot } from '../curated-listings/curated-listings.types.js';
+import { createLogger } from '../../infra/logger.js';
 import { redisClient } from '../../infra/redis.js';
 import { createTravelSupplyRegistry, type TravelSupplyRegistry } from '../travel-supply/index.js';
-import {
-  buildDisplayToolsFromPlan,
-  buildFollowUpToolsFromPlan,
-  type DisplayToolCall,
-} from '../ai-gateway/display-tools-builder.js';
+import type { TripIntent } from './trip-intent.types.js';
 import {
   emptyTripPlan,
   type PlanSelectionRequest,
   type TripPlan,
 } from './trip-plan.types.js';
 import { getTripDates, parsePrice } from './trip-plan.utils.js';
+
+const logger = createLogger('trip-plan');
 
 /** Primary airport IATA for Makcorps/Aviation Stack routing (real reference data, not mock content). */
 export const DESTINATION_AIRPORT_IATA: Record<string, string> = {
@@ -42,7 +39,6 @@ export interface TripPlanServiceDeps {
   geoapify: GeoapifyService;
   aviationStack: AviationStackService;
   curatedListings: CuratedListingsService;
-  pricing: PricingService;
 }
 
 function getTripDatesForPlan(nights: number): { checkin: string; checkout: string } {
@@ -93,18 +89,19 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
     curatedListings: deps.curatedListings,
   });
 
+  /** Redis cache is optional — read/write failures fall through to the live loader. */
   async function fetchCachedLiveSlice<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
     try {
       const cached = await redisClient.get(key);
       if (cached) return JSON.parse(cached) as T;
-    } catch {
-      /* cache optional */
+    } catch (err) {
+      logger.warn('Redis cache read failed', { key, error: (err as Error).message });
     }
     const value = await loader();
     try {
       await redisClient.setEx(key, ttlSeconds, JSON.stringify(value));
-    } catch {
-      /* cache optional */
+    } catch (err) {
+      logger.warn('Redis cache write failed', { key, error: (err as Error).message });
     }
     return value;
   }
@@ -309,12 +306,6 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
     fetchLiveData,
     applySelection,
     buildPlanSummary,
-    buildDisplayTools(plan: TripPlan): DisplayToolCall[] {
-      return buildDisplayToolsFromPlan(plan, deps.pricing);
-    },
-    buildFollowUpTools(plan: TripPlan, followUp: 'activities' | 'hotels' | 'budget' | 'itinerary' | 'flights' | 'tickets'): DisplayToolCall[] {
-      return buildFollowUpToolsFromPlan(plan, followUp, deps.pricing);
-    },
     hotelFromMakcorps,
     activityFromPlace,
     selectionConfirmationMessage(plan: TripPlan, selection: PlanSelectionRequest): string {

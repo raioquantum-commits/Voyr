@@ -36,17 +36,12 @@ export const KNOWN_DESTINATIONS: Record<string, KnownDestination> = {
   hanoi: { cityid: '129148', country: 'Vietnam', keywords: ['hanoi', 'vietnam'] },
 };
 
+import type { FollowUpIntent, TripIntent } from '../trip-plan/trip-intent.types.js';
+
+export type { FollowUpIntent, TripIntent } from '../trip-plan/trip-intent.types.js';
+
 export interface DetectedDestination {
   name: string;
-  cityid?: string;
-  country?: string;
-}
-
-export interface TripIntent {
-  destination: string;
-  nights: number;
-  days: number;
-  travelers: number;
   cityid?: string;
   country?: string;
 }
@@ -67,8 +62,6 @@ export function parseTripIntent(message: string): TripIntent | null {
 
   return buildTripIntent(destination, message);
 }
-
-export type FollowUpIntent = 'activities' | 'hotels' | 'budget' | 'itinerary' | 'flights' | 'tickets' | null;
 
 export function detectFollowUpIntent(message: string): FollowUpIntent {
   const lower = message.toLowerCase();

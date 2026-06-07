@@ -4,14 +4,14 @@ import { createConversationService } from '../conversation/conversation.service.
 import { createContextBuilderService } from '../conversation/context-builder.service.js';
 import { requireString } from '../../infra/validation.js';
 import { ValidationError } from '../../infra/error-handler.js';
+import { buildDisplayToolsFromPlan } from '../ai-gateway/display-tools-builder.js';
 import { createDefaultTripPlanModule } from './trip-plan.factory.js';
 import { parsePlanSelection } from './plan-selection.js';
-import { parseTripPlan } from './trip-plan.parse.js';
 
 const router = Router({ mergeParams: true });
 const conversationService = createConversationService();
 const contextBuilder = createContextBuilderService();
-const { tripPlanService } = createDefaultTripPlanModule();
+const { tripPlanService, pricing } = createDefaultTripPlanModule();
 
 /**
  * GET /conversations/:id/plan
@@ -21,8 +21,8 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
     const conversationId = requireString(req.params.id, 'id');
     const userId = requireString(req.headers['x-user-id'] as string, 'x-user-id header');
     await contextBuilder.assertConversationOwnership(conversationId, userId);
-    const raw = await conversationService.getPlanData(conversationId);
-    res.status(200).json(parseTripPlan(raw));
+    const plan = await conversationService.getPlanData(conversationId);
+    res.status(200).json(plan);
   } catch (err) {
     next(err);
   }
@@ -39,8 +39,7 @@ router.post('/select', async (req: Request, res: Response, next: NextFunction) =
 
     const selection = parsePlanSelection(req.body);
 
-    const raw = await conversationService.getPlanData(conversationId);
-    let plan = parseTripPlan(raw);
+    let plan = await conversationService.getPlanData(conversationId);
     if (!plan.destination) {
       throw new ValidationError('No active trip plan for this conversation yet');
     }
@@ -50,7 +49,7 @@ router.post('/select', async (req: Request, res: Response, next: NextFunction) =
     await conversationService.savePlanData(conversationId, plan);
 
     const message = tripPlanService.selectionConfirmationMessage(plan, selection);
-    const tool_calls = tripPlanService.buildDisplayTools(plan);
+    const tool_calls = buildDisplayToolsFromPlan(plan, pricing);
 
     const assistantMessage = await conversationService.appendMessage(conversationId, {
       role: 'assistant',
