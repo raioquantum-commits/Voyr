@@ -23,7 +23,7 @@ const DESTINATION_CODES: { code: string; names: string[] }[] = [
   { code: "NP", names: ["nepal"] },
 ];
 
-export function resolveDestinationCode(destination: string | null): string | null {
+function resolveDestinationCode(destination: string | null): string | null {
   if (!destination) return null;
   const normalized = destination.trim().toLowerCase();
   if (/^[a-z]{2}$/i.test(normalized)) return normalized.toUpperCase();

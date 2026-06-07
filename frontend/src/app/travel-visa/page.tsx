@@ -21,7 +21,6 @@ import { useApi } from "../auth/context";
 
 import type { VisaStatus, VisaCheckResponse } from "@/types/visa";
 
-// ─── Animation stagger helper ────────────────────────────────────────────
 const ANIMATION_BASE = 400;
 const ANIMATION_STEP = 100;
 function stagger(delays: number, offset = 0): string {

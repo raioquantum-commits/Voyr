@@ -7,7 +7,7 @@ const ACCESS_TOKEN_KEY = "tripora_access_token";
  * Get the current user ID from localStorage.
  * Returns null if not authenticated or running server-side.
  */
-export function getUserId(): string | null {
+function getUserId(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem(USER_ID_KEY);
 }
