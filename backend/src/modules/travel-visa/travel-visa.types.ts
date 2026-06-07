@@ -1,9 +1,9 @@
-/**
+﻿/**
  * Travel Visa Types
  *
- * Re-exported from @tripora/shared — the canonical source of truth.
+ * Re-exported from @voyr/shared — the canonical source of truth.
  * This file remains for backward compatibility with existing imports.
- * New code should import directly from '@tripora/shared'.
+ * New code should import directly from '@voyr/shared'.
  */
 
 export {
@@ -19,4 +19,4 @@ export {
   VISA_STATUS_LABELS,
   VISA_STATUS_COLORS,
 
-} from '@tripora/shared';
+} from '@voyr/shared';

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -80,9 +80,9 @@ export default function AppShell({
       <aside className="flex h-screen w-[260px] shrink-0 flex-col border-r border-slate-200 bg-white px-5 py-6">
         {/* Logo */}
         <Link href="/" className="mb-8 flex items-center gap-2.5">
-          <img src="/images/Tripora-logo.png" alt="Tripora" className="h-11 w-auto" />
+          <img src="/images/Voyr-logo.png" alt="Voyr" className="h-11 w-auto" />
           <div>
-            <div className="text-lg font-bold leading-none text-slate-950">Tripora</div>
+            <div className="text-lg font-bold leading-none text-slate-950">Voyr</div>
             <div className="mt-0.5 text-[10px] font-medium text-slate-400">AI Travel Planner</div>
           </div>
         </Link>

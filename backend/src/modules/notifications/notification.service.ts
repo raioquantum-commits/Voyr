@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Notification Service — Email delivery for booking documents.
  * Triggered when a booking reaches DOCUMENTS_GENERATED.
  */
@@ -173,7 +173,7 @@ export function createNotificationService(emailClient?: EmailClient): Notificati
           .map((doc) => `<li><a href="${doc.file_url}">${formatDocumentType(doc.type)}</a></li>`)
           .join('\n');
 
-        const subject = `Your Tripora Travel Documents Are Ready`;
+        const subject = `Your Voyr Travel Documents Are Ready`;
         const htmlBody = `
           <h2>Your Travel Documents</h2>
           <p>Great news! Your booking documents are ready for download.</p>
@@ -186,7 +186,7 @@ export function createNotificationService(emailClient?: EmailClient): Notificati
           <p>If you have any questions, our support team is available 24/7.</p>
           <br/>
           <p>Happy travels!</p>
-          <p>— The Tripora Team</p>
+          <p>— The Voyr Team</p>
         `;
 
         const attachments = documents.map((doc) => ({

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { PiXBold, PiSignInFill } from "react-icons/pi";
@@ -37,7 +37,7 @@ export default function LoginPromptModal({
           </button>
         </div>
         <p className="mt-2 text-sm text-slate-500">
-          Create an account or sign in to chat with Tripora AI, save your itinerary, and book trips.
+          Create an account or sign in to chat with Voyr AI, save your itinerary, and book trips.
         </p>
         <div className="mt-6 flex gap-3">
           <Link

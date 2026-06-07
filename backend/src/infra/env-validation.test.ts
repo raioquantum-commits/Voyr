@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+﻿import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { validateProductionEnvironment } from './env-validation.js';
 
 describe('validateProductionEnvironment', () => {
@@ -21,7 +21,7 @@ describe('validateProductionEnvironment', () => {
   it('throws when CORS_ORIGIN is * in production', () => {
     process.env.NODE_ENV = 'production';
     process.env.JWT_SECRET = 'prod-secret';
-    process.env.DATABASE_URL = 'postgresql://localhost/tripora';
+    process.env.DATABASE_URL = 'postgresql://localhost/voyr';
     process.env.RESEND_API_KEY = 're_test';
     process.env.CORS_ORIGIN = '*';
     process.env.FRONTEND_URL = 'https://example.com';
@@ -36,7 +36,7 @@ describe('validateProductionEnvironment', () => {
   it('throws when required secrets are missing in production', () => {
     process.env.NODE_ENV = 'production';
     process.env.JWT_SECRET = 'prod-secret';
-    process.env.DATABASE_URL = 'postgresql://localhost/tripora';
+    process.env.DATABASE_URL = 'postgresql://localhost/voyr';
     process.env.RESEND_API_KEY = 're_test';
     process.env.CORS_ORIGIN = 'https://example.com';
     process.env.FRONTEND_URL = 'https://example.com';

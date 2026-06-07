@@ -1,16 +1,16 @@
-version: "3.9"
+﻿version: "3.9"
 
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: tripora-postgres
+    container_name: voyr-postgres
     restart: unless-stopped
     ports:
       - "5432:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: tripora
+      POSTGRES_DB: voyr
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -22,14 +22,14 @@ services:
   backend:
     build:
       context: ./backend
-    container_name: tripora-backend
+    container_name: voyr-backend
     restart: unless-stopped
     ports:
       - "3001:3001"
     environment:
       NODE_ENV: development
       PORT: "3001"
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tripora
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/voyr
       CORS_ORIGIN: "*"
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-production}
       # AI Provider
@@ -44,7 +44,7 @@ services:
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-stripe}
       # Email
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      EMAIL_FROM: ${EMAIL_FROM:-Tripora <noreply@tripora.com>}
+      EMAIL_FROM: ${EMAIL_FROM:-Voyr <noreply@voyr.com>}
       # Database pool
       DB_POOL_MAX: "20"
       DB_IDLE_TIMEOUT: "30000"

@@ -1,7 +1,7 @@
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
+﻿export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
-const USER_ID_KEY = "tripora_user_id";
-const ACCESS_TOKEN_KEY = "tripora_access_token";
+const USER_ID_KEY = "voyr_user_id";
+const ACCESS_TOKEN_KEY = "voyr_access_token";
 
 /**
  * Get the current user ID from localStorage.

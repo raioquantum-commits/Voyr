@@ -1,4 +1,4 @@
-import { createLogger } from '../../infra/index.js';
+﻿import { createLogger } from '../../infra/index.js';
 import type { CuratedListingsService } from '../curated-listings/curated-listings.service.js';
 import { createConversationService } from '../conversation/conversation.service.js';
 import { createPackageService } from '../package/package.service.js';
@@ -52,8 +52,8 @@ export async function executeBookingTool(
             data: {
               error: 'cannot_create_package_yet',
               message:
-                'Your selections need Tripora curated listings linked to inventory before we can build a package. '
-                + 'Please choose Tripora Pick options or ask your broker to link inventory.',
+                'Your selections need Voyr curated listings linked to inventory before we can build a package. '
+                + 'Please choose Voyr Pick options or ask your broker to link inventory.',
               skipped: packageResult.skipped,
             },
           };

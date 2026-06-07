@@ -1,4 +1,4 @@
-# Development Setup
+﻿# Development Setup
 
 ## Prerequisites
 
@@ -13,8 +13,8 @@
 ## Quick Start
 
 ```bash
-git clone https://github.com/AryanSaxenaa/Tripora-Travel-Ops.git
-cd Tripora-Travel-Ops
+git clone https://github.com/AryanSaxenaa/Voyr-Travel-Ops.git
+cd Voyr-Travel-Ops
 npm install
 
 cp backend/.env.example backend/.env
@@ -51,15 +51,15 @@ Or use the **session pooler** URL (port 6543) from the Supabase dashboard.
 
 ```bash
 docker run -d \
-  --name tripora-postgres \
+  --name voyr-postgres \
   -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=tripora \
+  -e POSTGRES_DB=voyr \
   -p 5432:5432 \
   postgres:16-alpine
 ```
 
 ```env
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/tripora
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/voyr
 DB_SSL=false
 ```
 
@@ -83,23 +83,23 @@ npm run db:verify
 
 ### Backend (`backend/.env`)
 
-| Variable                 | Required          | Description                            |
-| ------------------------ | ----------------- | -------------------------------------- |
-| `DATABASE_URL`           | Yes               | Supabase or local Postgres             |
-| `DB_SSL`                 | Yes for Supabase  | `true` for Supabase                    |
-| `JWT_SECRET`             | Yes               | Must match `gateway/.dev.vars`         |
-| `REDIS_URL`              | Yes               | Redis connection string                |
-| `AI_PROVIDER`            | No                | Default `deepseek`                     |
-| `DEEPSEEK_API_KEY`       | Yes (default)     | DeepSeek API key                       |
-| `RESEND_API_KEY`         | For OTP email     | Resend API key                         |
-| `EMAIL_FROM`             | For email         | e.g. `Tripora <onboarding@resend.dev>` |
-| `PAYMENT_MODE`           | No                | Default `mock`                         |
-| `MAKCORPS_API_KEY`       | Prod chat hotels  | Makcorps hotel search                  |
-| `GEOAPIFY_API_KEY`       | Prod chat places  | Geoapify activities / geocoding        |
-| `AVIATION_STACK_API_KEY` | Prod chat flights | Aviation Stack routes                  |
-| `ADMIN_EMAILS`           | For admin UI      | Comma-separated allowlist              |
-| `FRONTEND_URL`           | Prod              | Payment return URL base                |
-| `CORS_ORIGIN`            | Prod              | Must match frontend origin             |
+| Variable                 | Required          | Description                         |
+| ------------------------ | ----------------- | ----------------------------------- |
+| `DATABASE_URL`           | Yes               | Supabase or local Postgres          |
+| `DB_SSL`                 | Yes for Supabase  | `true` for Supabase                 |
+| `JWT_SECRET`             | Yes               | Must match `gateway/.dev.vars`      |
+| `REDIS_URL`              | Yes               | Redis connection string             |
+| `AI_PROVIDER`            | No                | Default `deepseek`                  |
+| `DEEPSEEK_API_KEY`       | Yes (default)     | DeepSeek API key                    |
+| `RESEND_API_KEY`         | For OTP email     | Resend API key                      |
+| `EMAIL_FROM`             | For email         | e.g. `Voyr <onboarding@resend.dev>` |
+| `PAYMENT_MODE`           | No                | Default `mock`                      |
+| `MAKCORPS_API_KEY`       | Prod chat hotels  | Makcorps hotel search               |
+| `GEOAPIFY_API_KEY`       | Prod chat places  | Geoapify activities / geocoding     |
+| `AVIATION_STACK_API_KEY` | Prod chat flights | Aviation Stack routes               |
+| `ADMIN_EMAILS`           | For admin UI      | Comma-separated allowlist           |
+| `FRONTEND_URL`           | Prod              | Payment return URL base             |
+| `CORS_ORIGIN`            | Prod              | Must match frontend origin          |
 
 Full list: `backend/.env.example`.
 

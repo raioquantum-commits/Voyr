@@ -1,4 +1,4 @@
-# Travel Visa Assistant — Tasks & Status
+﻿# Travel Visa Assistant — Tasks & Status
 
 ## Phase 1: Core Functionality ✅
 
@@ -58,7 +58,7 @@
 
 ```bash
 cd backend
-DATABASE_URL='postgresql://postgres:postgres@localhost:5432/tripora'
+DATABASE_URL='postgresql://postgres:postgres@localhost:5432/voyr'
 npx vitest run src/modules/travel-visa/
 ```
 

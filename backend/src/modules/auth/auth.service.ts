@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Auth Service — Email OTP login, JWT access tokens, refresh tokens.
  *
  * Implements the AuthService interface from the design document.
@@ -129,7 +129,7 @@ async function sendOtpEmail(email: string, otp: string): Promise<void> {
     body: JSON.stringify({
       from: getResendFromAddress(),
       to: [email],
-      subject: 'Your Tripora Login Code',
+      subject: 'Your Voyr Login Code',
       html: `<p>Your verification code is: <strong>${otp}</strong></p><p>This code expires in ${OTP_EXPIRY_MINUTES} minutes.</p>`,
     }),
   });

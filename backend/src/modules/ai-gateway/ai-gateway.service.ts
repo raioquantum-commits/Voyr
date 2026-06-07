@@ -1,4 +1,4 @@
-/**
+﻿/**
  * AI Gateway Service — Content enrichment and recommendations.
  * Assistive only — not used for pricing, availability, or booking confirmation.
  * Streaming chat with tool calling lives in ai-stream.service.ts.
@@ -165,8 +165,8 @@ async function callOpenRouter(
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${config.apiKey}`,
-      'HTTP-Referer': 'https://tripora.com',
-      'X-Title': 'Tripora',
+      'HTTP-Referer': 'https://voyr.com',
+      'X-Title': 'Voyr',
     },
     body: JSON.stringify({
       model: config.model,
@@ -191,7 +191,7 @@ async function callOpenRouter(
   return data.choices[0]?.message?.content || '';
 }
 
-const CONTENT_ENRICHMENT_PROMPT = `You are a content enrichment service for Tripora, an AI travel planning platform.
+const CONTENT_ENRICHMENT_PROMPT = `You are a content enrichment service for Voyr, an AI travel planning platform.
 Provide rich content about the given destination.
 
 Return a JSON object with these fields:
@@ -199,14 +199,14 @@ Return a JSON object with these fields:
 - description: string (2-3 paragraph description of the destination)
 - highlights: string[] (top 5-8 things to do/see)
 - best_time_to_visit: string (e.g., "November to March for dry season")
-- image_urls: string[] (placeholder URLs like "https://images.tripora.com/destinations/{destination}/{n}.jpg")
+- image_urls: string[] (placeholder URLs like "https://images.voyr.com/destinations/{destination}/{n}.jpg")
 - local_tips: string[] (3-5 local tips for travelers)
 
 IMPORTANT: You are assistive only. This is informational content, not pricing or availability data.
 
 Return ONLY valid JSON, no additional text.`;
 
-const RECOMMENDATIONS_PROMPT = `You are a travel recommendation engine for Tripora, an AI travel planning platform.
+const RECOMMENDATIONS_PROMPT = `You are a travel recommendation engine for Voyr, an AI travel planning platform.
 Based on the user's preferences, suggest personalized travel destinations.
 
 Return a JSON array of recommendation objects, each with:
@@ -214,7 +214,7 @@ Return a JSON array of recommendation objects, each with:
 - reason: string (why this destination matches their preferences)
 - estimated_budget: number (rough estimate, not a binding price)
 - trip_type: string[] (e.g., ["beach", "luxury"])
-- image_url: string (placeholder URL like "https://images.tripora.com/destinations/{destination}/cover.jpg")
+- image_url: string (placeholder URL like "https://images.voyr.com/destinations/{destination}/cover.jpg")
 
 Provide 3-5 recommendations. IMPORTANT: You are assistive only. Estimated budgets are rough guides, not binding prices.
 
@@ -292,7 +292,7 @@ export function createAIGatewayService(): AIGatewayService {
           reason: rec.reason || '',
           estimated_budget: rec.estimated_budget || 0,
           trip_type: Array.isArray(rec.trip_type) ? rec.trip_type : [],
-          image_url: rec.image_url || `https://images.tripora.com/destinations/${rec.destination}/cover.jpg`,
+          image_url: rec.image_url || `https://images.voyr.com/destinations/${rec.destination}/cover.jpg`,
         }));
 
         logger.info('Recommendations generated', {

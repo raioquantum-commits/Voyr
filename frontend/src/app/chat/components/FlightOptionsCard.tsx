@@ -1,11 +1,11 @@
-"use client";
+﻿"use client";
 
 import { PiAirplaneTiltFill, PiArrowRightBold } from "react-icons/pi";
 import OptionList from "./cards/OptionList";
 import OptionCardShell from "./cards/OptionCardShell";
 import SelectButton from "./cards/SelectButton";
 import ListingBadge from "./cards/ListingBadge";
-import { optionKey, isTriporaPick, type CuratedOptionMeta } from "./cards/option-utils";
+import { optionKey, isVoyrPick, type CuratedOptionMeta } from "./cards/option-utils";
 
 interface FlightRouteOption extends CuratedOptionMeta {
   route_id: string;
@@ -67,8 +67,8 @@ export default function FlightOptionsCard({
                       <PiArrowRightBold className="h-3.5 w-3.5 text-slate-400" />
                       <span>{route.arrival_iata}</span>
                     </div>
-                    {isTriporaPick(route) && (
-                      <ListingBadge label={route.badges?.[0] || "Tripora Pick"} />
+                    {isVoyrPick(route) && (
+                      <ListingBadge label={route.badges?.[0] || "Voyr Pick"} />
                     )}
                   </div>
                   <p className="mt-0.5 text-sm text-slate-500">

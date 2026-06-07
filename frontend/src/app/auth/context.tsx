@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { getAdminHeaders, resolveApiUrl } from "../lib/api-url";
@@ -25,10 +25,10 @@ interface AuthContextValue extends AuthState {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
-const ACCESS_TOKEN_KEY = "tripora_access_token";
-const REFRESH_TOKEN_KEY = "tripora_refresh_token";
-const USER_KEY = "tripora_user";
-const USER_ID_KEY = "tripora_user_id";
+const ACCESS_TOKEN_KEY = "voyr_access_token";
+const REFRESH_TOKEN_KEY = "voyr_refresh_token";
+const USER_KEY = "voyr_user";
+const USER_ID_KEY = "voyr_user_id";
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   try {

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
@@ -90,7 +90,7 @@ function SharedConversationContent() {
             href="/chat"
             className="mt-6 inline-flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-700"
           >
-            <img src="/images/Tripora-logo.png" alt="Tripora" className="h-5 w-auto" /> Plan Your Own Trip
+            <img src="/images/Voyr-logo.png" alt="Voyr" className="h-5 w-auto" /> Plan Your Own Trip
           </a>
         </div>
       </div>
@@ -114,7 +114,7 @@ function SharedConversationContent() {
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 text-white">
               <PiPaperPlaneRightFill className="h-3.5 w-3.5" />
             </div>
-            <span className="text-base font-bold text-slate-900">Tripora</span>
+            <span className="text-base font-bold text-slate-900">Voyr</span>
           </Link>
           <span className="text-slate-300">|</span>
           <div className="flex items-center gap-2">
@@ -189,7 +189,7 @@ function SharedConversationContent() {
         <p className="text-sm text-slate-500">
           Want to plan your own trip?{" "}
           <a href="/chat" className="font-semibold text-violet-600 hover:text-violet-700">
-            Start chatting with Tripora AI →
+            Start chatting with Voyr AI →
           </a>
         </p>
       </div>

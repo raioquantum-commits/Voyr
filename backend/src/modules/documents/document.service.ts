@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Document Service — Queue-based document generation and R2 upload.
  */
 
@@ -84,7 +84,7 @@ export interface QueueClient {
 
 function createDefaultR2Client(): R2Client {
   const accountId = process.env.R2_ACCOUNT_ID || '';
-  const bucketName = process.env.R2_BUCKET_NAME || 'tripora';
+  const bucketName = process.env.R2_BUCKET_NAME || 'voyr';
   const endpoint = process.env.R2_ENDPOINT?.replace(/\/$/, '');
   const accessKeyId = process.env.R2_ACCESS_KEY_ID || '';
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY || '';
@@ -538,7 +538,7 @@ export function createDocumentService(
 
 /**
  * Generate an invoice PDF buffer using pdfkit.
- * Produces a proper, print-ready PDF with Tripora branding, line items, and pricing summary.
+ * Produces a proper, print-ready PDF with Voyr branding, line items, and pricing summary.
  */
 function generateInvoicePdf(
   booking: { id: string; quote_id: string },
@@ -562,7 +562,7 @@ function generateInvoicePdf(
     doc.on('error', reject);
 
     // ── Branding Header ──
-    doc.fontSize(24).font('Helvetica-Bold').text('TRIPORA', 50, 50);
+    doc.fontSize(24).font('Helvetica-Bold').text('VOYR', 50, 50);
     doc.fontSize(10).font('Helvetica').fillColor('#666')
       .text('Travel Operations • Invoice', 50, 78);
 
@@ -658,7 +658,7 @@ function generateInvoicePdf(
     // ── Footer ──
     doc.fontSize(8).font('Helvetica').fillColor('#999');
     doc.text(
-      'Tripora Travel Operations • Thank you for your business',
+      'Voyr Travel Operations • Thank you for your business',
       50, 780, { align: 'center', width: 495 },
     );
 
@@ -681,7 +681,7 @@ function generateItineraryPdf(
     doc.on('error', reject);
 
     // ── Title ──
-    doc.fontSize(24).font('Helvetica-Bold').text('TRIPORA', 50, 50);
+    doc.fontSize(24).font('Helvetica-Bold').text('VOYR', 50, 50);
     doc.fontSize(10).font('Helvetica').fillColor('#666')
       .text('Travel Itinerary', 50, 78);
     doc.moveTo(50, 100).lineTo(545, 100).strokeColor('#ddd').stroke();
@@ -758,7 +758,7 @@ function generateItineraryPdf(
     // ── Footer ──
     doc.fontSize(8).font('Helvetica').fillColor('#999');
     doc.text(
-      'Tripora Travel Operations • Have a great trip!',
+      'Voyr Travel Operations • Have a great trip!',
       50, 780, { align: 'center', width: 495 },
     );
 
@@ -781,7 +781,7 @@ function generateVoucherPdf(
     doc.on('error', reject);
 
     // ── Title ──
-    doc.fontSize(24).font('Helvetica-Bold').text('TRIPORA', 50, 50);
+    doc.fontSize(24).font('Helvetica-Bold').text('VOYR', 50, 50);
     doc.fontSize(10).font('Helvetica').fillColor('#666')
       .text('Travel Vouchers', 50, 78);
     doc.moveTo(50, 100).lineTo(545, 100).strokeColor('#ddd').stroke();
@@ -832,7 +832,7 @@ function generateVoucherPdf(
     // ── Footer ──
     doc.fontSize(8).font('Helvetica').fillColor('#999');
     doc.text(
-      'Tripora Travel Operations • Present this voucher at check-in',
+      'Voyr Travel Operations • Present this voucher at check-in',
       50, 780, { align: 'center', width: 495 },
     );
 

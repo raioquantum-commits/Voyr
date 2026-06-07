@@ -1,11 +1,11 @@
-/**
+﻿/**
  * AI Stream Service — Streaming chat with tool calling over SSE.
  */
 
 import { createLogger } from '../../infra/index.js';
 import { iterSSEDataLines } from '../../infra/sse-utils.js';
 import type { ChatMessage } from '../conversation/chat.types.js';
-import type { StreamEvent } from '@tripora/shared';
+import type { StreamEvent } from '@voyr/shared';
 import { TOOL_DEFINITIONS } from './tool-definitions.js';
 import { UNIFIED_SYSTEM_PROMPT } from './system-prompt.js';
 import { getAIConfig } from './ai-provider-config.js';
@@ -13,7 +13,7 @@ import type { AIProviderConfig } from './ai-provider-config.js';
 
 const logger = createLogger('ai-stream-service');
 
-export type { StreamEvent, ToolCall, ToolResultData } from '@tripora/shared';
+export type { StreamEvent, ToolCall, ToolResultData } from '@voyr/shared';
 
 function toOpenAITools() {
   return TOOL_DEFINITIONS.map((tool) => ({
@@ -84,8 +84,8 @@ async function streamOpenAI(
     'Authorization': `Bearer ${config.apiKey}`,
   };
   if (config.provider === 'openrouter') {
-    headers['HTTP-Referer'] = 'https://tripora.com';
-    headers['X-Title'] = 'Tripora';
+    headers['HTTP-Referer'] = 'https://voyr.com';
+    headers['X-Title'] = 'Voyr';
   }
 
   const response = await fetch(`${config.baseUrl}/chat/completions`, {

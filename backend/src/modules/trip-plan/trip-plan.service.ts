@@ -1,4 +1,4 @@
-import type { MakcorpsService } from '../makcorps/makcorps.service.js';
+﻿import type { MakcorpsService } from '../makcorps/makcorps.service.js';
 import type { GeoapifyService } from '../geoapify/geoapify.service.js';
 import type { AviationStackService } from '../aviation-stack/aviation-stack.service.js';
 import type { Route } from '../aviation-stack/aviation-stack.service.js';
@@ -257,7 +257,7 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
     }
     const curatedCount = plan.live_data.curated.length;
     if (curatedCount > 0) {
-      lines.push(`Tripora Pick listings: ${plan.live_data.curated.slice(0, 4).map((c) => c.title).join(', ')}`);
+      lines.push(`Voyr Pick listings: ${plan.live_data.curated.slice(0, 4).map((c) => c.title).join(', ')}`);
     }
     if (plan.live_data.hotels.length > 0) {
       lines.push(`Live hotels available: ${plan.live_data.hotels.slice(0, 3).map((h) => h.name).join(', ')}`);

@@ -1,4 +1,4 @@
-const PENDING_KEY = "tripora_pending_payment";
+﻿const PENDING_KEY = "voyr_pending_payment";
 
 export interface PendingPayment {
   payment_id: string;

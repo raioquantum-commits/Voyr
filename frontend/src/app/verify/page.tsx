@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Suspense, useState, useRef, useEffect, FormEvent, KeyboardEvent, ClipboardEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -122,12 +122,12 @@ function VerifyContent() {
         <div className="mb-8 flex justify-center animate-fade-in">
           <div className="inline-flex items-center gap-2.5">
             <img
-              src="/images/Tripora-logo.png"
-              alt="Tripora"
+              src="/images/Voyr-logo.png"
+              alt="Voyr"
               className="block h-12 w-auto shrink-0"
             />
             <div className="text-left leading-tight">
-              <div className="text-xl font-bold tracking-tight text-slate-950">Tripora</div>
+              <div className="text-xl font-bold tracking-tight text-slate-950">Voyr</div>
               <div className="text-[10px] font-medium text-slate-400">AI Travel Planner</div>
             </div>
           </div>
@@ -215,7 +215,7 @@ function VerifyContent() {
         </div>
 
         <p className="mt-8 text-center text-xs text-slate-400">
-          By continuing, you agree to Tripora&apos;s Terms of Service and Privacy Policy.
+          By continuing, you agree to Voyr&apos;s Terms of Service and Privacy Policy.
         </p>
       </div>
     </div>

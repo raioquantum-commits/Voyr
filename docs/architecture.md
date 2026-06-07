@@ -1,11 +1,11 @@
-# Architecture
+﻿# Architecture
 
 ## Overview
 
-Tripora is a three-tier monorepo: a Next.js frontend, a Cloudflare Worker
-gateway, and an Express backend. The backend follows a **modular monolith**
-pattern — domain logic is organized into independent modules rather than
-microservices, all sharing a single PostgreSQL database.
+Voyr is a three-tier monorepo: a Next.js frontend, a Cloudflare Worker gateway,
+and an Express backend. The backend follows a **modular monolith** pattern —
+domain logic is organized into independent modules rather than microservices,
+all sharing a single PostgreSQL database.
 
 ## System Architecture
 
@@ -77,14 +77,14 @@ microservices, all sharing a single PostgreSQL database.
 
 ## Broker model
 
-Tripora is a **travel broker**, not a pure marketplace:
+Voyr is a **travel broker**, not a pure marketplace:
 
-| Flow               | Description                                                                             |
-| ------------------ | --------------------------------------------------------------------------------------- |
-| Customer → Tripora | Razorpay / mock checkout on quote `final_amount`                                        |
-| Tripora → supply   | Fulfillment ledger (`booking_fulfillments`) tracks cost, sell, margin per line          |
-| Curated            | Admin-owned listings with explicit cost/sell; manual fulfillment                        |
-| Provider APIs      | Makcorps / Geoapify / Aviation (discovery today); Riya Connect stub for production book |
+| Flow            | Description                                                                             |
+| --------------- | --------------------------------------------------------------------------------------- |
+| Customer → Voyr | Razorpay / mock checkout on quote `final_amount`                                        |
+| Voyr → supply   | Fulfillment ledger (`booking_fulfillments`) tracks cost, sell, margin per line          |
+| Curated         | Admin-owned listings with explicit cost/sell; manual fulfillment                        |
+| Provider APIs   | Makcorps / Geoapify / Aviation (discovery today); Riya Connect stub for production book |
 
 Key tables (migrations 014–017):
 
@@ -137,7 +137,7 @@ Frontend POST /ai/stream  ───▶  Backend /ai/stream
 Card select POST /conversations/:id/plan/select ──▶ plan_data + confirmation cards
     │
     ▼
-ToolCallRenderer ──▶ OptionCarousel / OptionList cards (Tripora Pick badges)
+ToolCallRenderer ──▶ OptionCarousel / OptionList cards (Voyr Pick badges)
 ```
 
 ### Booking Flow
@@ -230,7 +230,7 @@ Backend:
 ## Folder Structure Explained
 
 ```
-tripora/
+voyr/
 ├── frontend/                 # Next.js 15 App Router — user-facing UI
 │   └── src/app/
 │       ├── page.tsx          # Landing page

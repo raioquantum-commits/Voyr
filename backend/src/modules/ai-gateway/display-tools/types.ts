@@ -1,4 +1,4 @@
-import type { ToolCall } from '../ai-stream.service.js';
+﻿import type { ToolCall } from '../ai-stream.service.js';
 import type { TripPlan } from '../../trip-plan/trip-plan.types.js';
 import { capitalize, curatedByType } from './plan-helpers.js';
 
@@ -38,7 +38,7 @@ export function followUpIntroText(
   switch (followUp) {
     case 'activities':
       return plan.live_data.places.length > 0 || curatedByType(plan, 'activity').length > 0
-        ? `Here are **experiences in ${dest}**${hasCurated ? ' — Tripora Picks shown first' : ''}:`
+        ? `Here are **experiences in ${dest}**${hasCurated ? ' — Voyr Picks shown first' : ''}:`
         : `I couldn't load activities for ${dest} right now. ${plan.api_errors[0] || 'Please try again in a moment.'}`;
     case 'hotels':
       return plan.live_data.hotels.length > 0 || curatedByType(plan, 'hotel').length > 0

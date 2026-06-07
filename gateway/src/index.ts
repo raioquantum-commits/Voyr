@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Cloudflare Worker API Gateway
  *
  * Implements the GatewayMiddleware interface from the design document:
@@ -30,7 +30,7 @@ export interface JwtPayload {
 export function isAllowedOrigin(origin: string | null, corsOrigin?: string): boolean {
   if (!origin) return false;
 
-  const configured = (corsOrigin || 'https://tripora-frontend.pages.dev')
+  const configured = (corsOrigin || 'https://voyr-frontend.pages.dev')
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean);
@@ -41,8 +41,8 @@ export function isAllowedOrigin(origin: string | null, corsOrigin?: string): boo
   try {
     const url = new URL(origin);
     if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return true;
-    if (url.hostname === 'tripora-frontend.pages.dev') return true;
-    if (url.hostname.endsWith('.tripora-frontend.pages.dev')) return true;
+    if (url.hostname === 'voyr-frontend.pages.dev') return true;
+    if (url.hostname.endsWith('.voyr-frontend.pages.dev')) return true;
   } catch {
     return false;
   }

@@ -1,4 +1,4 @@
-# API Reference
+﻿# API Reference
 
 **Authentication:** Protected endpoints require `x-user-id` (and usually
 `x-user-email`) set by the gateway from the JWT. When calling the backend
@@ -8,11 +8,11 @@ See [Authentication](#authentication).
 
 **Base URLs:**
 
-| Environment              | URL                                                      |
-| ------------------------ | -------------------------------------------------------- |
-| Local (gateway)          | `http://127.0.0.1:8787`                                  |
-| Local (backend direct)   | `http://localhost:3001`                                  |
-| Production (via gateway) | `https://tripora-travel-ops.aryansaxenaalig.workers.dev` |
+| Environment              | URL                                                   |
+| ------------------------ | ----------------------------------------------------- |
+| Local (gateway)          | `http://127.0.0.1:8787`                               |
+| Local (backend direct)   | `http://localhost:3001`                               |
+| Production (via gateway) | `https://voyr-travel-ops.aryansaxenaalig.workers.dev` |
 
 ---
 

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Automated data refresh from the passport-index-dataset CSV.
  *
  * Usage:  $env:DATABASE_URL='...'; npx tsx src/db/refresh-from-passport-index.ts
@@ -104,7 +104,7 @@ async function upsertBatch(pool: pg.Pool, rows: CsvRow[], batchSize = 500) {
 
 async function main() {
   const pool = new pg.Pool({
-    connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/tripora',
+    connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/voyr',
     max: 5,
   });
 

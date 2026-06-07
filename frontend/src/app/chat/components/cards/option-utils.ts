@@ -1,4 +1,4 @@
-export interface CuratedOptionMeta {
+﻿export interface CuratedOptionMeta {
   source?: "curated" | "api";
   featured?: boolean;
   listing_id?: string;
@@ -7,7 +7,7 @@ export interface CuratedOptionMeta {
   badges?: string[];
 }
 
-export function isTriporaPick(option: CuratedOptionMeta): boolean {
+export function isVoyrPick(option: CuratedOptionMeta): boolean {
   return option.featured === true || option.source === "curated";
 }
 

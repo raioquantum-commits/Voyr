@@ -1,5 +1,5 @@
-/**
- * Pricing types — shared API contracts re-exported from @tripora/shared.
+﻿/**
+ * Pricing types — shared API contracts re-exported from @voyr/shared.
  * Backend-only input/output types remain here.
  */
 
@@ -12,9 +12,9 @@ export type {
   ApplyMarginResult,
   CreateMarginRuleDto,
   UpdateMarginRuleDto,
-} from '@tripora/shared';
+} from '@voyr/shared';
 
-import type { CustomerSegment } from '@tripora/shared';
+import type { CustomerSegment } from '@voyr/shared';
 
 export interface ApplyMarginInput {
   provider: SupplySource | string;

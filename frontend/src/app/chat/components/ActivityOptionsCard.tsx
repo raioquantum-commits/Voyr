@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   PiClockFill,
@@ -17,7 +17,7 @@ import OptionList from "./cards/OptionList";
 import OptionCardShell from "./cards/OptionCardShell";
 import PriceTag from "./cards/PriceTag";
 import SelectButton from "./cards/SelectButton";
-import { optionKey, isTriporaPick, type CuratedOptionMeta } from "./cards/option-utils";
+import { optionKey, isVoyrPick, type CuratedOptionMeta } from "./cards/option-utils";
 import ListingBadge from "./cards/ListingBadge";
 
 interface ActivityOption extends CuratedOptionMeta {
@@ -90,8 +90,8 @@ export default function ActivityOptionsCard({
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="font-semibold text-slate-900">{activity.name}</h4>
-                      {isTriporaPick(activity) && (
-                        <ListingBadge label={activity.badges?.[0] || "Tripora Pick"} />
+                      {isVoyrPick(activity) && (
+                        <ListingBadge label={activity.badges?.[0] || "Voyr Pick"} />
                       )}
                     </div>
                     <PriceTag amount={activity.price} currency={activity.currency} size="sm" />

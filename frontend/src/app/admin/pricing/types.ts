@@ -1,5 +1,5 @@
-/**
- * Admin pricing types — re-exported from @tripora/shared for API contract parity.
+﻿/**
+ * Admin pricing types — re-exported from @voyr/shared for API contract parity.
  */
 export type {
   MarginRule,
@@ -7,13 +7,13 @@ export type {
   CreateMarginRuleDto,
   CustomerSegment,
   MarginType,
-} from '@tripora/shared';
+} from '@voyr/shared';
 
 /** @deprecated Use MarginRule — kept for existing admin UI imports */
-export type { MarginRule as MarginRuleRow } from '@tripora/shared';
+export type { MarginRule as MarginRuleRow } from '@voyr/shared';
 
 /** @deprecated Use ApplyMarginResult — kept for existing admin UI imports */
-export type { ApplyMarginResult as MarginPreviewResult } from '@tripora/shared';
+export type { ApplyMarginResult as MarginPreviewResult } from '@voyr/shared';
 
 export const EMPTY_RULE = {
   provider: "all",

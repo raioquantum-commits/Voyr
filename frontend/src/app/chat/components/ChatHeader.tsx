@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import {
@@ -25,7 +25,7 @@ interface ChatHeaderProps {
 }
 
 function buildTripMarkdown(messages: ChatMessage[], tripState: TripState): string {
-  const title = tripState.destination ? `${tripState.destination} Trip` : "Tripora Trip";
+  const title = tripState.destination ? `${tripState.destination} Trip` : "Voyr Trip";
   const lines = [`# ${title}`, ""];
   if (tripState.nights) lines.push(`- **Nights:** ${tripState.nights}`);
   if (tripState.travelers) lines.push(`- **Travelers:** ${tripState.travelers}`);
@@ -35,7 +35,7 @@ function buildTripMarkdown(messages: ChatMessage[], tripState: TripState): strin
   lines.push("", "---", "");
   for (const msg of messages) {
     if (msg.id === "welcome") continue;
-    lines.push(`## ${msg.role === "user" ? "You" : "Tripora"}`, "", msg.content, "");
+    lines.push(`## ${msg.role === "user" ? "You" : "Voyr"}`, "", msg.content, "");
   }
   return lines.join("\n");
 }

@@ -1,4 +1,4 @@
-import type { NextConfig } from 'next';
+﻿import type { NextConfig } from 'next';
 
 import { withSentryConfig } from '@sentry/nextjs';
 
@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
     unoptimized: true,
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },
-      { protocol: 'https', hostname: 'images.tripora.com' },
+      { protocol: 'https', hostname: 'images.voyr.com' },
     ],
   },
 };

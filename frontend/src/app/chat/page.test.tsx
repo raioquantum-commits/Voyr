@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+﻿import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import ChatPage from './page';
 
@@ -18,9 +18,9 @@ describe('Chat Interface', () => {
   // ── Sidebar Tests ──────────────────────────────────────────────────────────
 
   describe('Sidebar', () => {
-    it('renders Tripora logo and AI Travel Planner subtitle', () => {
+    it('renders Voyr logo and AI Travel Planner subtitle', () => {
       render(<ChatPage />);
-      expect(screen.getByText('Tripora')).toBeDefined();
+      expect(screen.getByText('Voyr')).toBeDefined();
       expect(screen.getByText('AI Travel Planner')).toBeDefined();
     });
 
@@ -67,9 +67,9 @@ describe('Chat Interface', () => {
   // ── Chat Messages Tests ────────────────────────────────────────────────────
 
   describe('Chat Messages', () => {
-    it('renders AI welcome message with Tripora AI branding', () => {
+    it('renders AI welcome message with Voyr AI branding', () => {
       render(<ChatPage />);
-      expect(screen.getByText(/Tripora AI/)).toBeDefined();
+      expect(screen.getByText(/Voyr AI/)).toBeDefined();
     });
 
     it('renders welcome message with travel assistant introduction', () => {

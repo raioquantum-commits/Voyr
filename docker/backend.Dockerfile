@@ -1,4 +1,4 @@
-# Monorepo backend image for Railway (includes @tripora/shared)
+﻿# Monorepo backend image for Railway (includes @voyr/shared)
 FROM node:20-alpine AS builder
 
 WORKDIR /app
@@ -9,7 +9,7 @@ COPY tsconfig.base.json ./
 COPY shared ./shared
 COPY backend/package.json ./backend/
 
-RUN npm ci --workspace=@tripora/backend --include-workspace-root
+RUN npm ci --workspace=@voyr/backend --include-workspace-root
 
 COPY backend/tsconfig.json ./backend/
 COPY backend/src ./backend/src/
@@ -25,21 +25,21 @@ FROM node:20-alpine AS production
 WORKDIR /app
 ENV HUSKY=0
 
-RUN addgroup -S tripora && adduser -S tripora -G tripora
+RUN addgroup -S voyr && adduser -S voyr -G voyr
 
 COPY package.json package-lock.json ./
 COPY tsconfig.base.json ./
 COPY shared ./shared
 COPY backend/package.json ./backend/
 
-RUN npm ci --workspace=@tripora/backend --include-workspace-root --omit=dev --ignore-scripts && npm cache clean --force
+RUN npm ci --workspace=@voyr/backend --include-workspace-root --omit=dev --ignore-scripts && npm cache clean --force
 
 COPY --from=builder /app/backend/dist ./backend/dist
 COPY --from=builder /app/backend/src/db/migrations ./backend/src/db/migrations
 COPY --from=builder /app/shared/dist ./shared/dist
 
 WORKDIR /app/backend
-USER tripora
+USER voyr
 
 ENV NODE_ENV=production
 EXPOSE 3001

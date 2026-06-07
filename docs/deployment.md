@@ -1,4 +1,4 @@
-# Deployment Guide
+﻿# Deployment Guide
 
 Production layout: **Cloudflare Pages** (frontend) → **Cloudflare Worker**
 (gateway) → **Railway** (backend) → **Supabase** (Postgres) + **Redis Cloud** +
@@ -9,7 +9,7 @@ Production layout: **Cloudflare Pages** (frontend) → **Cloudflare Worker**
 ```
 ┌──────────────────┐     ┌─────────────────────┐     ┌─────────────────────┐
 │ Cloudflare Pages │────▶│ Cloudflare Worker   │────▶│ Railway (Docker)    │
-│ tripora-frontend │     │ tripora-travel-ops  │     │ tripora-backend     │
+│ voyr-frontend │     │ voyr-travel-ops  │     │ voyr-backend     │
 └──────────────────┘     └─────────────────────┘     └──────────┬──────────┘
                                                                    │
                           ┌────────────────────────────────────────┤
@@ -22,11 +22,11 @@ Production layout: **Cloudflare Pages** (frontend) → **Cloudflare Worker**
 
 **Current production URLs:**
 
-| Service  | URL                                                    |
-| -------- | ------------------------------------------------------ |
-| Frontend | https://tripora-frontend.pages.dev                     |
-| Gateway  | https://tripora-travel-ops.aryansaxenaalig.workers.dev |
-| Backend  | https://tripora-backend-production.up.railway.app      |
+| Service  | URL                                                 |
+| -------- | --------------------------------------------------- |
+| Frontend | https://voyr-frontend.pages.dev                     |
+| Gateway  | https://voyr-travel-ops.aryansaxenaalig.workers.dev |
+| Backend  | https://voyr-backend-production.up.railway.app      |
 
 ## Prerequisites
 
@@ -58,10 +58,10 @@ See [railway-deploy.md](./railway-deploy.md) for full steps.
 
 ```bash
 railway login
-railway link                    # project: tripora-backend
+railway link                    # project: voyr-backend
 .\scripts\railway-sync-env.ps1
-railway domain --service tripora-backend
-railway up --service tripora-backend
+railway domain --service voyr-backend
+railway up --service voyr-backend
 ```
 
 **Docker:** `docker/backend.Dockerfile` (monorepo root build via
@@ -76,17 +76,17 @@ railway up --service tripora-backend
 | `JWT_SECRET`       | Same as gateway                                      |
 | `REDIS_URL`        | Redis Cloud URL                                      |
 | `NODE_ENV`         | `production`                                         |
-| `FRONTEND_URL`     | `https://tripora-frontend.pages.dev`                 |
+| `FRONTEND_URL`     | `https://voyr-frontend.pages.dev`                    |
 | `CORS_ORIGIN`      | Same as `FRONTEND_URL`                               |
 | `AI_PROVIDER`      | `deepseek`                                           |
 | `DEEPSEEK_API_KEY` | …                                                    |
 | `RESEND_API_KEY`   | …                                                    |
-| `EMAIL_FROM`       | `Tripora <onboarding@resend.dev>`                    |
+| `EMAIL_FROM`       | `Voyr <onboarding@resend.dev>`                       |
 | `PAYMENT_MODE`     | `mock`                                               |
 | `ADMIN_EMAILS`     | Allowlisted admin emails                             |
 | R2 vars            | For PDF uploads (`R2_PUBLIC_URL` = r2.dev subdomain) |
 
-Verify: `GET https://tripora-backend-production.up.railway.app/health`
+Verify: `GET https://voyr-backend-production.up.railway.app/health`
 
 ## 3. Gateway (Cloudflare Worker)
 
@@ -104,7 +104,7 @@ npx wrangler deploy
 
 ```toml
 [vars]
-BACKEND_ORIGIN = "https://tripora-backend-production.up.railway.app"
+BACKEND_ORIGIN = "https://voyr-backend-production.up.railway.app"
 ```
 
 Local dev overrides via `gateway/.dev.vars` → `http://localhost:3001`.
@@ -117,8 +117,8 @@ conflict).
 Build env (set in CI or locally before deploy):
 
 ```bash
-NEXT_PUBLIC_API_URL=https://tripora-travel-ops.aryansaxenaalig.workers.dev
-NEXT_PUBLIC_APP_URL=https://tripora-frontend.pages.dev
+NEXT_PUBLIC_API_URL=https://voyr-travel-ops.aryansaxenaalig.workers.dev
+NEXT_PUBLIC_APP_URL=https://voyr-frontend.pages.dev
 NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 NEXT_PUBLIC_SENTRY_DSN=...   # optional
@@ -129,7 +129,7 @@ Deploy:
 ```bash
 cd frontend
 npm run build
-npx wrangler pages deploy out --project-name tripora-frontend --branch main
+npx wrangler pages deploy out --project-name voyr-frontend --branch main
 ```
 
 Or from repo root: `npm run deploy:cloudflare`.

@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import ListingBadge from "./ListingBadge";
-import { isTriporaPick, type CuratedOptionMeta } from "./option-utils";
+import { isVoyrPick, type CuratedOptionMeta } from "./option-utils";
 
 interface OptionCardShellProps {
   children: React.ReactNode;
@@ -22,7 +22,7 @@ export default function OptionCardShell({
   animationDelay = 0,
   layout = "card",
 }: OptionCardShellProps) {
-  const featured = option ? isTriporaPick(option) : false;
+  const featured = option ? isVoyrPick(option) : false;
   const base =
     layout === "card"
       ? "rounded-lg border p-4 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 animate-slide-up-sm"
@@ -41,7 +41,7 @@ export default function OptionCardShell({
     >
       {featured && option && layout === "card" && (
         <div className="mb-2">
-          <ListingBadge label={option.badges?.[0] || "Tripora Pick"} />
+          <ListingBadge label={option.badges?.[0] || "Voyr Pick"} />
         </div>
       )}
       {children}

@@ -1,4 +1,4 @@
-import type { ChatMessage, ToolCallData } from "@/types/chat";
+﻿import type { ChatMessage, ToolCallData } from "@/types/chat";
 
 export interface DayPlan {
   day_number: number;
@@ -88,7 +88,7 @@ export const DAY_IMAGES = [
 
 /** Plain-text welcome message for conversation history (no markdown). */
 export const WELCOME_INITIAL_CONTENT =
-  "Hi there! I'm your Tripora AI travel assistant. Tell me about your dream trip and I'll craft the perfect plan for you.";
+  "Hi there! I'm your Voyr AI travel assistant. Tell me about your dream trip and I'll craft the perfect plan for you.";
 
 const EMPTY_STATE: TripState = {
   destination: null,

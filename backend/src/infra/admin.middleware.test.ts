@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+﻿import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { Request } from 'express';
 import { isAdminRequest } from './admin.middleware.js';
 
@@ -24,20 +24,20 @@ describe('isAdminRequest', () => {
   });
 
   it('allows when email is in ADMIN_EMAILS', () => {
-    process.env.ADMIN_EMAILS = 'ops@tripora.com';
+    process.env.ADMIN_EMAILS = 'ops@voyr.com';
     expect(
       isAdminRequest(
-        mockReq({ 'x-user-id': 'u1', 'x-user-email': 'ops@tripora.com' }),
+        mockReq({ 'x-user-id': 'u1', 'x-user-email': 'ops@voyr.com' }),
       ),
     ).toBe(true);
   });
 
   it('denies when email is not allowlisted in production', () => {
     process.env.NODE_ENV = 'production';
-    process.env.ADMIN_EMAILS = 'ops@tripora.com';
+    process.env.ADMIN_EMAILS = 'ops@voyr.com';
     expect(
       isAdminRequest(
-        mockReq({ 'x-user-id': 'u1', 'x-user-email': 'other@tripora.com' }),
+        mockReq({ 'x-user-id': 'u1', 'x-user-email': 'other@voyr.com' }),
       ),
     ).toBe(false);
   });

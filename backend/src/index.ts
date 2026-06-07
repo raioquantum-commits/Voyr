@@ -1,4 +1,4 @@
-import './instrument.js';
+﻿import './instrument.js';
 import * as Sentry from '@sentry/node';
 import express from 'express';
 import { connectRedis } from './infra/redis.js';
@@ -138,7 +138,7 @@ const alerting = getAlertingService();
 alerting.startPeriodicChecks();
 
 app.listen(PORT, () => {
-  logger.info(`Tripora backend running on port ${PORT}`);
+  logger.info(`Voyr backend running on port ${PORT}`);
 });
 
 // Graceful shutdown

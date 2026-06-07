@@ -1,9 +1,9 @@
 {
-  "name": "@tripora/shared",
+  "name": "@voyr/shared",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Shared types and constants for Tripora monorepo",
+  "description": "Shared types and constants for Voyr monorepo",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

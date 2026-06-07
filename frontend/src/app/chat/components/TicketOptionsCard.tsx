@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { PiTicketFill, PiCalendarBlankFill, PiMapPinFill } from "react-icons/pi";
 import OptionList from "./cards/OptionList";
@@ -6,7 +6,7 @@ import OptionCardShell from "./cards/OptionCardShell";
 import PriceTag from "./cards/PriceTag";
 import SelectButton from "./cards/SelectButton";
 import ListingBadge from "./cards/ListingBadge";
-import { optionKey, isTriporaPick, type CuratedOptionMeta } from "./cards/option-utils";
+import { optionKey, isVoyrPick, type CuratedOptionMeta } from "./cards/option-utils";
 
 interface TicketOption extends CuratedOptionMeta {
   name: string;
@@ -61,8 +61,8 @@ export default function TicketOptionsCard({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 className="font-semibold text-slate-900">{ticket.name}</h4>
-                    {isTriporaPick(ticket) && (
-                      <ListingBadge label={ticket.badges?.[0] || "Tripora Pick"} />
+                    {isVoyrPick(ticket) && (
+                      <ListingBadge label={ticket.badges?.[0] || "Voyr Pick"} />
                     )}
                   </div>
                   {ticket.description && (

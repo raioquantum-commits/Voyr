@@ -1,4 +1,4 @@
-import { queryRows, queryOne } from '../../db/index.js';
+﻿import { queryRows, queryOne } from '../../db/index.js';
 import { NotFoundError, ValidationError } from '../../infra/index.js';
 import {
   LISTING_TYPES,
@@ -195,7 +195,7 @@ export function createCuratedListingsService() {
         featured: true,
         supply_source: 'curated',
         payload: listing.payload,
-        badges: ['Tripora Pick', ...(Array.isArray(listing.metadata.badges) ? (listing.metadata.badges as string[]) : [])],
+        badges: ['Voyr Pick', ...(Array.isArray(listing.metadata.badges) ? (listing.metadata.badges as string[]) : [])],
       };
     },
   };

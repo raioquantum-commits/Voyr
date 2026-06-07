@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Integration Tests — API Gateway Routing
  *
  * Tests the full request routing pipeline through the Cloudflare Worker API Gateway,
@@ -75,7 +75,7 @@ async function signJwt(
 function validPayload(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     sub: 'user-int-001',
-    email: 'integration@tripora.com',
+    email: 'integration@voyr.com',
     iat: Math.floor(Date.now() / 1000),
     exp: Math.floor(Date.now() / 1000) + 3600,
     ...overrides,
@@ -86,7 +86,7 @@ function makeRequest(
   path: string,
   opts: { method?: string; headers?: Record<string, string>; body?: string } = {},
 ): Request {
-  return new Request(`https://api.tripora.com${path}`, {
+  return new Request(`https://api.voyr.com${path}`, {
     method: opts.method ?? 'GET',
     headers: new Headers(opts.headers ?? {}),
     body: opts.body ?? undefined,
@@ -152,7 +152,7 @@ describe('Integration — API Gateway Routing', () => {
     });
 
     it('should attach x-user-id and x-user-email from JWT to forwarded request', async () => {
-      const token = await signJwt(validPayload({ sub: 'user-abc', email: 'abc@tripora.com' }));
+      const token = await signJwt(validPayload({ sub: 'user-abc', email: 'abc@voyr.com' }));
       const request = makeRequest('/quote/generate', {
         method: 'POST',
         headers: { authorization: `Bearer ${token}` },
@@ -162,7 +162,7 @@ describe('Integration — API Gateway Routing', () => {
 
       const forwarded = fetchSpy.mock.calls[0][0] as Request;
       expect(forwarded.headers.get('x-user-id')).toBe('user-abc');
-      expect(forwarded.headers.get('x-user-email')).toBe('abc@tripora.com');
+      expect(forwarded.headers.get('x-user-email')).toBe('abc@voyr.com');
     });
 
     it('should forward requests to various protected endpoints', async () => {
@@ -481,7 +481,7 @@ describe('Integration — API Gateway Routing', () => {
       expect(forwarded.headers.get('x-client-ip')).toBe('10.0.0.1');
       // User headers from JWT
       expect(forwarded.headers.get('x-user-id')).toBe('user-int-001');
-      expect(forwarded.headers.get('x-user-email')).toBe('integration@tripora.com');
+      expect(forwarded.headers.get('x-user-email')).toBe('integration@voyr.com');
     });
 
     it('should generate unique x-request-id for each request', async () => {

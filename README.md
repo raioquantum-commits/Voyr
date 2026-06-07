@@ -1,8 +1,8 @@
-# Tripora — AI Travel Platform
+﻿# Voyr — AI Travel Platform
 
 AI-powered travel planning with streaming chat, generative UI, broker-grade
-pricing, and an end-to-end booking flow. Tripora acts as a **travel broker**:
-customers pay Tripora; fulfillment and supplier settlement are tracked per line
+pricing, and an end-to-end booking flow. Voyr acts as a **travel broker**:
+customers pay Voyr; fulfillment and supplier settlement are tracked per line
 item (curated admin services today, Riya Connect and other providers later).
 
 Plan trips in natural language — the assistant returns interactive cards
@@ -30,11 +30,11 @@ quotes, and checkout sessions against the real backend.
 
 **Production URLs (current):**
 
-| Component | URL                                                    |
-| --------- | ------------------------------------------------------ |
-| Frontend  | https://tripora-frontend.pages.dev                     |
-| Gateway   | https://tripora-travel-ops.aryansaxenaalig.workers.dev |
-| Backend   | https://tripora-backend-production.up.railway.app      |
+| Component | URL                                                 |
+| --------- | --------------------------------------------------- |
+| Frontend  | https://voyr-frontend.pages.dev                     |
+| Gateway   | https://voyr-travel-ops.aryansaxenaalig.workers.dev |
+| Backend   | https://voyr-backend-production.up.railway.app      |
 
 Locally, point the frontend at the gateway (`:8787`) or backend (`:3001`) via
 `NEXT_PUBLIC_API_URL`.
@@ -44,7 +44,7 @@ Locally, point the frontend at the gateway (`:8787`) or backend (`:3001`) via
 | Layer    | Technology                                                                            |
 | -------- | ------------------------------------------------------------------------------------- |
 | Frontend | Next.js 15, React 19, Tailwind CSS, static export → Cloudflare Pages                  |
-| Gateway  | Cloudflare Worker `tripora-travel-ops` (JWT, routing, metadata)                       |
+| Gateway  | Cloudflare Worker `voyr-travel-ops` (JWT, routing, metadata)                          |
 | Backend  | Node.js 20, Express, TypeScript — **Railway** (`docker/backend.Dockerfile`)           |
 | Database | **Supabase** PostgreSQL, node-pg-migrate (**17 migrations**, **37 tables**)           |
 | Cache    | Redis (required at backend startup; supply search + stream cache)                     |
@@ -64,7 +64,7 @@ Locally, point the frontend at the gateway (`:8787`) or backend (`:3001`) via
   emission before LLM when possible (`broker-flow.router`)
 - **Generative UI tools** — itinerary, budget, hotels, activities, flights,
   tickets, comparison, package, quote, checkout, visa info
-- **Tripora Pick** — admin curated listings shown first in cards with badges
+- **Voyr Pick** — admin curated listings shown first in cards with badges
 - **Server-side context** — conversation history, travel profile, and plan
   summary built on the server when `conversation_id` is present (client history
   is fallback only)
@@ -175,8 +175,8 @@ Authenticated requests use **`useApi()`** from `AuthProvider` (`apiFetch`,
 ### Setup
 
 ```bash
-git clone https://github.com/AryanSaxenaa/Tripora-Travel-Ops.git
-cd Tripora-Travel-Ops
+git clone https://github.com/AryanSaxenaa/Voyr-Travel-Ops.git
+cd Voyr-Travel-Ops
 npm install
 
 cp backend/.env.example backend/.env
@@ -193,7 +193,7 @@ cp gateway/.env.example gateway/.dev.vars   # JWT must match backend
 #   AVIATION_STACK_API_KEY=...
 
 # Local Postgres (optional):
-createdb tripora
+createdb voyr
 cd backend && npm run migrate:up && npx tsx src/db/run-seed.ts && cd ..
 
 npm run dev:backend    # :3001
@@ -217,10 +217,10 @@ npm run test --workspace=gateway
 ## Project structure
 
 ```
-Tripora-Travel-Ops/
+Voyr-Travel-Ops/
 ├── frontend/              # Next.js → static export (out/) for Pages
 ├── backend/               # Express API + scripts/migrate-up.mjs
-├── gateway/               # Cloudflare Worker (tripora-travel-ops)
+├── gateway/               # Cloudflare Worker (voyr-travel-ops)
 ├── docker/backend.Dockerfile # Railway / monorepo Docker build
 ├── railway.toml           # Railway service config
 ├── shared/                # Shared types

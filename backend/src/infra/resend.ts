@@ -1,4 +1,4 @@
-import { ValidationError } from './error-handler.js';
+﻿import { ValidationError } from './error-handler.js';
 
 interface ResendErrorBody {
   message?: string;
@@ -9,10 +9,10 @@ interface ResendErrorBody {
 export function getResendFromAddress(): string {
   const raw = process.env.EMAIL_FROM?.trim();
   if (!raw) {
-    return 'Tripora <onboarding@resend.dev>';
+    return 'Voyr <onboarding@resend.dev>';
   }
   if (raw.includes('@') && !raw.includes('<')) {
-    const name = process.env.EMAIL_FROM_NAME?.trim() || 'Tripora';
+    const name = process.env.EMAIL_FROM_NAME?.trim() || 'Voyr';
     return `${name} <${raw}>`;
   }
   return raw;

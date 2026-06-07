@@ -1,11 +1,11 @@
 {
-  "name": "@tripora/backend",
+  "name": "@voyr/backend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "npm run build --workspace=@tripora/shared && tsc",
+    "build": "npm run build --workspace=@voyr/shared && tsc",
     "start": "node dist/index.js",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -19,7 +19,7 @@
     "@aws-sdk/client-s3": "^3.1062.0",
     "@sentry/node": "^10.56.0",
     "@sentry/profiling-node": "^10.56.0",
-    "@tripora/shared": "file:../shared",
+    "@voyr/shared": "file:../shared",
     "@types/pdfkit": "^0.17.6",
     "dotenv": "16.4.7",
     "express": "4.22.2",

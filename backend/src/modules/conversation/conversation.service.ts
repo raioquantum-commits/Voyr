@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Conversation Service — Persistent chat storage scoped to a user,
  * optionally linked to a package for the booking flow.
  */
@@ -45,7 +45,7 @@ export interface AppendMessageRequest {
   tool_calls?: StoredToolCall[];
 }
 
-import type { ConversationListItem } from '@tripora/shared';
+import type { ConversationListItem } from '@voyr/shared';
 
 export type { ConversationListItem };
 

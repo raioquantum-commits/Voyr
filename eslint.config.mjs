@@ -1,6 +1,6 @@
-// ESLint v9 flat config — imports shared rules from @tripora/eslint-config
-import triporaConfig from './shared/eslint-config.mjs';
+﻿// ESLint v9 flat config — imports shared rules from @voyr/eslint-config
+import voyrConfig from './shared/eslint-config.mjs';
 
 export default [
-  ...triporaConfig,
+  ...voyrConfig,
 ];

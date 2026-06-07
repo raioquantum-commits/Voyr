@@ -1,9 +1,9 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
 import './globals.css';
 import { AuthProvider } from './auth/context';
 
 export const metadata: Metadata = {
-  title: 'Tripora — AI Travel Platform',
+  title: 'Voyr — AI Travel Platform',
   description: 'Your Dream Trip, Designed by AI',
 };
 

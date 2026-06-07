@@ -1,11 +1,11 @@
 {
-  "name": "@tripora/frontend",
+  "name": "@voyr/frontend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "npm run build --workspace=@tripora/shared && next build",
+    "build": "npm run build --workspace=@voyr/shared && next build",
     "start": "next start",
     "test": "vitest run --config vitest.config.ts",
     "test:watch": "vitest --config vitest.config.ts",
@@ -15,7 +15,7 @@
     "@sentry/nextjs": "^10.56.0",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.107.0",
-    "@tripora/shared": "file:../shared",
+    "@voyr/shared": "file:../shared",
     "mapbox-gl": "^3.24.0",
     "next": "15.5.19",
     "react": "19.0.0",

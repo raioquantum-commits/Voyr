@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 
@@ -29,9 +29,9 @@ export default function AdminShell({
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <Link href="/" className="flex items-center gap-3">
-            <img src="/images/Tripora-logo.png" alt="Tripora" className="h-9 w-auto" />
+            <img src="/images/Voyr-logo.png" alt="Voyr" className="h-9 w-auto" />
             <div>
-              <div className="text-xl font-bold tracking-tight">Tripora</div>
+              <div className="text-xl font-bold tracking-tight">Voyr</div>
               <div className="text-xs font-medium text-slate-500">Admin</div>
             </div>
           </Link>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 /**
  * useStreamChat — SSE chat orchestrator (conversations, streaming, booking).
@@ -23,7 +23,7 @@ const WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
   role: "assistant",
   content:
-    "Hi there! 👋\n\nI'm your **Tripora AI** travel assistant. Tell me about your dream trip — where you want to go, how long, your budget, what kind of experiences you're after — and I'll craft the perfect plan for you.\n\nOr just say hi and we'll figure it out together!",
+    "Hi there! 👋\n\nI'm your **Voyr AI** travel assistant. Tell me about your dream trip — where you want to go, how long, your budget, what kind of experiences you're after — and I'll craft the perfect plan for you.\n\nOr just say hi and we'll figure it out together!",
   timestamp: new Date().toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",

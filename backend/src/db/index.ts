@@ -1,4 +1,4 @@
-import pg from 'pg';
+﻿import pg from 'pg';
 import type { QueryResult, QueryResultRow } from 'pg';
 import { resolveDatabaseUrl } from './database-url.js';
 
@@ -23,7 +23,7 @@ function getPoolConfig(): pg.PoolConfig {
   return {
     host: process.env.DB_HOST || 'localhost',
     port: parseInt(process.env.DB_PORT || '5432', 10),
-    database: process.env.DB_NAME || 'tripora',
+    database: process.env.DB_NAME || 'voyr',
     user: process.env.DB_USER || 'postgres',
     password: process.env.DB_PASSWORD || '',
     ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,

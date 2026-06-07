@@ -1,4 +1,4 @@
-# Tripora Deployment — Handoff Document
+﻿# Voyr Deployment — Handoff Document
 
 Last updated: June 6, 2026.
 
@@ -6,24 +6,24 @@ Last updated: June 6, 2026.
 
 | Layer     | Host              | URL / name                                             |
 | --------- | ----------------- | ------------------------------------------------------ |
-| Frontend  | Cloudflare Pages  | https://tripora-frontend.pages.dev                     |
-| Gateway   | Cloudflare Worker | https://tripora-travel-ops.aryansaxenaalig.workers.dev |
-| Backend   | Railway           | https://tripora-backend-production.up.railway.app      |
+| Frontend  | Cloudflare Pages  | https://voyr-frontend.pages.dev                        |
+| Gateway   | Cloudflare Worker | https://voyr-travel-ops.aryansaxenaalig.workers.dev    |
+| Backend   | Railway           | https://voyr-backend-production.up.railway.app         |
 | Database  | Supabase Postgres | Project ref in Supabase dashboard (not stored in repo) |
 | Cache     | Redis Cloud       | Via `REDIS_URL` on Railway                             |
-| Documents | Cloudflare R2     | Bucket `tripora`, public r2.dev URL                    |
+| Documents | Cloudflare R2     | Bucket `voyr`, public r2.dev URL                       |
 
 ## Completed
 
 ### Infrastructure
 
-- Gateway worker `tripora-travel-ops` deployed; `JWT_SECRET` set via wrangler
+- Gateway worker `voyr-travel-ops` deployed; `JWT_SECRET` set via wrangler
 - `BACKEND_ORIGIN` → Railway URL in `gateway/wrangler.toml`
 - Frontend static export deployed to Pages (`out/`)
 - Supabase: **17 migrations**, **37 tables**, visa + inventory seeded
 - Migrations **014–017**: curated listings, margin rules, fulfillments, travel
   profiles
-- Railway project `tripora-backend` linked; env synced from `backend/.env`
+- Railway project `voyr-backend` linked; env synced from `backend/.env`
 - CI deploys gateway + Pages on push to `main`
 
 ### Product
@@ -33,7 +33,7 @@ Last updated: June 6, 2026.
 - Auto booking confirm after payment (no manual admin confirm/reject)
 - **Broker platform**: curated listings, margin rules, fulfillment ledger,
   supply adapters
-- Interactive chat with live Makcorps / Geoapify / Aviation data + Tripora Pick
+- Interactive chat with live Makcorps / Geoapify / Aviation data + Voyr Pick
   cards
 - Server-side conversation context, plan_data selections, rolling summary
   compaction
@@ -43,7 +43,7 @@ Last updated: June 6, 2026.
 - `useApi()` / `adminFetch` with JWT refresh in `AuthProvider`
 - DeepSeek default AI provider
 - Inline document generation when `QUEUE_URL` unset
-- Resend test sender: `Tripora <onboarding@resend.dev>`
+- Resend test sender: `Voyr <onboarding@resend.dev>`
 
 ## Post-deploy checklist
 

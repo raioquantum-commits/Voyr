@@ -1,4 +1,4 @@
-import { emptyTripPlan, type TripPlan } from '../trip-plan/trip-plan.types.js';
+﻿import { emptyTripPlan, type TripPlan } from '../trip-plan/trip-plan.types.js';
 import { buildDisplayToolsFromPlan, buildFollowUpToolsFromPlan } from './display-tools-builder.js';
 
 describe('buildDisplayToolsFromPlan', () => {
@@ -109,7 +109,7 @@ describe('buildDisplayToolsFromPlan', () => {
           {
             listing_id: 'c1',
             listing_type: 'hotel',
-            title: 'Tripora Resort',
+            title: 'Voyr Resort',
             description: 'Pick',
             destination_slug: 'bali',
             cost_price: 80,
@@ -119,7 +119,7 @@ describe('buildDisplayToolsFromPlan', () => {
             featured: true,
             supply_source: 'curated',
             payload: { rating: 5 },
-            badges: ['Tripora Pick'],
+            badges: ['Voyr Pick'],
           },
         ],
         fetched_at: new Date().toISOString(),
@@ -129,7 +129,7 @@ describe('buildDisplayToolsFromPlan', () => {
     const tools = buildDisplayToolsFromPlan(plan);
     const hotels = tools.find((t) => t.name === 'show_hotel_options');
     const options = (hotels?.arguments as { options: { name: string; featured?: boolean }[] }).options;
-    expect(options[0].name).toBe('Tripora Resort');
+    expect(options[0].name).toBe('Voyr Resort');
     expect(options[0].featured).toBe(true);
   });
 });

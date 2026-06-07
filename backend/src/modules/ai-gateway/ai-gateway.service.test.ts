@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Unit tests for the AI Gateway Service.
  *
  * Tests:
@@ -57,7 +57,7 @@ function buildContentEnrichmentResponse(overrides: Partial<ContentEnrichment> = 
     description: 'Bali is a tropical paradise known for its temples and beaches.',
     highlights: ['Ubud Rice Terraces', 'Tanah Lot Temple', 'Kuta Beach'],
     best_time_to_visit: 'April to October for dry season',
-    image_urls: ['https://images.tripora.com/destinations/Bali/1.jpg'],
+    image_urls: ['https://images.voyr.com/destinations/Bali/1.jpg'],
     local_tips: ['Bargain at local markets', 'Rent a scooter for easy transport'],
     ...overrides,
   };
@@ -70,14 +70,14 @@ function buildRecommendationsResponse(): Recommendation[] {
       reason: 'Perfect for beach lovers and cultural exploration.',
       estimated_budget: 3000,
       trip_type: ['beach', 'cultural'],
-      image_url: 'https://images.tripora.com/destinations/Bali/cover.jpg',
+      image_url: 'https://images.voyr.com/destinations/Bali/cover.jpg',
     },
     {
       destination: 'Maldives',
       reason: 'Ideal for luxury relaxation and water activities.',
       estimated_budget: 5000,
       trip_type: ['luxury', 'beach'],
-      image_url: 'https://images.tripora.com/destinations/Maldives/cover.jpg',
+      image_url: 'https://images.voyr.com/destinations/Maldives/cover.jpg',
     },
   ];
 }

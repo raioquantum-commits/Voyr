@@ -1,4 +1,4 @@
-import type { PricingService } from '../../pricing/pricing.service.js';
+﻿import type { PricingService } from '../../pricing/pricing.service.js';
 import type { TripPlan } from '../../trip-plan/trip-plan.types.js';
 import { capitalize, categorizeHotel, curatedByType, parsePrice, placeCategory } from './plan-helpers.js';
 
@@ -28,12 +28,12 @@ export function buildHotelOptionsFromLive(plan: TripPlan, pricing?: PricingServi
     const rating = Number(payload.rating ?? 4.5);
     return {
       name: c.title,
-      category: (payload.category as string) || 'Tripora Pick',
+      category: (payload.category as string) || 'Voyr Pick',
       price_per_night: Math.round(c.sell_price),
       currency: c.currency,
       rating: Math.min(5, Math.max(1, Math.round(rating))),
       highlights: [
-        c.description || 'Hand-picked by Tripora',
+        c.description || 'Hand-picked by Voyr',
         ...(Array.isArray(payload.highlights) ? (payload.highlights as string[]) : []),
       ],
       location: (payload.address as string) || plan.destination,

@@ -1,4 +1,4 @@
-export const LISTING_TYPES = [
+﻿export const LISTING_TYPES = [
   'hotel',
   'activity',
   'flight',
@@ -21,7 +21,7 @@ export type SupplySource =
   | 'inventory'
   | 'all';
 
-export type { CustomerSegment } from '@tripora/shared';
+export type { CustomerSegment } from '@voyr/shared';
 
 export interface CuratedListing {
   id: string;

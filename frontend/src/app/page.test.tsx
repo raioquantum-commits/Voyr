@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+﻿import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import Home from './page';
 
@@ -18,9 +18,9 @@ describe('Landing Page', () => {
     cleanup();
   });
 
-  it('renders the header with Tripora logo and navigation', () => {
+  it('renders the header with Voyr logo and navigation', () => {
     render(<Home />);
-    expect(screen.getAllByText('Tripora').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Voyr').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Travel Beyond Limits').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/Destinations/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/Experiences/).length).toBeGreaterThanOrEqual(1);

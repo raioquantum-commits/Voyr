@@ -1,5 +1,5 @@
-/**
- * Chat types — shared wire/API types from @tripora/shared plus frontend UI state.
+﻿/**
+ * Chat types — shared wire/API types from @voyr/shared plus frontend UI state.
  */
 export type {
   ToolCall as ToolCallData,
@@ -7,9 +7,9 @@ export type {
   ToolResultData,
   ConversationListItem,
   ConversationMessageDto,
-} from '@tripora/shared';
+} from '@voyr/shared';
 
-import type { ToolCall } from '@tripora/shared';
+import type { ToolCall } from '@voyr/shared';
 
 export interface ChatMessage {
   id: string;

@@ -1,4 +1,4 @@
-# Cloudflare R2 Bucket Configuration for Document Storage
+﻿# Cloudflare R2 Bucket Configuration for Document Storage
 # This configuration is applied via the gateway worker or a dedicated worker
 # that handles document uploads.
 
@@ -7,11 +7,11 @@
 #
 # [[r2_buckets]]
 # binding = "DOCUMENTS_BUCKET"
-# bucket_name = "tripora-documents"
-# preview_bucket_name = "tripora-documents-preview"
+# bucket_name = "voyr-documents"
+# preview_bucket_name = "voyr-documents-preview"
 
 # ─── Bucket Details ──────────────────────────────────────────────────────────
-# Bucket name: tripora-documents
+# Bucket name: voyr-documents
 # Region hint: auto (Cloudflare selects optimal region)
 # Storage class: Standard
 #
@@ -24,13 +24,13 @@
 # Consider adding lifecycle rules for temporary/draft documents if needed
 #
 # ─── Create bucket via CLI ───────────────────────────────────────────────────
-# wrangler r2 bucket create tripora-documents
-# wrangler r2 bucket create tripora-documents-preview  (for dev/staging)
+# wrangler r2 bucket create voyr-documents
+# wrangler r2 bucket create voyr-documents-preview  (for dev/staging)
 
 # ─── CORS Configuration (apply via dashboard or API) ─────────────────────────
 # [
 #   {
-#     "AllowedOrigins": ["https://tripora.com", "https://staging.tripora.com"],
+#     "AllowedOrigins": ["https://voyr.com", "https://staging.voyr.com"],
 #     "AllowedMethods": ["GET"],
 #     "AllowedHeaders": ["*"],
 #     "MaxAgeSeconds": 3600

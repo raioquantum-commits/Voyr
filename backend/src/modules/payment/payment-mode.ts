@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Payment provider mode: mock (demo / Tier C without Razorpay) or live (future Razorpay API).
  */
 export type PaymentMode = 'mock' | 'live';
@@ -13,5 +13,5 @@ export function isPaymentMockMode(): boolean {
 }
 
 export function getMockWebhookSecret(): string {
-  return process.env.PAYMENT_MOCK_WEBHOOK_SECRET || 'tripora-mock-webhook-dev';
+  return process.env.PAYMENT_MOCK_WEBHOOK_SECRET || 'voyr-mock-webhook-dev';
 }

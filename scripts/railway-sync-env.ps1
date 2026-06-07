@@ -1,6 +1,6 @@
-# Push backend/.env vars to Railway (skips comments, R2_CLOUDFLARE_API_TOKEN, local-only keys)
+﻿# Push backend/.env vars to Railway (skips comments, R2_CLOUDFLARE_API_TOKEN, local-only keys)
 param(
-  [string]$Service = "tripora-backend",
+  [string]$Service = "voyr-backend",
   [string]$EnvFile = "backend\.env"
 )
 
@@ -38,8 +38,8 @@ Get-Content $Path | ForEach-Object {
 }
 
 # Production URLs (update when Pages is live)
-Set-RailwayVariable -Service $Service -Key "FRONTEND_URL" -Value "https://tripora-frontend.pages.dev"
-Set-RailwayVariable -Service $Service -Key "CORS_ORIGIN" -Value "https://tripora-frontend.pages.dev"
+Set-RailwayVariable -Service $Service -Key "FRONTEND_URL" -Value "https://voyr-frontend.pages.dev"
+Set-RailwayVariable -Service $Service -Key "CORS_ORIGIN" -Value "https://voyr-frontend.pages.dev"
 Write-Host "  set FRONTEND_URL / CORS_ORIGIN (production URLs)"
 
 if (-not (Select-String -Path $Path -Pattern '^\s*METRICS_TOKEN=' -Quiet)) {

@@ -1,9 +1,9 @@
-/**
- * @tripora/eslint-config - Shared ESLint flat config for Tripora monorepo.
+﻿/**
+ * @voyr/eslint-config - Shared ESLint flat config for Voyr monorepo.
  *
  * Usage in root eslint.config.mjs:
- *   import triporaConfig from './shared/eslint-config.mjs';
- *   export default [...triporaConfig, { ...workspaceOverrides }];
+ *   import voyrConfig from './shared/eslint-config.mjs';
+ *   export default [...voyrConfig, { ...workspaceOverrides }];
  *
  * File-size rules:
  *   - max-lines:               warn at 400 effective lines
@@ -28,6 +28,7 @@ export default [
       '**/out/**',
       '**/coverage/**',
       '**/.vercel/**',
+      'frontend/next-env.d.ts',
     ],
   },
 
@@ -75,8 +76,12 @@ export default [
       '@next/next': nextPlugin,
       'react-hooks': reactHooks,
     },
+    settings: {
+      'react': { version: 'detect' },
+    },
     rules: {
       ...nextPlugin.configs['core-web-vitals'].rules,
+      '@next/next/no-html-link-for-pages': ['error', 'frontend/src/app'],
       ...reactHooks.configs['recommended'].rules,
 
       // Allow setState-in-effect for async data-fetching patterns

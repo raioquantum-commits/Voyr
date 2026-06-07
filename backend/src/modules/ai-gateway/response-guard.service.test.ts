@@ -1,4 +1,4 @@
-import { emptyTripPlan } from '../trip-plan/trip-plan.types.js';
+﻿import { emptyTripPlan } from '../trip-plan/trip-plan.types.js';
 import { guardAssistantResponse } from './response-guard.service.js';
 
 describe('guardAssistantResponse', () => {
@@ -24,7 +24,7 @@ describe('guardAssistantResponse', () => {
           {
             listing_id: 'c1',
             listing_type: 'hotel' as const,
-            title: 'Tripora Resort',
+            title: 'Voyr Resort',
             description: '',
             destination_slug: 'bali',
             cost_price: 80,
@@ -34,12 +34,12 @@ describe('guardAssistantResponse', () => {
             featured: true,
             supply_source: 'curated',
             payload: {},
-            badges: ['Tripora Pick'],
+            badges: ['Voyr Pick'],
           },
         ],
       },
     };
-    const result = guardAssistantResponse('I recommend "Tripora Resort" from the cards above.', plan);
+    const result = guardAssistantResponse('I recommend "Voyr Resort" from the cards above.', plan);
     expect(result.violations.filter((v) => v.startsWith('ungrounded_name'))).toHaveLength(0);
   });
 });

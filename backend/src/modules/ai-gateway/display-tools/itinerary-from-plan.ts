@@ -1,4 +1,4 @@
-import type { TripPlan } from '../../trip-plan/trip-plan.types.js';
+﻿import type { TripPlan } from '../../trip-plan/trip-plan.types.js';
 import { capitalize, curatedByType, parsePrice, placeCategory } from './plan-helpers.js';
 
 interface CuratedItineraryDay {
@@ -25,7 +25,7 @@ export function buildItineraryFromPlan(plan: TripPlan): Record<string, unknown> 
         days: plan.days,
         travelers: plan.travelers,
         estimated_budget: Math.round(curatedItinerary.sell_price),
-        trip_type: ['Recommended by Tripora'],
+        trip_type: ['Recommended by Voyr'],
         highlights: daysPlan.slice(0, 4).map((d) => d.title),
         days_plan: daysPlan,
         curated: true,

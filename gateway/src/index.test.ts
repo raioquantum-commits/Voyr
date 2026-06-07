@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Unit tests for the Cloudflare Worker API Gateway.
  *
  * Tests cover:
@@ -76,7 +76,7 @@ function createRequest(
   path: string,
   options: { method?: string; headers?: Record<string, string>; body?: string } = {},
 ): Request {
-  const url = `https://api.tripora.com${path}`;
+  const url = `https://api.voyr.com${path}`;
   return new Request(url, {
     method: options.method || 'GET',
     headers: new Headers(options.headers || {}),
@@ -202,7 +202,7 @@ describe('verifyJwtToken', () => {
   it('should return payload for valid token', async () => {
     const payload = {
       sub: 'user-456',
-      email: 'user@tripora.com',
+      email: 'user@voyr.com',
       iat: Math.floor(Date.now() / 1000),
       exp: Math.floor(Date.now() / 1000) + 7200,
     };
@@ -210,7 +210,7 @@ describe('verifyJwtToken', () => {
     const result = await verifyJwtToken(token, TEST_SECRET);
     expect(result).not.toBeNull();
     expect(result!.sub).toBe('user-456');
-    expect(result!.email).toBe('user@tripora.com');
+    expect(result!.email).toBe('user@voyr.com');
   });
 });
 
@@ -310,7 +310,7 @@ describe('routeRequest', () => {
   it('should forward authenticated requests with user metadata', async () => {
     const payload = {
       sub: 'user-789',
-      email: 'auth@tripora.com',
+      email: 'auth@voyr.com',
       iat: Math.floor(Date.now() / 1000),
       exp: Math.floor(Date.now() / 1000) + 3600,
     };
@@ -333,7 +333,7 @@ describe('routeRequest', () => {
     );
     expect(forwardedRequest.headers.get('x-timestamp')).not.toBeNull();
     expect(forwardedRequest.headers.get('x-user-id')).toBe('user-789');
-    expect(forwardedRequest.headers.get('x-user-email')).toBe('auth@tripora.com');
+    expect(forwardedRequest.headers.get('x-user-email')).toBe('auth@voyr.com');
   });
 
   it('should return 502 when backend is unavailable', async () => {
@@ -376,34 +376,34 @@ describe('CORS', () => {
   const env: Env = {
     BACKEND_ORIGIN: 'http://localhost:3001',
     JWT_SECRET: TEST_SECRET,
-    CORS_ORIGIN: 'https://tripora-frontend.pages.dev',
+    CORS_ORIGIN: 'https://voyr-frontend.pages.dev',
   };
 
   it('allows Pages production and preview origins', () => {
-    expect(isAllowedOrigin('https://tripora-frontend.pages.dev', env.CORS_ORIGIN)).toBe(true);
-    expect(isAllowedOrigin('https://abc123.tripora-frontend.pages.dev', env.CORS_ORIGIN)).toBe(true);
+    expect(isAllowedOrigin('https://voyr-frontend.pages.dev', env.CORS_ORIGIN)).toBe(true);
+    expect(isAllowedOrigin('https://abc123.voyr-frontend.pages.dev', env.CORS_ORIGIN)).toBe(true);
     expect(isAllowedOrigin('https://evil.example.com', env.CORS_ORIGIN)).toBe(false);
   });
 
   it('returns 204 for OPTIONS preflight with CORS headers', () => {
-    const request = new Request('https://api.tripora.com/ai/stream', {
+    const request = new Request('https://api.voyr.com/ai/stream', {
       method: 'OPTIONS',
       headers: {
-        Origin: 'https://tripora-frontend.pages.dev',
+        Origin: 'https://voyr-frontend.pages.dev',
         'Access-Control-Request-Method': 'POST',
       },
     });
     const response = handlePreflight(request, env);
     expect(response?.status).toBe(204);
-    expect(response?.headers.get('Access-Control-Allow-Origin')).toBe('https://tripora-frontend.pages.dev');
+    expect(response?.headers.get('Access-Control-Allow-Origin')).toBe('https://voyr-frontend.pages.dev');
   });
 
   it('adds CORS headers to proxied responses', () => {
-    const request = new Request('https://api.tripora.com/health', {
-      headers: { Origin: 'https://tripora-frontend.pages.dev' },
+    const request = new Request('https://api.voyr.com/health', {
+      headers: { Origin: 'https://voyr-frontend.pages.dev' },
     });
     const corsHeaders = buildCorsHeaders(request, env);
     const wrapped = withCors(new Response('ok', { status: 200 }), corsHeaders);
-    expect(wrapped.headers.get('Access-Control-Allow-Origin')).toBe('https://tripora-frontend.pages.dev');
+    expect(wrapped.headers.get('Access-Control-Allow-Origin')).toBe('https://voyr-frontend.pages.dev');
   });
 });

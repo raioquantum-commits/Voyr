@@ -1,4 +1,4 @@
-import type { TripPlan } from '../trip-plan/trip-plan.types.js';
+﻿import type { TripPlan } from '../trip-plan/trip-plan.types.js';
 import { detectFollowUpIntent, parseTripIntent, parseTripIntentFromHistory } from './trip-intent.js';
 import type { ChatMessage } from '../conversation/chat.types.js';
 
@@ -23,7 +23,7 @@ export function routeBrokerFlow(
     const dest = tripIntent.destination.charAt(0).toUpperCase() + tripIntent.destination.slice(1);
     return {
       type: 'full_plan_cards',
-      intro: `I'd love to help you plan **${dest}**. I've pulled live options and our Tripora Picks — tap any card to build your trip.`,
+      intro: `I'd love to help you plan **${dest}**. I've pulled live options and our Voyr Picks — tap any card to build your trip.`,
     };
   }
 

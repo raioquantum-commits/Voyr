@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Seed demo inventory (supplier, hotel service, pricing, availability) for ops demos.
  */
 import type pg from 'pg';
@@ -21,7 +21,7 @@ export async function seedInventoryData(pool: pg.Pool): Promise<void> {
 
   const supplier = await pool.query<{ id: string }>(
     `INSERT INTO suppliers (name, type, metadata)
-     VALUES ('Tripora Demo Hotels', 'hotel', '{"tier":"demo"}'::jsonb)
+     VALUES ('Voyr Demo Hotels', 'hotel', '{"tier":"demo"}'::jsonb)
      RETURNING id`,
   );
   const supplierId = supplier.rows[0].id;

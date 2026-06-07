@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useCallback } from "react";
 import {
@@ -85,7 +85,7 @@ function BookingsContent() {
             </div>
             <h3 className="mt-4 font-bold text-slate-500">No bookings in progress</h3>
             <p className="mt-2 text-sm text-slate-400">
-              Chat with Tripora, then use Book Trip to create a package and checkout.
+              Chat with Voyr, then use Book Trip to create a package and checkout.
             </p>
             <a
               href="/chat"

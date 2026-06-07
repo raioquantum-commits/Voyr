@@ -1,8 +1,8 @@
-# Deploy gateway + frontend to Cloudflare (backend stays on Railway).
+﻿# Deploy gateway + frontend to Cloudflare (backend stays on Railway).
 param(
-  [string]$GatewayUrl = "https://tripora-travel-ops.aryansaxenaalig.workers.dev",
-  [string]$PagesUrl = "https://tripora-frontend.pages.dev",
-  [string]$BackendOrigin = "https://tripora-backend-production.up.railway.app"
+  [string]$GatewayUrl = "https://voyr-travel-ops.aryansaxenaalig.workers.dev",
+  [string]$PagesUrl = "https://voyr-frontend.pages.dev",
+  [string]$BackendOrigin = "https://voyr-backend-production.up.railway.app"
 )
 
 $ErrorActionPreference = "Stop"
@@ -31,7 +31,7 @@ if (Test-Path ".env.local") {
   }
 }
 npm run build
-npx wrangler pages deploy out --project-name tripora-frontend --branch main
+npx wrangler pages deploy out --project-name voyr-frontend --branch main
 Pop-Location
 
 Write-Host ""

@@ -1,4 +1,4 @@
-# Domain docs
+﻿# Domain docs
 
 **Layout:** Single-context
 
@@ -21,12 +21,12 @@
 
 | Term                | Meaning                                                                                     |
 | ------------------- | ------------------------------------------------------------------------------------------- |
-| **Broker**          | Tripora buys supply (curated admin / future Riya) and sells to customer with margin         |
-| **Curated listing** | Admin-owned inventory in `curated_listings`; shown first in chat as Tripora Pick            |
+| **Broker**          | Voyr buys supply (curated admin / future Riya) and sells to customer with margin            |
+| **Curated listing** | Admin-owned inventory in `curated_listings`; shown first in chat as Voyr Pick               |
 | **plan_data**       | JSON on `conversations` — selections, live supply cache, customer segment                   |
 | **Supply source**   | Origin of a line: `curated`, `makcorps`, `geoapify`, `aviation_stack`, `riya_connect`, …    |
 | **Margin rule**     | Admin config in `provider_margin_rules` — B2C/B2B markup by provider/destination            |
-| **Fulfillment**     | Post-payment ledger row in `booking_fulfillments` — what Tripora owes supplier              |
+| **Fulfillment**     | Post-payment ledger row in `booking_fulfillments` — what Voyr owes supplier                 |
 | **Quote snapshot**  | Immutable `quote_items.service_snapshot` with sell/cost/margin when broker metadata present |
 
 ## Chat flow vocabulary

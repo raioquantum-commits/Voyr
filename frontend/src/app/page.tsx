@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -64,9 +64,9 @@ const travelerAvatars = [
 function Logo() {
   return (
     <div className="flex items-center gap-3">
-       <img src="/images/Tripora-logo.png" alt="Tripora" className="h-12 w-auto" />
+       <img src="/images/Voyr-logo.png" alt="Voyr" className="h-12 w-auto" />
        <div>
-        <div className="text-2xl font-bold tracking-tight text-slate-950">Tripora</div>
+        <div className="text-2xl font-bold tracking-tight text-slate-950">Voyr</div>
         <div className="text-xs font-medium text-slate-500">Travel Beyond Limits</div>
       </div>
     </div>
@@ -587,7 +587,7 @@ export default function Home() {
            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-9 py-8 text-white shadow-2xl shadow-violet-200 md:px-12">
             <div className="absolute bottom-0 left-1/2 hidden -translate-x-1/2 opacity-10 md:block">
               <div className="flex items-center gap-5 text-7xl text-white">
-                 <img src="/images/Tripora-logo.png" alt="Tripora" className="h-17 w-auto" />
+                 <img src="/images/Voyr-logo.png" alt="Voyr" className="h-17 w-auto" />
                 <PiMagicWandFill className="h-12 w-12" />
                 <PiMapPinFill className="h-10 w-10" />
               </div>
@@ -617,8 +617,8 @@ export default function Home() {
           <div className="grid gap-8 md:grid-cols-4">
             <div>
               <div className="flex items-center gap-2">
-                 <img src="/images/Tripora-logo.png" alt="Tripora" className="h-9 w-auto" />
-                <span className="text-lg font-bold text-slate-900">Tripora</span>
+                 <img src="/images/Voyr-logo.png" alt="Voyr" className="h-9 w-auto" />
+                <span className="text-lg font-bold text-slate-900">Voyr</span>
               </div>
               <p className="mt-3 text-sm leading-6 text-slate-500">AI-powered travel planning that creates personalized itineraries tailored to your style.</p>
             </div>
@@ -650,7 +650,7 @@ export default function Home() {
             </div>
           </div>
           <div className="mt-10 border-t border-slate-100 pt-6 flex items-center justify-between text-xs text-slate-400">
-            <span>&copy; 2026 Tripora. All rights reserved.</span>
+            <span>&copy; 2026 Voyr. All rights reserved.</span>
             <span>Made with AI in India</span>
           </div>
         </div>

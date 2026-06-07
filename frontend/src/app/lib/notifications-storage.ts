@@ -1,4 +1,4 @@
-const READ_KEY = "tripora_read_notification_ids";
+﻿const READ_KEY = "voyr_read_notification_ids";
 
 export function getReadNotificationIds(): Set<string> {
   if (typeof window === "undefined") return new Set();

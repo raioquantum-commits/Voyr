@@ -1,4 +1,4 @@
-# Backend on Railway
+﻿# Backend on Railway
 
 Express backend runs on [Railway](https://railway.com) via Docker
 (`docker/backend.Dockerfile` + root `railway.toml`).
@@ -6,7 +6,7 @@ Express backend runs on [Railway](https://railway.com) via Docker
 ## One-time setup
 
 1. Install CLI and log in: `npm i -g @railway/cli` → `railway login`
-2. Link project (already done if `railway status` shows `tripora-backend`):
+2. Link project (already done if `railway status` shows `voyr-backend`):
    ```bash
    railway link
    ```
@@ -16,9 +16,9 @@ Express backend runs on [Railway](https://railway.com) via Docker
    ```
 4. Generate public URL:
    ```bash
-   railway domain --service tripora-backend
+   railway domain --service voyr-backend
    ```
-   Example: `https://tripora-backend-production.up.railway.app`
+   Example: `https://voyr-backend-production.up.railway.app`
 
 ## Database (Supabase)
 
@@ -39,13 +39,13 @@ On Windows, direct Supabase host (`db.*.supabase.co`) is IPv6-only —
 When Railway is healthy:
 
 ```bash
-railway up --service tripora-backend
+railway up --service voyr-backend
 ```
 
 Verify:
 
 ```bash
-curl https://tripora-backend-production.up.railway.app/health
+curl https://voyr-backend-production.up.railway.app/health
 ```
 
 ## Wire Cloudflare gateway
@@ -66,8 +66,8 @@ npx wrangler deploy
 Update Railway vars after Pages is live:
 
 ```bash
-railway variable set FRONTEND_URL=https://tripora-frontend.pages.dev --service tripora-backend
-railway variable set CORS_ORIGIN=https://tripora-frontend.pages.dev --service tripora-backend
+railway variable set FRONTEND_URL=https://voyr-frontend.pages.dev --service voyr-backend
+railway variable set CORS_ORIGIN=https://voyr-frontend.pages.dev --service voyr-backend
 ```
 
 ## Troubleshooting

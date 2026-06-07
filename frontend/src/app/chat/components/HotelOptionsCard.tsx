@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { PiStarFill, PiMapPinFill, PiBuildingsFill } from "react-icons/pi";
 import OptionCarousel from "./cards/OptionCarousel";
@@ -32,7 +32,7 @@ const CATEGORY_STYLES: Record<string, { badge: string }> = {
   "Mid-Range": { badge: "bg-blue-100 text-blue-700" },
   Luxury: { badge: "bg-amber-100 text-amber-700" },
   Premium: { badge: "bg-violet-100 text-violet-700" },
-  "Tripora Pick": { badge: "bg-violet-100 text-violet-700" },
+  "Voyr Pick": { badge: "bg-violet-100 text-violet-700" },
 };
 
 function getBadgeStyle(category: string) {

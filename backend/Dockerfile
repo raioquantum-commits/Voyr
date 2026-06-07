@@ -1,4 +1,4 @@
-# ─── Build Stage ──────────────────────────────────────────────────────────────
+﻿# ─── Build Stage ──────────────────────────────────────────────────────────────
 FROM node:20-alpine AS builder
 
 WORKDIR /app
@@ -22,7 +22,7 @@ FROM node:20-alpine AS production
 WORKDIR /app
 
 # Create non-root user for security
-RUN addgroup -S tripora && adduser -S tripora -G tripora
+RUN addgroup -S voyr && adduser -S voyr -G voyr
 
 # Copy package files and install production dependencies only
 COPY package.json package-lock.json ./
@@ -35,7 +35,7 @@ COPY --from=builder /app/dist ./dist
 COPY src/db/migrations ./src/db/migrations
 
 # Switch to non-root user
-USER tripora
+USER voyr
 
 # Expose the backend port
 EXPOSE 3001

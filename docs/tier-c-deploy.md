@@ -1,12 +1,12 @@
-# Tier C deployment checklist (payments mocked)
+﻿# Tier C deployment checklist (payments mocked)
 
 # Production URLs (June 2026)
 
-# Frontend: https://tripora-frontend.pages.dev
+# Frontend: https://voyr-frontend.pages.dev
 
-# Gateway: https://tripora-travel-ops.aryansaxenaalig.workers.dev
+# Gateway: https://voyr-travel-ops.aryansaxenaalig.workers.dev
 
-# Backend: https://tripora-backend-production.up.railway.app (Railway)
+# Backend: https://voyr-backend-production.up.railway.app (Railway)
 
 Use this when shipping production travel ops **without live Razorpay**.
 
@@ -17,7 +17,7 @@ Use this when shipping production travel ops **without live Razorpay**.
 | **PostgreSQL**     | Managed instance; run `cd backend && npm run migrate:up`                                                 |
 | **Redis**          | Required in production (`REDIS_REQUIRED=true` or `NODE_ENV=production`)                                  |
 | **Backend**        | **Railway** — `docker/backend.Dockerfile` + `railway.toml`; see [railway-deploy.md](./railway-deploy.md) |
-| **Gateway Worker** | Deploy from `gateway/` — name **`tripora-travel-ops`** (matches root `wrangler.toml`)                    |
+| **Gateway Worker** | Deploy from `gateway/` — name **`voyr-travel-ops`** (matches root `wrangler.toml`)                       |
 | **Frontend**       | Cloudflare Pages static export; set build env vars                                                       |
 
 ## 2. Required backend environment (Railway service vars)
@@ -25,8 +25,8 @@ Use this when shipping production travel ops **without live Razorpay**.
 Set via `.\scripts\railway-sync-env.ps1` or Railway dashboard. Production URLs:
 
 ```bash
-FRONTEND_URL=https://tripora-frontend.pages.dev
-CORS_ORIGIN=https://tripora-frontend.pages.dev
+FRONTEND_URL=https://voyr-frontend.pages.dev
+CORS_ORIGIN=https://voyr-frontend.pages.dev
 ```
 
 Core vars:
@@ -39,7 +39,7 @@ REDIS_URL=...
 AI_PROVIDER=deepseek
 DEEPSEEK_API_KEY=...
 RESEND_API_KEY=...
-EMAIL_FROM=Tripora <onboarding@resend.dev>
+EMAIL_FROM=Voyr <onboarding@resend.dev>
 PAYMENT_MODE=mock
 ADMIN_EMAILS=ops@yourcompany.com
 NODE_ENV=production
@@ -68,8 +68,8 @@ Public routes include `/auth/login`, `/auth/verify`, `/auth/refresh`,
 ## 4. Frontend environment (Pages)
 
 ```bash
-NEXT_PUBLIC_API_URL=https://tripora-travel-ops.aryansaxenaalig.workers.dev
-NEXT_PUBLIC_APP_URL=https://tripora-frontend.pages.dev
+NEXT_PUBLIC_API_URL=https://voyr-travel-ops.aryansaxenaalig.workers.dev
+NEXT_PUBLIC_APP_URL=https://voyr-frontend.pages.dev
 NEXT_PUBLIC_SUPABASE_URL=...
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
 # NEXT_PUBLIC_MAPBOX_TOKEN=...   # optional
@@ -109,10 +109,10 @@ To enable real Razorpay later: set `PAYMENT_MODE=live`, implement Orders API in
 
 Use **one** production API URL in `NEXT_PUBLIC_API_URL`:
 
-- GitHub Actions deploys `gateway/wrangler.toml` → `tripora-travel-ops`
+- GitHub Actions deploys `gateway/wrangler.toml` → `voyr-travel-ops`
 - Cloudflare Workers Builds should use the same name (root `wrangler.toml`)
 
-Do not mix `tripora-gateway` and `tripora-travel-ops` in different env vars.
+Do not mix `voyr-gateway` and `voyr-travel-ops` in different env vars.
 
 ## 9. Verify
 
