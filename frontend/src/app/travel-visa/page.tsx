@@ -19,7 +19,7 @@ import Link from "next/link";
 import CorrectionForm from "../components/CorrectionForm";
 import { useApi } from "../auth/context";
 
-import type { VisaStatus, VisaCheckResponse } from "@/types/visa";
+import type { VisaStatus, VisaCheckResponse } from "@voyr/shared";
 
 const ANIMATION_BASE = 400;
 const ANIMATION_STEP = 100;

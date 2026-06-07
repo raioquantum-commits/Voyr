@@ -1,19 +1,22 @@
 ﻿# Domain docs
 
-**Layout:** Single-context
+Vocabulary and documentation map for contributors and AI agents working on Voyr.
 
-**Files:**
+**Layout:** Single-context monorepo — one Postgres database, one backend,
+consumer and B2B surfaces on the same frontend.
 
-| Path                         | Purpose                                       |
-| ---------------------------- | --------------------------------------------- |
-| `docs/architecture.md`       | System architecture, broker model, data flow  |
-| `docs/api.md`                | Complete API reference                        |
-| `docs/setup.md`              | Local dev, env vars, `useApi()` client        |
-| `docs/deployment.md`         | Production deploy (Railway + CF Pages/Worker) |
-| `docs/railway-deploy.md`     | Railway backend deploy and troubleshooting    |
-| `docs/tier-c-deploy.md`      | Tier C checklist (mock payments)              |
-| `docs/handoff.md`            | Current deploy status and URLs                |
-| `docs/travel-visa/design.md` | Visa module data model and frontend routes    |
+## Documentation index
+
+| Path                                                               | Purpose                                                         |
+| ------------------------------------------------------------------ | --------------------------------------------------------------- |
+| [docs/architecture.md](../architecture.md)                         | System architecture, broker model, B2B segmentation, data flows |
+| [docs/api.md](../api.md)                                           | Complete REST API reference                                     |
+| [docs/setup.md](../setup.md)                                       | Local dev, Supabase pooler, migrations, B2B setup               |
+| [docs/deployment.md](../deployment.md)                             | Production deploy (Railway + Cloudflare)                        |
+| [docs/railway-deploy.md](../railway-deploy.md)                     | Railway backend deploy and troubleshooting                      |
+| [docs/tier-c-deploy.md](../tier-c-deploy.md)                       | Tier C checklist (mock payments)                                |
+| [docs/travel-visa/requirements.md](../travel-visa/requirements.md) | Visa feature specification                                      |
+| [docs/travel-visa/design.md](../travel-visa/design.md)             | Visa module data model and routes                               |
 
 ---
 
@@ -28,6 +31,20 @@
 | **Margin rule**     | Admin config in `provider_margin_rules` — B2C/B2B markup by provider/destination            |
 | **Fulfillment**     | Post-payment ledger row in `booking_fulfillments` — what Voyr owes supplier                 |
 | **Quote snapshot**  | Immutable `quote_items.service_snapshot` with sell/cost/margin when broker metadata present |
+
+## B2B domain
+
+| Term                  | Meaning                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| **Partner org**       | Row in `b2b_partners` — a travel agency or wholesale buyer (`company_code` unique)    |
+| **Partner member**    | Row in `b2b_partner_members` — email grant linking a user to a partner org            |
+| **customer_segment**  | `'b2c'` or `'b2b'` on `user_travel_profiles`; drives margin rule selection            |
+| **has_b2b_access**    | Boolean from `GET /auth/me` or `GET /partner/access` — active membership exists       |
+| **syncUserSegment**   | Auth hook on login — sets segment from membership; revokes → B2C                      |
+| **Partner portal**    | Frontend routes under `/partner/*`; gated by `PartnerGate`                            |
+| **Wholesale pricing** | Same pricing engine as B2C but `customer_segment = 'b2b'` margin rules (lower markup) |
+
+B2B access is **admin-controlled only**. There is no public partner signup.
 
 ## Chat flow vocabulary
 
@@ -48,15 +65,11 @@ document states → `CUSTOMER_NOTIFIED`.
 
 ---
 
-## Consumer rules
+## Contributor rules
 
 1. **docs/architecture.md** — read before editing unfamiliar modules. Contains
-   broker model, system layout, and design intent.
-2. **docs/api.md** — read when adding or modifying API endpoints to maintain
-   documentation.
-3. If a module introduces new domain concepts, update this file and
-   `docs/architecture.md`.
+   broker model, B2B flows, system layout, and design intent.
+2. **docs/api.md** — update when adding or modifying API endpoints.
+3. New domain concepts → update this file and `docs/architecture.md`.
 4. Never commit secrets — use `.env` files (gitignored) and env examples with
    placeholders only.
-
----

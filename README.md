@@ -1,13 +1,21 @@
 ﻿# Voyr — AI Travel Platform
 
-AI-powered travel planning with streaming chat, generative UI, broker-grade
-pricing, and an end-to-end booking flow. Voyr acts as a **travel broker**:
-customers pay Voyr; fulfillment and supplier settlement are tracked per line
-item (curated admin services today, Riya Connect and other providers later).
+Voyr is an AI-powered travel broker: customers plan trips in natural language,
+select options from interactive cards, and complete checkout through Voyr. The
+platform tracks cost, sell price, and margin on every line item — with separate
+pricing for **consumer (B2C)** and **partner (B2B)** customers.
 
-Plan trips in natural language — the assistant returns interactive cards
-(hotels, activities, flights, tickets, itinerary) and can create packages,
-quotes, and checkout sessions against the real backend.
+## What Voyr does
+
+| Audience         | Experience                                    | Pricing                              |
+| ---------------- | --------------------------------------------- | ------------------------------------ |
+| **Consumers**    | Public site, `/chat`, email OTP login         | B2C margin rules (higher markup)     |
+| **B2B partners** | `/partner` portal (admin-granted access only) | B2B margin rules (wholesale rates)   |
+| **Admins**       | Listings, pricing, partners, ops, visa data   | Configure margins and partner access |
+
+The AI assistant streams responses over SSE, renders hotels, activities,
+flights, and tickets as cards, and can create packages, quotes, and checkout
+sessions against the real backend.
 
 ## Architecture
 
@@ -24,11 +32,11 @@ quotes, and checkout sessions against the real backend.
        ┌──────▼──────┐                          ┌───────▼──────┐ ┌────▼────┐
        │  Supabase   │                          │  Redis Cloud │ │  R2     │
        │  PostgreSQL │                          │  cache/OTP   │ │  (PDFs) │
-       │  37 tables  │                          └──────────────┘ └─────────┘
+       │  39 tables  │                          └──────────────┘ └─────────┘
        └─────────────┘
 ```
 
-**Production URLs (current):**
+**Production URLs:**
 
 | Component | URL                                                 |
 | --------- | --------------------------------------------------- |
@@ -36,141 +44,109 @@ quotes, and checkout sessions against the real backend.
 | Gateway   | https://voyr-travel-ops.aryansaxenaalig.workers.dev |
 | Backend   | https://voyr-backend-production.up.railway.app      |
 
-Locally, point the frontend at the gateway (`:8787`) or backend (`:3001`) via
-`NEXT_PUBLIC_API_URL`.
+Locally, set `NEXT_PUBLIC_API_URL` to the gateway (`http://127.0.0.1:8787`) or
+backend (`http://localhost:3001`).
 
 ### Stack
 
-| Layer    | Technology                                                                            |
-| -------- | ------------------------------------------------------------------------------------- |
-| Frontend | Next.js 15, React 19, Tailwind CSS, static export → Cloudflare Pages                  |
-| Gateway  | Cloudflare Worker `voyr-travel-ops` (JWT, routing, metadata)                          |
-| Backend  | Node.js 20, Express, TypeScript — **Railway** (`docker/backend.Dockerfile`)           |
-| Database | **Supabase** PostgreSQL, node-pg-migrate (**17 migrations**, **37 tables**)           |
-| Cache    | Redis (required at backend startup; supply search + stream cache)                     |
-| AI       | **DeepSeek** default (`AI_PROVIDER=deepseek`); also OpenAI / Anthropic / OpenRouter   |
-| Supply   | Makcorps, Geoapify, Aviation Stack (discovery); admin **curated listings**; Riya stub |
-| Payments | **Mock mode** (`PAYMENT_MODE=mock`); Razorpay path for live later                     |
-| Email    | Resend (`onboarding@resend.dev` test sender until domain verified)                    |
-| Storage  | Cloudflare R2 (invoice / itinerary / voucher PDFs)                                    |
-| Queues   | Optional — without `QUEUE_URL`, documents process inline after payment                |
+| Layer    | Technology                                                              |
+| -------- | ----------------------------------------------------------------------- |
+| Frontend | Next.js 15, React 19, Tailwind — static export → Cloudflare Pages       |
+| Gateway  | Cloudflare Worker `voyr-travel-ops` (JWT validation, routing)           |
+| Backend  | Node.js 20, Express, TypeScript — Railway (`docker/backend.Dockerfile`) |
+| Database | Supabase PostgreSQL — **19 migrations**, **39 tables**                  |
+| Cache    | Redis (required at backend startup)                                     |
+| AI       | DeepSeek default; also OpenAI, Anthropic, OpenRouter                    |
+| Supply   | Makcorps, Geoapify, Aviation Stack + admin curated listings             |
+| Payments | Mock mode (`PAYMENT_MODE=mock`); Razorpay path for live later           |
+| Email    | Resend                                                                  |
+| Storage  | Cloudflare R2 (PDF documents)                                           |
 
 ## Features
 
-### AI Chat (broker-grade streaming)
+### AI chat (broker-grade streaming)
 
-- **SSE streaming** — `POST /ai/stream` with token-by-token UI updates
-- **Deterministic broker flow** — trip intent → live supply fetch → card
-  emission before LLM when possible (`broker-flow.router`)
-- **Generative UI tools** — itinerary, budget, hotels, activities, flights,
-  tickets, comparison, package, quote, checkout, visa info
-- **Voyr Pick** — admin curated listings shown first in cards with badges
-- **Server-side context** — conversation history, travel profile, and plan
-  summary built on the server when `conversation_id` is present (client history
-  is fallback only)
-- **Live supply data** — Makcorps hotels, Geoapify places, Aviation Stack routes
-  merged with curated listings; Redis-cached adapter searches
-- **Selection → plan** — `POST /conversations/:id/plan/select` persists picks in
-  `plan_data` with cost/sell/supply metadata
-- **Server-side booking tools** — `create_package`, `generate_quote`,
-  `start_checkout` call real backend services (package items from plan
-  selections when linked to inventory)
-- **Conversation persistence** — PostgreSQL-backed history, rolling summary
-  compaction, share links
-- **Trip map** — Optional Mapbox panel when `NEXT_PUBLIC_MAPBOX_TOKEN` is set
-- **Auth** — Email OTP (Google OAuth route exists; UI not shipped)
+- SSE streaming via `POST /ai/stream`
+- Deterministic broker flow — live supply fetch and cards before LLM when
+  possible
+- Generative UI: itinerary, hotels, activities, flights, tickets, visa, checkout
+- **Voyr Pick** — admin curated listings shown first in cards
+- Server-side context from DB (profile, plan summary, rolling summary)
+- Selections persisted in `conversations.plan_data` with cost/sell metadata
+- Booking tools: `create_package`, `generate_quote`, `start_checkout`
+
+### B2B partner portal
+
+- Separate surface at `/partner` — same Voyr theme as the consumer site
+- Admin creates partner orgs and **grants access by email** at `/admin/partners`
+- Revoking access resets the user to B2C pricing on next login
+- Partners use `/partner/chat` with B2B margin rules applied automatically
+- Segment stored in `user_travel_profiles.customer_segment` (`b2c` | `b2b`)
 
 ### Broker economics
 
-- **Curated listings** — admin CRUD with `cost_price` / `sell_price` at
-  `/admin/listings`
-- **Margin rules** — per provider, destination, listing type, B2C/B2B segment at
-  `/admin/pricing`
-- **Quote snapshots** — line items include `supply_source`, `cost_amount`,
-  `sell_amount`, `margin_amount` when broker metadata is present
-- **Fulfillment ledger** — `booking_fulfillments` rows created on booking
-  confirm; ops queue at `/admin/fulfillments`
+- **Curated listings** — admin CRUD with explicit cost/sell at `/admin/listings`
+- **Margin rules** — per provider, destination, listing type, and segment
+  (B2C/B2B) at `/admin/pricing`
+- **Quote snapshots** — immutable line items with cost, sell, margin, segment
+- **Fulfillment ledger** — `booking_fulfillments` after payment; ops at
+  `/admin/ops`
 
-### Booking flow (chat → payment → fulfillment)
+### Booking flow
 
-1. User selects options in chat → stored on `conversations.plan_data`
-2. `create_package` → DRAFT package (plan selections with `inventory_option_id`)
-3. `generate_quote` → immutable priced snapshot (tax, markup, fees + broker
-   fields)
-4. `start_checkout` → mock checkout URL + `payment_id` + `return_url`
-5. User completes **mock payment** at `/payment/mock` →
-   `POST /payment/mock/complete`
-6. **`/payment/return`** polls `GET /payment/:id` → booking **auto-confirmed**
-7. **Fulfillments** created per quote line; documents + email follow
+1. User selects options in chat → `plan_data`
+2. `create_package` → DRAFT package
+3. `generate_quote` → immutable priced quote (48h expiry)
+4. `start_checkout` → mock payment URL
+5. User pays at `/payment/mock` → booking auto-confirmed
+6. Fulfillments created; documents and email follow
 
-No manual admin confirm/reject step for standard bookings.
+No manual admin confirm step for standard bookings.
 
-### App routes
+## Routes
 
-| Route                 | Purpose                                                 |
-| --------------------- | ------------------------------------------------------- |
-| `/`                   | Landing                                                 |
-| `/chat`               | Streaming AI + generative UI + booking                  |
-| `/trips`              | Saved conversations / trips list                        |
-| `/bookings`           | Conversations in the booking pipeline                   |
-| `/saved`              | Wishlist                                                |
-| `/notifications`      | Activity derived from conversations                     |
-| `/travel-visa`        | Visa checker, compare, destination detail               |
-| `/travel-visa/admin`  | Visa data admin (requirements, docs, fees, corrections) |
-| `/admin/ops`          | Ops queues + **fulfillments** tab                       |
-| `/admin/listings`     | Curated listing CRUD (hotels, activities, tickets, …)   |
-| `/admin/pricing`      | Provider margin rules + preview calculator              |
-| `/payment/mock`       | Mock Razorpay checkout                                  |
-| `/payment/return`     | Post-checkout payment status                            |
-| `/login`, `/verify`   | Email OTP auth                                          |
-| `/chat/shared?token=` | Public read-only shared trip                            |
+### Consumer
 
-### Backend modules
+| Route                                             | Purpose              |
+| ------------------------------------------------- | -------------------- |
+| `/`                                               | Landing              |
+| `/chat`                                           | AI planner + booking |
+| `/trips`, `/bookings`, `/saved`, `/notifications` | Trip management      |
+| `/travel-visa`, `/travel-visa/compare`            | Visa checker         |
+| `/login`, `/verify`                               | Email OTP auth       |
+| `/payment/mock`, `/payment/return`                | Mock checkout        |
 
-| Module             | Purpose                                                               |
-| ------------------ | --------------------------------------------------------------------- |
-| `auth`             | Email OTP, JWT + refresh                                              |
-| `ai-gateway`       | Streaming AI, broker flow router, response guard, display tools       |
-| `conversation`     | Chat persistence, share tokens, context builder, rolling summary      |
-| `trip-plan`        | Live supply fetch, plan_data, selections, plan → package bridge       |
-| `curated-listings` | Admin-owned inventory for chat priority                               |
-| `pricing`          | Provider margin rules (B2C/B2B)                                       |
-| `fulfillment`      | Post-payment supplier settlement ledger                               |
-| `travel-supply`    | Swappable adapters (Makcorps, Geoapify, Aviation, curated, Riya stub) |
-| `package`          | Draft trip packages                                                   |
-| `quote`            | Priced snapshots with expiry + broker line fields                     |
-| `payment`          | Mock + Razorpay webhook paths, idempotency                            |
-| `booking`          | State machine, auto-confirm, fulfillment creation                     |
-| `inventory`        | Suppliers, services, options, availability                            |
-| `documents`        | PDF generation, R2 upload (inline or queue)                           |
-| `notifications`    | Email via Resend                                                      |
-| `admin-ops`        | Dashboard queue APIs + fulfillments                                   |
-| `travel-visa`      | Visa requirements (multi-passport, multi-country)                     |
-| `aviation-stack`   | Airport / route data                                                  |
-| `geoapify`         | Places / geocoding                                                    |
-| `makcorps`         | Hotel pricing integration                                             |
-| `tinyfish`         | Web search for AI tools                                               |
-| `saved-trips`      | Wishlist API                                                          |
+### B2B partners (admin-granted access)
 
-### Frontend API client
+| Route                | Purpose                   |
+| -------------------- | ------------------------- |
+| `/partner`           | Partner landing + sign-in |
+| `/partner/dashboard` | Partner home              |
+| `/partner/chat`      | AI planner with B2B rates |
+| `/partner/bookings`  | Booking pipeline          |
 
-Authenticated requests use **`useApi()`** from `AuthProvider` (`apiFetch`,
-`adminFetch` with token refresh). See `frontend/src/app/auth/context.tsx` and
-`frontend/src/app/lib/api-url.ts`.
+### Admin
 
-**Admin dashboards** enforce access server-side via `ADMIN_EMAILS` /
-`ADMIN_USER_IDS` and `GET /admin/access` — not client-side secrets.
+| Route                | Purpose                                |
+| -------------------- | -------------------------------------- |
+| `/admin/ops`         | Ops queues + fulfillments              |
+| `/admin/listings`    | Curated inventory CRUD                 |
+| `/admin/pricing`     | B2C/B2B margin rules                   |
+| `/admin/partners`    | B2B partner orgs + grant/revoke access |
+| `/travel-visa/admin` | Visa data admin                        |
+
+Admin access requires `ADMIN_EMAILS` or `ADMIN_USER_IDS` on the backend plus
+`GET /admin/access`.
 
 ## Quick start
 
 ### Prerequisites
 
 - Node.js ≥ 20
-- PostgreSQL 15+ (local Docker) **or** Supabase project
-- Redis (`REDIS_URL` — backend exits without it)
-- DeepSeek API key (default AI provider)
-- Travel API keys for live chat cards: `MAKCORPS_API_KEY`, `GEOAPIFY_API_KEY`,
-  `AVIATION_STACK_API_KEY` (required in production)
+- PostgreSQL (local Docker or Supabase)
+- Redis
+- DeepSeek API key
+- Travel API keys for live cards: Makcorps, Geoapify, Aviation Stack
 
 ### Setup
 
@@ -181,29 +157,24 @@ npm install
 
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env.local
-cp gateway/.env.example gateway/.dev.vars   # JWT must match backend
+cp gateway/.env.example gateway/.dev.vars
 
-# Edit backend/.env — minimum:
-#   DATABASE_URL=...
-#   JWT_SECRET=...
-#   REDIS_URL=...
-#   DEEPSEEK_API_KEY=...
-#   MAKCORPS_API_KEY=...
-#   GEOAPIFY_API_KEY=...
-#   AVIATION_STACK_API_KEY=...
+# Edit backend/.env — see docs/setup.md for full list
+# Windows + Supabase: set SUPABASE_POOLER_REGION and SUPABASE_POOLER_PREFIX
 
-# Local Postgres (optional):
-createdb voyr
-cd backend && npm run migrate:up && npx tsx src/db/run-seed.ts && cd ..
+cd backend
+npm run migrate:up
+npx tsx src/db/run-seed.ts
+cd ..
 
 npm run dev:backend    # :3001
 npm run dev:frontend   # :3000
 ```
 
-Optional: `npm run dev:gateway` (`:8787`), then set
-`NEXT_PUBLIC_API_URL=http://127.0.0.1:8787` in `frontend/.env.local`.
+Optional gateway: `npm run dev:gateway` (`:8787`), then
+`NEXT_PUBLIC_API_URL=http://127.0.0.1:8787`.
 
-Full setup: [docs/setup.md](./docs/setup.md).
+Full guide: [docs/setup.md](./docs/setup.md).
 
 ### Tests
 
@@ -218,56 +189,43 @@ npm run test --workspace=gateway
 
 ```
 voyr/
-├── frontend/              # Next.js → static export (out/) for Pages
-├── backend/               # Express API + scripts/migrate-up.mjs
-├── gateway/               # Cloudflare Worker (voyr-travel-ops)
-├── docker/backend.Dockerfile # Railway / monorepo Docker build
-├── railway.toml           # Railway service config
-├── shared/                # Shared types
-├── scripts/               # deploy-cloudflare.ps1, railway-sync-env.ps1
-└── infra/                 # R2 + queue reference configs
+├── frontend/          # Next.js → static export (out/) for Pages
+├── backend/           # Express API, migrations, partner module
+├── gateway/           # Cloudflare Worker
+├── shared/            # Shared TypeScript types
+├── scripts/           # deploy-cloudflare.ps1, railway-sync-env.ps1
+├── docker/            # Railway Dockerfile
+└── docs/              # Architecture, API, setup, deployment
 ```
-
-## Environment variables
-
-See `backend/.env.example`, `frontend/.env.example`, `gateway/.env.example`, and
-root `.env.example`.
-
-| Area     | Key vars                                                                                                                                                                                                     |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Backend  | `DATABASE_URL`, `JWT_SECRET`, `REDIS_URL`, `DEEPSEEK_API_KEY`, `MAKCORPS_API_KEY`, `GEOAPIFY_API_KEY`, `AVIATION_STACK_API_KEY`, `ADMIN_EMAILS`, `FRONTEND_URL`, `CORS_ORIGIN`, `PAYMENT_MODE=mock`, R2 vars |
-| Frontend | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, Supabase publishable keys                                                                                                                                      |
-| Gateway  | `JWT_SECRET`, `BACKEND_ORIGIN` in `.dev.vars` (local) or `wrangler.toml` (prod Railway URL)                                                                                                                  |
 
 ## Deployment
 
 | Component | Target            | Docs                                               |
 | --------- | ----------------- | -------------------------------------------------- |
-| Backend   | **Railway**       | [docs/railway-deploy.md](./docs/railway-deploy.md) |
+| Backend   | Railway           | [docs/railway-deploy.md](./docs/railway-deploy.md) |
 | Gateway   | Cloudflare Worker | `cd gateway && npx wrangler deploy`                |
-| Frontend  | Cloudflare Pages  | `npm run deploy:cloudflare` or CI                  |
+| Frontend  | Cloudflare Pages  | `npm run deploy:cloudflare`                        |
 | Database  | Supabase          | `npm run db:migrate` from repo root                |
 
-After deploy, run migrations **014–017** if not already applied (curated
-listings, margin rules, fulfillments, travel profiles).
-
-Checklist (mock payments): [docs/tier-c-deploy.md](./docs/tier-c-deploy.md).
+Full guide: [docs/deployment.md](./docs/deployment.md). Mock-payment checklist:
+[docs/tier-c-deploy.md](./docs/tier-c-deploy.md).
 
 ## Documentation
 
-| Document                                           | Description                              |
-| -------------------------------------------------- | ---------------------------------------- |
-| [docs/setup.md](./docs/setup.md)                   | Local dev, Supabase, migrations, seeding |
-| [docs/api.md](./docs/api.md)                       | HTTP API reference                       |
-| [docs/architecture.md](./docs/architecture.md)     | System design, broker model, data flow   |
-| [docs/deployment.md](./docs/deployment.md)         | Production deployment                    |
-| [docs/railway-deploy.md](./docs/railway-deploy.md) | Railway backend                          |
-| [docs/tier-c-deploy.md](./docs/tier-c-deploy.md)   | Tier C checklist (mock payments)         |
-| [docs/handoff.md](./docs/handoff.md)               | Current deploy status                    |
-| [docs/agents/domain.md](./docs/agents/domain.md)   | Domain language for AI agents            |
+| Document                                                               | Description                                       |
+| ---------------------------------------------------------------------- | ------------------------------------------------- |
+| [docs/setup.md](./docs/setup.md)                                       | Local dev, Supabase pooler, migrations, B2B setup |
+| [docs/architecture.md](./docs/architecture.md)                         | System design, broker model, B2B segmentation     |
+| [docs/api.md](./docs/api.md)                                           | REST API reference                                |
+| [docs/deployment.md](./docs/deployment.md)                             | Production deployment                             |
+| [docs/railway-deploy.md](./docs/railway-deploy.md)                     | Railway backend                                   |
+| [docs/tier-c-deploy.md](./docs/tier-c-deploy.md)                       | Mock payment launch checklist                     |
+| [docs/travel-visa/requirements.md](./docs/travel-visa/requirements.md) | Visa feature spec                                 |
+| [docs/travel-visa/design.md](./docs/travel-visa/design.md)             | Visa technical design                             |
+| [docs/agents/domain.md](./docs/agents/domain.md)                       | Domain vocabulary for contributors                |
 
 ## License
 
 **Proprietary — All Rights Reserved.** See [LICENSE](./LICENSE).
 
-© 2026 Aryan Saxena
+© 2026 RAIO Quantum Technologies Pvt. Ltd.

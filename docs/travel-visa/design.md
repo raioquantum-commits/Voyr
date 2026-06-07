@@ -1,5 +1,11 @@
 # Travel Visa Assistant — Design
 
+Technical design for the travel-visa module: PostgreSQL tables, Express service
+layer, Next.js pages, and AI chat integration.
+
+**Spec:** [requirements.md](./requirements.md) · **API:** [../api.md](../api.md)
+sections 14–16
+
 ## Architecture
 
 ```
@@ -126,3 +132,18 @@ with GET/PUT/DELETE
 12 integration tests covering all service methods, edge cases (null country,
 empty results), and multi-destination checks. Requires a running PostgreSQL
 instance.
+
+```bash
+cd backend
+npx vitest run src/modules/travel-visa/
+```
+
+## Data refresh
+
+```bash
+cd backend
+npx tsx src/db/refresh-from-passport-index.ts
+```
+
+Fetches the latest visa requirement CSV from the passport-index GitHub
+repository and updates requirement records.

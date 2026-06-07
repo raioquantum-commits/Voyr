@@ -1,7 +1,3 @@
-import { createLogger } from './logger.js';
-
-const logger = createLogger('sse-utils');
-
 /**
  * SSE Utilities — Shared SSE parsing primitives.
  *
@@ -44,26 +40,5 @@ export async function* iterSSEDataLines(
     }
   } finally {
     reader.releaseLock();
-  }
-}
-
-/**
- * Consume an async iterable of SSE data lines, parse each as JSON,
- * and invoke the appropriate callback for typed events.
- *
- * Skips lines that fail JSON.parse (malformed provider payloads).
- */
-export async function consumeSSEJsonLines<T>(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  decoder: { decode(buffer: Uint8Array, options?: { stream?: boolean }): string },
-  onLine: (data: string, parsed: T) => void,
-): Promise<void> {
-  for await (const data of iterSSEDataLines(reader, decoder)) {
-    try {
-      const parsed = JSON.parse(data) as T;
-      onLine(data, parsed);
-    } catch {
-      logger.warn('Skipped malformed SSE JSON line');
-    }
   }
 }

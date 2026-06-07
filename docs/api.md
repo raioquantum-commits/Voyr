@@ -122,6 +122,34 @@ Refresh an expired access token.
 { "access_token": "eyJ...", "expires_in": 900 }
 ```
 
+### `GET /auth/me`
+
+Return the authenticated user's profile, B2B segment, and partner info. Called
+by the frontend `AuthProvider` after login and on profile refresh.
+
+**Headers:** `x-user-id`, `x-user-email` (from gateway JWT).
+
+**Response `200`**
+
+```json
+{
+  "user": { "id": "uuid", "email": "partner@agency.com" },
+  "customer_segment": "b2b",
+  "has_b2b_access": true,
+  "partner": {
+    "id": "uuid",
+    "name": "Acme Travel",
+    "company_code": "ACME",
+    "status": "active"
+  }
+}
+```
+
+When the user has no B2B grant, `customer_segment` is `"b2c"`, `has_b2b_access`
+is `false`, and `partner` is `null`.
+
+**Response `401`** — missing `x-user-id`.
+
 ### `POST /auth/google`
 
 Sign in with a Google ID token. **Backend route exists; frontend UI is not
@@ -764,18 +792,106 @@ Quote item snapshots include broker fields when inventory metadata is present:
 
 ---
 
+## 24. B2B Partner — `/partner`
+
+Partner routes use the same JWT auth as consumer routes. Access is enforced by
+checking active membership in `b2b_partner_members`.
+
+### `GET /partner/access`
+
+Whether the current user has active B2B portal access.
+
+**Response `200`**
+
+```json
+{
+  "has_access": true,
+  "customer_segment": "b2b",
+  "partner": {
+    "id": "uuid",
+    "name": "Acme Travel",
+    "company_code": "ACME",
+    "status": "active"
+  }
+}
+```
+
+### `GET /partner/profile`
+
+Partner details for authenticated B2B users. Returns **403** if `has_access` is
+false.
+
+**Response `200`**
+
+```json
+{
+  "partner": {
+    "id": "uuid",
+    "name": "Acme Travel",
+    "company_code": "ACME",
+    "status": "active"
+  },
+  "customer_segment": "b2b"
+}
+```
+
+**Frontend:** `/partner`, `/partner/dashboard`, `/partner/chat`,
+`/partner/bookings`
+
+---
+
+## 25. Admin B2B Partners — `/admin/partners`
+
+All routes require admin auth (`requireAdmin`).
+
+| Method | Path                                    | Description                        |
+| ------ | --------------------------------------- | ---------------------------------- |
+| GET    | `/admin/partners`                       | List all partners with members     |
+| GET    | `/admin/partners/:id`                   | Single partner with members        |
+| POST   | `/admin/partners`                       | Create partner org                 |
+| PUT    | `/admin/partners/:id`                   | Update partner or revoke org       |
+| DELETE | `/admin/partners/:id`                   | Delete partner and all memberships |
+| POST   | `/admin/partners/:id/members`           | Grant access by email              |
+| DELETE | `/admin/partners/:id/members/:memberId` | Revoke member access               |
+
+**Create partner body**
+
+```json
+{
+  "name": "Acme Travel",
+  "company_code": "ACME",
+  "contact_email": "ops@acme.com",
+  "notes": "Optional"
+}
+```
+
+Required: `name`, `company_code`.
+
+**Grant member body**
+
+```json
+{ "email": "agent@acme.com" }
+```
+
+Revoking a member sets membership inactive and resets the user's segment to B2C
+on their next login via `syncUserSegment()`.
+
+**Frontend:** `/admin/partners`
+
+---
+
 ## Coverage
 
-| Dataset           | Count                                                  |
-| ----------------- | ------------------------------------------------------ |
-| Countries         | 40                                                     |
-| Passport types    | 9 (IN, US, GB, AE, AU, CA, JP, CN, RU)                 |
-| Visa requirements | 331                                                    |
-| Document records  | 216 (39 countries)                                     |
-| Fee records       | 40 (all 40 countries)                                  |
-| DB migrations     | 17                                                     |
-| DB tables         | 37                                                     |
-| API endpoints     | 70+ (broker admin, travel supply, visa, booking, chat) |
+| Dataset           | Count                                                          |
+| ----------------- | -------------------------------------------------------------- |
+| Countries         | 40                                                             |
+| Passport types    | 9 (IN, US, GB, AE, AU, CA, JP, CN, RU)                         |
+| Visa requirements | 331                                                            |
+| Document records  | 216 (39 countries)                                             |
+| Fee records       | 40 (all 40 countries)                                          |
+| DB migrations     | 19                                                             |
+| DB tables         | 39                                                             |
+| API endpoints     | 75+ (broker, B2B partners, travel supply, visa, booking, chat) |
 
 ---
 

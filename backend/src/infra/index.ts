@@ -4,7 +4,7 @@ export type { IdempotencyService, IdempotencyRecord } from './idempotency.servic
 
 export { createStateMachineEngine, createStateMachine, TRANSITION_TABLE } from './state-machine.engine.js';
 export type { StateMachineEngine, BookingState } from './state-machine.engine.js';
-export { iterSSEDataLines, consumeSSEJsonLines } from './sse-utils.js';
+export { iterSSEDataLines } from './sse-utils.js';
 
 export { logAudit } from './audit.service.js';
 

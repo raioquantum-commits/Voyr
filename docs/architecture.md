@@ -64,14 +64,15 @@ all sharing a single PostgreSQL database.
                               │  │ tinyfish      │ │
                               │  │ travel-visa   │ │
                               │  │ admin-ops     │ │
+                              │  │ partner       │ │
                               │  │ saved-trips   │ │
                               │  └───────────────┘ │
                               └─────────┬─────────┘
                                         │
                               ┌─────────▼─────────┐
                               │    PostgreSQL      │
-                              │    37 tables       │
-                              │    17 migrations   │
+                              │    39 tables       │
+                              │    19 migrations   │
                               └───────────────────┘
 ```
 
@@ -86,7 +87,7 @@ Voyr is a **travel broker**, not a pure marketplace:
 | Curated         | Admin-owned listings with explicit cost/sell; manual fulfillment                        |
 | Provider APIs   | Makcorps / Geoapify / Aviation (discovery today); Riya Connect stub for production book |
 
-Key tables (migrations 014–017):
+Key tables (migrations 014–019):
 
 - `curated_listings` — admin inventory with `cost_price`, `sell_price`, optional
   `inventory_option_id`
@@ -94,11 +95,54 @@ Key tables (migrations 014–017):
   type
 - `booking_fulfillments` — post-payment ledger (`pending_manual` curated,
   `pending_provider` API)
-- `user_travel_profiles` — cross-conversation prefs;
-  `conversations.rolling_summary` for compaction
+- `user_travel_profiles` — cross-conversation prefs and `customer_segment`
+- `b2b_partners` / `b2b_partner_members` — B2B orgs and email-based access
+  grants
 
 Supply is accessed through **`travel-supply` adapters** so
 Makcorps/Geoapify/Aviation can be swapped for Riya without rewriting chat.
+
+## B2B customer segmentation
+
+Voyr serves two customer types with different margin rules:
+
+| Segment | Surface                       | Access                   | Pricing                                                          |
+| ------- | ----------------------------- | ------------------------ | ---------------------------------------------------------------- |
+| **B2C** | `/`, `/chat`, consumer routes | Any OTP user             | `provider_margin_rules` where `customer_segment = 'b2c'`         |
+| **B2B** | `/partner/*`                  | Admin-granted email only | Same rules table where `customer_segment = 'b2b'` (lower markup) |
+
+### Tables (migration 019)
+
+- **`b2b_partners`** — partner organizations (`name`, `company_code`, `status`)
+- **`b2b_partner_members`** — email grants linking users to a partner org
+
+### Segment sync
+
+On OTP or Google login, `auth.service` calls `syncUserSegment(userId, email)`:
+
+1. Look up active membership by email in `b2b_partner_members`.
+2. If found → upsert `user_travel_profiles.customer_segment = 'b2b'`.
+3. If not found → set segment to `'b2c'`.
+4. Revoking a member in admin sets membership inactive; next login resets to
+   B2C.
+
+`GET /auth/me` and `GET /partner/access` expose `customer_segment`,
+`has_b2b_access`, and partner details to the frontend `AuthProvider`.
+
+### Pricing application
+
+The pricing engine (`pricing.service`) reads the user's segment when computing
+`sell_amount` from `cost_amount` for API-sourced offers. Curated listings can
+also respect segment-specific margin rules. Quote snapshots store
+`customer_segment` on each line item for audit.
+
+### Frontend gates
+
+- **`PartnerGate`** — wraps `/partner/dashboard`, `/partner/chat`,
+  `/partner/bookings`; redirects to `/partner` if `hasB2BAccess` is false.
+- **`AdminGate`** — wraps admin routes; checks `GET /admin/access`.
+- Partner and consumer chat share `ChatPageContent` / `BookingsContent` but
+  route under different URL prefixes and segment context.
 
 ## Data Flow
 
@@ -247,6 +291,8 @@ voyr/
 │       ├── admin/ops/        # Admin operations dashboard + fulfillments
 │       ├── admin/listings/   # Curated listing CRUD
 │       ├── admin/pricing/    # Margin rules admin
+│       ├── admin/partners/   # B2B partner orgs + member grants
+│       ├── partner/          # B2B landing, dashboard, chat, bookings
 │       ├── chat/components/cards/  # OptionCarousel, badges, SelectButton
 │       ├── payment/return/   # Post-checkout status polling
 │       ├── hooks/            # useAdminList, etc.
@@ -255,7 +301,7 @@ voyr/
 ├── backend/                  # Express + TypeScript API
 │   └── src/
 │       ├── index.ts          # Express setup: middleware, routes, error handler, shutdown
-│       ├── db/               # PostgreSQL pool, migrations (17), seeds, verify-db
+│       ├── db/               # PostgreSQL pool, migrations (19), seeds, verify-db
 │       ├── infra/            # Cross-cutting concerns
 │       │   ├── auth.middleware.ts     # requireAuth + requireAdmin
 │       │   ├── idempotency.service.ts # Deduplication with property tests
@@ -283,6 +329,7 @@ voyr/
 │           ├── makcorps/     # Hotel pricing API
 │           ├── notifications/# Email delivery
 │           ├── package/      # Trip package CRUD
+│           ├── partner/      # B2B access, admin partner CRUD
 │           ├── payment/      # Mock + Razorpay webhook paths
 │           ├── pricing/      # Margin rules engine
 │           ├── quote/        # Immutable pricing + broker snapshots
