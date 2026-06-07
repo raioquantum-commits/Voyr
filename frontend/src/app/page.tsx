@@ -505,6 +505,26 @@ export default function Home() {
             {/* Interactive Trip Creation Form */}
             <TripForm />
           </div>
+
+          {/* Decorative floaters — desktop only */}
+          <img
+            src="/images/hero-section-floater-left-side-plane.png"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[30%] top-[22%] w-20 animate-float hidden lg:block"
+          />
+          <img
+            src="/images/hero-section-right-side-floater-1.png"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[18%] top-[8%] w-72 rotate-[6deg] animate-slide-up stagger-2 hidden lg:block"
+          />
+          <img
+            src="/images/hero-section-right-side-floater-2.png"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[6%] bottom-[14%] w-56 -rotate-[4deg] animate-slide-up stagger-4 hidden lg:block"
+          />
         </section>
 
          <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-24 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
