@@ -16,6 +16,8 @@
 import crypto from 'node:crypto';
 import { queryRows, queryOne, query } from '../../db/index.js';
 import { createLogger, NotFoundError } from '../../infra/index.js';
+import type { TripPlan } from '../trip-plan/trip-plan.types.js';
+import { serializeTripPlan } from '../trip-plan/trip-plan.parse.js';
 
 const logger = createLogger('conversation-service');
 
@@ -77,7 +79,7 @@ export interface ConversationService {
   getConversationByShareToken(token: string): Promise<Conversation>;
   deleteConversation(conversationId: string): Promise<void>;
   getPlanData(conversationId: string): Promise<Record<string, unknown>>;
-  savePlanData(conversationId: string, plan: Record<string, unknown>): Promise<void>;
+  savePlanData(conversationId: string, plan: TripPlan): Promise<void>;
   compactRollingSummary(conversationId: string): Promise<void>;
 }
 
@@ -245,10 +247,10 @@ export function createConversationService(): ConversationService {
       return row?.plan_data ?? {};
     },
 
-    async savePlanData(conversationId: string, plan: Record<string, unknown>): Promise<void> {
+    async savePlanData(conversationId: string, plan: TripPlan): Promise<void> {
       await query(
         `UPDATE conversations SET plan_data = $1, updated_at = now() WHERE id = $2`,
-        [JSON.stringify(plan), conversationId],
+        [JSON.stringify(serializeTripPlan(plan)), conversationId],
       );
     },
 

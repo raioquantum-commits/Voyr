@@ -45,9 +45,14 @@ microservices, all sharing a single PostgreSQL database.
                               │  ┌─── Modules ───┐ │
                               │  │ auth          │ │
                               │  │ ai-gateway    │ │
+                              │  │ conversation  │ │
+                              │  │ trip-plan     │ │
+                              │  │ curated-list. │ │
+                              │  │ pricing       │ │
+                              │  │ fulfillment   │ │
+                              │  │ travel-supply │ │
                               │  │ aviation-stack│ │
                               │  │ booking       │ │
-                              │  │ conversation  │ │
                               │  │ documents     │ │
                               │  │ geoapify      │ │
                               │  │ inventory     │ │
@@ -65,10 +70,35 @@ microservices, all sharing a single PostgreSQL database.
                                         │
                               ┌─────────▼─────────┐
                               │    PostgreSQL      │
-                              │    33 tables       │
-                              │    12 migrations   │
+                              │    37 tables       │
+                              │    17 migrations   │
                               └───────────────────┘
 ```
+
+## Broker model
+
+Tripora is a **travel broker**, not a pure marketplace:
+
+| Flow               | Description                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| Customer → Tripora | Razorpay / mock checkout on quote `final_amount`                                        |
+| Tripora → supply   | Fulfillment ledger (`booking_fulfillments`) tracks cost, sell, margin per line          |
+| Curated            | Admin-owned listings with explicit cost/sell; manual fulfillment                        |
+| Provider APIs      | Makcorps / Geoapify / Aviation (discovery today); Riya Connect stub for production book |
+
+Key tables (migrations 014–017):
+
+- `curated_listings` — admin inventory with `cost_price`, `sell_price`, optional
+  `inventory_option_id`
+- `provider_margin_rules` — B2C/B2B margins by provider, destination, listing
+  type
+- `booking_fulfillments` — post-payment ledger (`pending_manual` curated,
+  `pending_provider` API)
+- `user_travel_profiles` — cross-conversation prefs;
+  `conversations.rolling_summary` for compaction
+
+Supply is accessed through **`travel-supply` adapters** so
+Makcorps/Geoapify/Aviation can be swapped for Riya without rewriting chat.
 
 ## Data Flow
 
@@ -80,20 +110,34 @@ User Message
     ▼
 Frontend POST /ai/stream  ───▶  Backend /ai/stream
     │                              │
+    │                              ├── assert conversation ownership
+    │                              ├── append user message (if conversation_id)
+    │                              ├── build BrokerContext (plan summary, profile, recent turns)
+    │                              ├── routeBrokerFlow → deterministic cards OR LLM
+    │                              │
     │                              ▼
-    │                   AI Provider (DeepSeek default; OpenAI / Anthropic / OpenRouter)
+    │                   trip-plan.ensureFreshPlan → travel-supply adapters
     │                              │
-    │                              ├── text_delta events ──▶ SSE stream ──▶ React Markdown
+    │                              ├── curated listings (DB, first in cards)
+    │                              ├── Makcorps / Geoapify / Aviation (Redis-cached)
+    │                              ├── applyMargin on API offers
     │                              │
-    │                              └── tool_calls:
-    │                                  ├── create_package  ──▶ /package POST ──▶ DB
-    │                                  ├── generate_quote  ──▶ /quote/generate ──▶ DB
-    │                                  ├── start_checkout  ──▶ /payment/session ──▶ DB
-    │                                  ├── show_visa_info  ──▶ travel-visa check
-    │                                  └── (itinerary, budget, hotels, etc.)
-    │                                                │
-    ▼                                                ▼
-ToolCallRenderer ──▶ Generative UI Cards (ItineraryCard, BudgetCard, etc.)
+    │                              ▼
+    │                   AI Provider (when LLM path)
+    │                              │
+    │                              ├── text_delta ──▶ SSE ──▶ React Markdown
+    │                              ├── tool_call cards (show_hotel_options, …)
+    │                              ├── guardAssistantResponse on persist
+    │                              └── booking tools:
+    │                                  create_package  ──▶ planToPackageItems + /package
+    │                                  generate_quote  ──▶ broker snapshots in quote_items
+    │                                  start_checkout  ──▶ /payment/session
+    │
+    ▼
+Card select POST /conversations/:id/plan/select ──▶ plan_data + confirmation cards
+    │
+    ▼
+ToolCallRenderer ──▶ OptionCarousel / OptionList cards (Tripora Pick badges)
 ```
 
 ### Booking Flow
@@ -116,6 +160,7 @@ User completes mock checkout  ──▶  /payment/mock → POST /payment/mock/co
           ▼
 Booking auto-confirmed (BOOKING_CONFIRMED)
           │
+          ├── booking_fulfillments per quote line (curated → pending_manual)
           ├── Document generation (inline if no QUEUE_URL, else queue consumer)
           │       └── PDF upload → R2 → public r2.dev URL
           └── Email notification (Resend)
@@ -126,19 +171,18 @@ Booking progresses through document states → CUSTOMER_NOTIFIED (happy path)
 ### Conversation Persistence
 
 ```
-Every user message + AI response is saved to the conversations table.
-Conversations survive page reloads and can be shared via tokens.
+Every user message + assistant turn is saved server-side when conversation_id is set.
 
 Frontend:
-  `useStreamChat` orchestrates `useConversations`, `useStreamSSE`, and `useBooking`.
-  API calls use `useApi()` → `apiFetch` / `adminFetch` from `AuthProvider` (401 refresh).
-  `chat/page.tsx` loads conversations from `?id=` via `GET /conversations/:id/messages`.
-  Booking tool UIs use `ToolCallRenderer` factories (e.g. `start_checkout` injects `conversation_id`).
+  useStreamChat sends conversation_id (not full history) on /ai/stream.
+  Card selections POST /conversations/:id/plan/select.
+  useApi() → apiFetch / adminFetch with JWT refresh.
 
 Backend:
-  `conversation` stores messages and updates `status` on booking tools (`package_created`,
-  `quote_ready`, `checkout_ready`) from `ai-gateway` `executeBookingTool`.
-  Share tokens enable public read-only access at `/chat/shared?token=`.
+  context-builder.service builds BrokerContext from DB messages + plan_data.
+  ai-gateway persists assistant text + tool_calls; compactRollingSummary after 24+ messages.
+  conversation.status tracks booking stage (package_created, quote_ready, checkout_ready).
+  Share tokens → public read-only /chat/shared?token=.
 ```
 
 ## Key Design Decisions
@@ -200,7 +244,10 @@ tripora/
 │       ├── login/            # Email OTP login page
 │       ├── verify/           # OTP verification page
 │       ├── auth/             # AuthProvider (apiFetch, adminFetch), ProtectedRoute
-│       ├── admin/ops/        # Admin operations dashboard
+│       ├── admin/ops/        # Admin operations dashboard + fulfillments
+│       ├── admin/listings/   # Curated listing CRUD
+│       ├── admin/pricing/    # Margin rules admin
+│       ├── chat/components/cards/  # OptionCarousel, badges, SelectButton
 │       ├── payment/return/   # Post-checkout status polling
 │       ├── hooks/            # useAdminList, etc.
 │       └── lib/              # api-url, payment-pending, format-time, conversation-status
@@ -208,7 +255,7 @@ tripora/
 ├── backend/                  # Express + TypeScript API
 │   └── src/
 │       ├── index.ts          # Express setup: middleware, routes, error handler, shutdown
-│       ├── db/               # PostgreSQL pool, migrations (12), seeds, verify-db
+│       ├── db/               # PostgreSQL pool, migrations (17), seeds, verify-db
 │       ├── infra/            # Cross-cutting concerns
 │       │   ├── auth.middleware.ts     # requireAuth + requireAdmin
 │       │   ├── idempotency.service.ts # Deduplication with property tests
@@ -221,24 +268,29 @@ tripora/
 │       │   ├── logger.ts              # Structured JSON logger
 │       │   ├── request-context.middleware.ts # AsyncLocalStorage
 │       │   └── validation.ts          # Request validation helpers
-│       └── modules/          # Domain modules (17 total)
-│           ├── admin-ops/    # Admin dashboard queries
-│           ├── ai-gateway/   # AI streaming + tool calling
+│       └── modules/          # Domain modules
+│           ├── admin-ops/    # Admin dashboard + fulfillments queue
+│           ├── ai-gateway/   # AI streaming, broker router, response guard
 │           ├── auth/         # OTP login, JWT tokens
-│           ├── aviation-stack/# Airport data lookup
-│           ├── booking/      # State machine
-│           ├── conversation/ # Chat persistence
+│           ├── aviation-stack/# Airport / route data
+│           ├── booking/      # State machine + fulfillment hook
+│           ├── conversation/ # Chat persistence + context builder
+│           ├── curated-listings/ # Admin curated inventory
 │           ├── documents/    # PDF generation + R2
-│           ├── geoapify/     # Geocoding services
+│           ├── fulfillment/  # booking_fulfillments ledger
+│           ├── geoapify/     # Places search
 │           ├── inventory/    # Suppliers/services/options
-│           ├── makcorps/     # Hotel pricing data
+│           ├── makcorps/     # Hotel pricing API
 │           ├── notifications/# Email delivery
 │           ├── package/      # Trip package CRUD
 │           ├── payment/      # Mock + Razorpay webhook paths
-│           ├── quote/        # Immutable pricing
+│           ├── pricing/      # Margin rules engine
+│           ├── quote/        # Immutable pricing + broker snapshots
 │           ├── saved-trips/  # Wishlist persistence
-│           ├── tinyfish/     # Third-party API abstraction
-│           └── travel-visa/  # Visa requirement checker
+│           ├── tinyfish/     # Web search for AI tools
+│           ├── travel-supply/# Swappable supply adapters
+│           ├── travel-visa/  # Visa requirement checker
+│           └── trip-plan/    # plan_data, live fetch, selections
 │
 ├── gateway/                  # Cloudflare Worker
 │   └── src/index.ts          # JWT validation, routing, metadata

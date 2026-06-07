@@ -13,14 +13,11 @@
 import { createLogger, ValidationError, withRetryOrThrow, RETRY_EXTERNAL_API, isHttpRetryable } from '../../infra/index.js';
 import { getAIConfig } from './ai-provider-config.js';
 import type { AIProviderConfig } from './ai-provider-config.js';
+import type { ChatMessage } from '../conversation/chat.types.js';
+
+export type { ChatMessage } from '../conversation/chat.types.js';
 
 const logger = createLogger('ai-gateway-service');
-
-
-export interface ChatMessage {
-  role: 'user' | 'assistant' | 'system';
-  content: string;
-}
 
 export interface ContentEnrichment {
   destination: string;

@@ -16,12 +16,9 @@ import {
 import {
   emptyTripPlan,
   type PlanSelectionRequest,
-  type SelectedActivity,
-  type SelectedFlightRoute,
-  type SelectedHotel,
-  type SelectedTicket,
   type TripPlan,
 } from './trip-plan.types.js';
+import { getTripDates, parsePrice } from './trip-plan.utils.js';
 
 /** Primary airport IATA for Makcorps/Aviation Stack routing (real reference data, not mock content). */
 export const DESTINATION_AIRPORT_IATA: Record<string, string> = {
@@ -48,20 +45,8 @@ export interface TripPlanServiceDeps {
   pricing: PricingService;
 }
 
-function getTripDates(nights: number): { checkin: string; checkout: string } {
-  const today = new Date();
-  const checkin = new Date(today);
-  checkin.setDate(checkin.getDate() + 30);
-  const checkout = new Date(checkin);
-  checkout.setDate(checkout.getDate() + nights);
-  const fmt = (d: Date) => d.toISOString().split('T')[0];
-  return { checkin: fmt(checkin), checkout: fmt(checkout) };
-}
-
-function parsePrice(priceStr?: string): number {
-  if (!priceStr) return 0;
-  const num = parseFloat(priceStr.replace(/[^0-9.]/g, ''));
-  return Number.isNaN(num) ? 0 : num;
+function getTripDatesForPlan(nights: number): { checkin: string; checkout: string } {
+  return getTripDates(nights);
 }
 
 function categorizeHotel(price: number, rating: number): string {
@@ -86,7 +71,7 @@ function isStale(plan: TripPlan): boolean {
 }
 
 export function mergeIntentIntoPlan(plan: TripPlan, intent: TripIntent): TripPlan {
-  const dates = getTripDates(intent.nights);
+  const dates = getTripDatesForPlan(intent.nights);
   return {
     ...plan,
     destination: intent.destination,
@@ -105,6 +90,7 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
     makcorps: deps.makcorps,
     geoapify: deps.geoapify,
     aviationStack: deps.aviationStack,
+    curatedListings: deps.curatedListings,
   });
 
   async function fetchCachedLiveSlice<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
@@ -222,39 +208,10 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
 
   function applySelection(plan: TripPlan, selection: PlanSelectionRequest): TripPlan {
     switch (selection.type) {
-      case 'hotel': {
-        const hotel: SelectedHotel = {
-          name: selection.item.name as string,
-          price_per_night: selection.item.price_per_night as number,
-          currency: (selection.item.currency as string) || 'USD',
-          category: selection.item.category as string,
-          rating: selection.item.rating as number,
-          location: selection.item.location as string | undefined,
-          hotel_id: selection.item.hotel_id as number | undefined,
-          vendor: selection.item.vendor as string | undefined,
-          source: (selection.item.source as SelectedHotel['source']) ?? 'api',
-          listing_id: selection.item.listing_id as string | undefined,
-          cost_amount: selection.item.cost_amount as number | undefined,
-          sell_amount: selection.item.sell_amount as number | undefined,
-          supply_source: (selection.item.supply_source as string) ?? (selection.item.source === 'curated' ? 'curated' : 'makcorps'),
-        };
-        return { ...plan, selected_hotel: hotel };
-      }
+      case 'hotel':
+        return { ...plan, selected_hotel: selection.item };
       case 'activity': {
-        const activity: SelectedActivity = {
-          name: selection.item.name as string,
-          description: selection.item.description as string,
-          duration: selection.item.duration as string,
-          category: selection.item.category as string,
-          place_id: selection.item.place_id as string | undefined,
-          address: selection.item.address as string | undefined,
-          source: (selection.item.source as SelectedActivity['source']) ?? 'api',
-          listing_id: selection.item.listing_id as string | undefined,
-          price: selection.item.price as number | undefined,
-          currency: selection.item.currency as string | undefined,
-          cost_amount: selection.item.cost_amount as number | undefined,
-          sell_amount: selection.item.sell_amount as number | undefined,
-        };
+        const activity = selection.item;
         const exists = plan.selected_activities.some(
           (a) => a.listing_id && activity.listing_id
             ? a.listing_id === activity.listing_id
@@ -264,8 +221,7 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
         return { ...plan, selected_activities: [...plan.selected_activities, activity] };
       }
       case 'remove_activity': {
-        const name = selection.item.name as string;
-        const listingId = selection.item.listing_id as string | undefined;
+        const { name, listing_id: listingId } = selection.item;
         return {
           ...plan,
           selected_activities: plan.selected_activities.filter(
@@ -273,33 +229,10 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
           ),
         };
       }
-      case 'flight': {
-        const flight: SelectedFlightRoute = {
-          route_id: selection.item.route_id as string,
-          airline_iata: selection.item.airline_iata as string,
-          departure_iata: selection.item.departure_iata as string,
-          arrival_iata: selection.item.arrival_iata as string,
-          label: selection.item.label as string,
-          source: (selection.item.source as SelectedFlightRoute['source']) ?? 'api',
-          listing_id: selection.item.listing_id as string | undefined,
-          sell_amount: selection.item.sell_amount as number | undefined,
-          cost_amount: selection.item.cost_amount as number | undefined,
-        };
-        return { ...plan, selected_flight: flight };
-      }
-      case 'ticket': {
-        const ticket: SelectedTicket = {
-          name: selection.item.name as string,
-          venue: selection.item.venue as string | undefined,
-          event_date: selection.item.event_date as string | undefined,
-          seat_class: selection.item.seat_class as string | undefined,
-          listing_id: selection.item.listing_id as string,
-          sell_amount: selection.item.sell_amount as number,
-          cost_amount: selection.item.cost_amount as number,
-          currency: (selection.item.currency as string) || 'USD',
-        };
-        return { ...plan, selected_ticket: ticket };
-      }
+      case 'flight':
+        return { ...plan, selected_flight: selection.item };
+      case 'ticket':
+        return { ...plan, selected_ticket: selection.item };
       default:
         return plan;
     }
@@ -338,7 +271,7 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
     return lines.join('\n');
   }
 
-  function hotelFromMakcorps(hotel: import('../makcorps/makcorps.service.js').MakcorpsHotel): SelectedHotel {
+  function hotelFromMakcorps(hotel: import('../makcorps/makcorps.service.js').MakcorpsHotel): import('./trip-plan.types.js').SelectedHotel {
     const price = parsePrice(hotel.price1 || hotel.price2);
     return {
       name: hotel.name,
@@ -354,7 +287,7 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
     };
   }
 
-  function activityFromPlace(place: import('../geoapify/geoapify.service.js').GeoapifyPlace, index: number): SelectedActivity {
+  function activityFromPlace(place: import('../geoapify/geoapify.service.js').GeoapifyPlace, index: number): import('./trip-plan.types.js').SelectedActivity {
     return {
       name: place.name,
       description: place.address || place.name,

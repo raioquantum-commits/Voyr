@@ -116,7 +116,9 @@ export type PlanSelectionType =
   | 'ticket'
   | 'remove_activity';
 
-export interface PlanSelectionRequest {
-  type: PlanSelectionType;
-  item: Record<string, unknown>;
-}
+export type PlanSelectionRequest =
+  | { type: 'hotel'; item: SelectedHotel }
+  | { type: 'activity'; item: SelectedActivity }
+  | { type: 'flight'; item: SelectedFlightRoute }
+  | { type: 'ticket'; item: SelectedTicket }
+  | { type: 'remove_activity'; item: Pick<SelectedActivity, 'name' | 'listing_id'> };

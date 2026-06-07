@@ -159,32 +159,42 @@ Revoke a refresh token.
 
 ### `POST /ai/stream`
 
-Unified SSE streaming endpoint with server-side tool calling.
+Unified SSE streaming endpoint with server-side tool calling and broker flow
+routing.
 
-**Headers:** `x-user-id`
+**Headers:** `x-user-id`, `x-user-email` (recommended for admin segment /
+profile)
 
 **Body**
 
 ```json
 {
-  "message": "Plan a trip to Japan for 2 weeks",
-  "conversation_id": "uuid",
-  "conversation_history": [
-    { "role": "user", "content": "Previous message" },
-    { "role": "assistant", "content": "Previous response" }
-  ]
+  "message": "Plan a trip to Bali for 5 nights",
+  "conversation_id": "uuid"
 }
 ```
+
+When `conversation_id` is provided, the server loads history and plan context
+from the database. `conversation_history` in the body is ignored (legacy
+fallback only when `conversation_id` is omitted).
 
 **Response:** SSE stream with events:
 
 - `text_delta` — Token-by-token content
-- `tool_calls` — Structured tool data (itinerary, budget, hotels, etc.)
+- `tool_call` — Structured card data (hotels, activities, flights, tickets, …)
+- `suggestions` — Follow-up prompt chips
+- `tool_result` — Booking tool outcomes
+- `error` — Stream failure
 - `done` — End of stream
 
-**Tool types:** `create_package`, `generate_quote`, `start_checkout`,
-`show_visa_info`, `itinerary`, `budget`, `hotel_options`, `activity_options`,
-`comparison`, `markdown`
+**Behavior:**
+
+- Trip intent → fetch live supply (curated + Makcorps/Geoapify/Aviation) → emit
+  cards without LLM when possible
+- Assistant turns persisted server-side with `tool_calls` and response guard
+- Booking tools: `create_package`, `generate_quote`, `start_checkout`
+
+**Rate limit:** 20 requests/hour per user (backend middleware on `/ai`).
 
 ### `POST /ai/enrich`
 
@@ -268,6 +278,41 @@ Generate a public share token.
 ### `DELETE /conversations/:id`
 
 Soft-delete a conversation.
+
+### `GET /conversations/:id/plan`
+
+Get the active trip plan (`plan_data`) for a conversation.
+
+**Headers:** `x-user-id` (ownership enforced)
+
+**Response:** Trip plan JSON (`destination`, `selected_hotel`,
+`live_data.curated`, …)
+
+### `POST /conversations/:id/plan/select`
+
+Apply a card selection to the plan.
+
+**Headers:** `x-user-id` (ownership enforced)
+
+**Body**
+
+```json
+{
+  "type": "hotel" | "activity" | "flight" | "ticket" | "remove_activity",
+  "item": { "name": "...", "listing_id": "...", "source": "curated" | "api", ... }
+}
+```
+
+**Response**
+
+```json
+{
+  "plan": { ... },
+  "message": "Got it — **Hotel Name** is now your hotel...",
+  "tool_calls": [ ... ],
+  "assistant_message": { ... }
+}
+```
 
 ---
 
@@ -502,9 +547,23 @@ Requires authenticated user in `ADMIN_EMAILS` or `ADMIN_USER_IDS`
 | GET    | `/admin/supplier-pending`  | Pending supplier confirmations          |
 | GET    | `/admin/document-failures` | Failed document generation jobs         |
 | GET    | `/admin/refund-requests`   | Refund-pending bookings                 |
+| GET    | `/admin/fulfillments`      | Broker fulfillment ledger (pending)     |
+| PATCH  | `/admin/fulfillments/:id`  | Update fulfillment / settlement status  |
 
-**Frontend:** `/admin/ops` consumes these queues for monitoring (read-only).
-Bookings move to **active-bookings** automatically after payment.
+**Frontend:** `/admin/ops` — monitoring queues + fulfillments tab.
+
+**Fulfillment PATCH body:**
+
+```json
+{
+  "fulfillment_status": "confirmed" | "pending_manual" | "pending_provider" | ...,
+  "settlement_status": "unpaid" | "invoiced" | "settled"
+}
+```
+
+Bookings move to **active-bookings** automatically after payment. Fulfillment
+rows are created on booking confirm from quote line snapshots with
+`supply_source`.
 
 ---
 
@@ -667,18 +726,7 @@ Delete a saved trip item.
 
 ---
 
-## Coverage
-
-| Dataset           | Count                                                              |
-| ----------------- | ------------------------------------------------------------------ |
-| Countries         | 40                                                                 |
-| Passport types    | 9 (IN, US, GB, AE, AU, CA, JP, CN, RU)                             |
-| Visa requirements | 331                                                                |
-| Document records  | 216 (39 countries)                                                 |
-| Fee records       | 40 (all 40 countries)                                              |
-| API endpoints     | 60+ total (including aviation-stack, geoapify, makcorps, tinyfish) |
-
-## 19. Admin Curated Listings — `/admin/listings`
+## 22. Admin Curated Listings — `/admin/listings`
 
 Requires admin allowlist. CRUD for broker-owned inventory shown first in chat.
 
@@ -694,7 +742,11 @@ Requires admin allowlist. CRUD for broker-owned inventory shown first in chat.
 Listings include `cost_price`, `sell_price`, `inventory_option_id` (optional
 link to inventory for quotes), and `fulfillment_mode` (`manual` | `inventory`).
 
-## 20. Admin Pricing — `/admin/pricing`
+**Frontend:** `/admin/listings`
+
+---
+
+## 23. Admin Pricing — `/admin/pricing`
 
 | Method | Path                         | Description                                  |
 | ------ | ---------------------------- | -------------------------------------------- |
@@ -704,19 +756,28 @@ link to inventory for quotes), and `fulfillment_mode` (`manual` | `inventory`).
 | DELETE | `/admin/pricing/margins/:id` | Delete rule                                  |
 | POST   | `/admin/pricing/preview`     | Preview margin on a base price               |
 
-## 21. Admin Fulfillments — `/admin/fulfillments`
+**Frontend:** `/admin/pricing`
 
-Broker ledger rows created after customer payment (curated manual + provider
-pending).
-
-| Method | Path                      | Description                                      |
-| ------ | ------------------------- | ------------------------------------------------ |
-| GET    | `/admin/fulfillments`     | Pending fulfillments queue                       |
-| PATCH  | `/admin/fulfillments/:id` | Update `fulfillment_status`, `settlement_status` |
-
-Quote item snapshots include broker fields when selections use curated
-inventory: `supply_source`, `cost_amount`, `sell_amount`, `margin_amount`,
+Quote item snapshots include broker fields when inventory metadata is present:
+`supply_source`, `cost_amount`, `sell_amount`, `margin_amount`,
 `customer_segment`, `curated_listing_id`.
+
+---
+
+## Coverage
+
+| Dataset           | Count                                                  |
+| ----------------- | ------------------------------------------------------ |
+| Countries         | 40                                                     |
+| Passport types    | 9 (IN, US, GB, AE, AU, CA, JP, CN, RU)                 |
+| Visa requirements | 331                                                    |
+| Document records  | 216 (39 countries)                                     |
+| Fee records       | 40 (all 40 countries)                                  |
+| DB migrations     | 17                                                     |
+| DB tables         | 37                                                     |
+| API endpoints     | 70+ (broker admin, travel supply, visa, booking, chat) |
+
+---
 
 ## Error Responses
 

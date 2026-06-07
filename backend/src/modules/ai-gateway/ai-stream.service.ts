@@ -11,7 +11,7 @@
 
 import { createLogger } from '../../infra/index.js';
 import { iterSSEDataLines } from '../../infra/sse-utils.js';
-import type { ChatMessage } from './ai-gateway.service.js';
+import type { ChatMessage } from '../conversation/chat.types.js';
 import { TOOL_DEFINITIONS } from './tool-definitions.js';
 import { UNIFIED_SYSTEM_PROMPT } from './system-prompt.js';
 import { getAIConfig } from './ai-provider-config.js';

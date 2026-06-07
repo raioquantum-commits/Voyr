@@ -45,8 +45,12 @@ ADMIN_EMAILS=ops@yourcompany.com
 NODE_ENV=production
 ```
 
-Optional: `GEOAPIFY_API_KEY`, `MAKCORPS_API_KEY`, R2 vars for documents,
-`QUEUE_URL` for async PDF workers.
+Optional: `GEOAPIFY_API_KEY`, `MAKCORPS_API_KEY`, `AVIATION_STACK_API_KEY`, R2
+vars for documents, `QUEUE_URL` for async PDF workers.
+
+After first deploy with broker features, ensure migrations **014–017** are
+applied (`curated_listings`, `provider_margin_rules`, `booking_fulfillments`,
+`user_travel_profiles`).
 
 ## 3. Gateway secrets
 

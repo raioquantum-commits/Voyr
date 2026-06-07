@@ -1,6 +1,7 @@
 import type { MakcorpsService } from '../makcorps/makcorps.service.js';
 import type { GeoapifyService } from '../geoapify/geoapify.service.js';
 import type { AviationStackService } from '../aviation-stack/aviation-stack.service.js';
+import type { CuratedListingsService } from '../curated-listings/curated-listings.service.js';
 import { createCuratedListingsService } from '../curated-listings/curated-listings.service.js';
 import {
   createAviationStackAdapter,
@@ -15,10 +16,11 @@ export interface TravelSupplyRegistryDeps {
   makcorps: MakcorpsService;
   geoapify: GeoapifyService;
   aviationStack: AviationStackService;
+  curatedListings?: CuratedListingsService;
 }
 
 export function createTravelSupplyRegistry(deps: TravelSupplyRegistryDeps) {
-  const curated = createCuratedListingsService();
+  const curated = deps.curatedListings ?? createCuratedListingsService();
   const adapters: Record<string, TravelSupplyAdapter> = {
     makcorps: createMakcorpsAdapter(deps.makcorps),
     geoapify: createGeoapifyAdapter(deps.geoapify),

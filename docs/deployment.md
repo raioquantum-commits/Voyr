@@ -44,7 +44,7 @@ Run once from your machine (not on Railway):
 
 ```bash
 cd backend
-npm run migrate:up
+npm run migrate:up    # 17 migrations (includes 014–017 broker tables)
 npx tsx src/db/run-seed.ts
 npm run db:verify
 ```

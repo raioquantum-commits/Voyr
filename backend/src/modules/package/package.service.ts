@@ -44,6 +44,7 @@ export interface AddItemDto {
   option_id: string;
   quantity: number;
   selected_date: string;
+  broker_snapshot?: Record<string, unknown>;
 }
 
 export interface PackageService {
@@ -90,10 +91,16 @@ export function createPackageService(): PackageService {
       await assertPackageIsDraft(packageId);
 
       const row = await queryOne<PackageItem>(
-        `INSERT INTO package_items (package_id, option_id, quantity, selected_date)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO package_items (package_id, option_id, quantity, selected_date, broker_snapshot)
+         VALUES ($1, $2, $3, $4, $5)
          RETURNING id, package_id, option_id, quantity, selected_date`,
-        [packageId, data.option_id, data.quantity, data.selected_date],
+        [
+          packageId,
+          data.option_id,
+          data.quantity,
+          data.selected_date,
+          data.broker_snapshot ? JSON.stringify(data.broker_snapshot) : null,
+        ],
       );
       logger.info('Package item added', { package_id: packageId, item_id: row!.id });
       return row!;

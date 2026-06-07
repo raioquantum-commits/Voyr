@@ -67,7 +67,7 @@ DB_SSL=false
 
 ```bash
 cd backend
-npm run migrate:up          # 12 migrations → 33 tables
+npm run migrate:up          # 17 migrations → 37 tables
 npx tsx src/db/run-seed.ts  # visa + demo inventory
 npm run db:verify           # list tables + migration count
 ```
@@ -83,20 +83,23 @@ npm run db:verify
 
 ### Backend (`backend/.env`)
 
-| Variable           | Required         | Description                            |
-| ------------------ | ---------------- | -------------------------------------- |
-| `DATABASE_URL`     | Yes              | Supabase or local Postgres             |
-| `DB_SSL`           | Yes for Supabase | `true` for Supabase                    |
-| `JWT_SECRET`       | Yes              | Must match `gateway/.dev.vars`         |
-| `REDIS_URL`        | Yes              | Redis connection string                |
-| `AI_PROVIDER`      | No               | Default `deepseek`                     |
-| `DEEPSEEK_API_KEY` | Yes (default)    | DeepSeek API key                       |
-| `RESEND_API_KEY`   | For OTP email    | Resend API key                         |
-| `EMAIL_FROM`       | For email        | e.g. `Tripora <onboarding@resend.dev>` |
-| `PAYMENT_MODE`     | No               | Default `mock`                         |
-| `ADMIN_EMAILS`     | For admin UI     | Comma-separated allowlist              |
-| `FRONTEND_URL`     | Prod             | Payment return URL base                |
-| `CORS_ORIGIN`      | Prod             | Must match frontend origin             |
+| Variable                 | Required          | Description                            |
+| ------------------------ | ----------------- | -------------------------------------- |
+| `DATABASE_URL`           | Yes               | Supabase or local Postgres             |
+| `DB_SSL`                 | Yes for Supabase  | `true` for Supabase                    |
+| `JWT_SECRET`             | Yes               | Must match `gateway/.dev.vars`         |
+| `REDIS_URL`              | Yes               | Redis connection string                |
+| `AI_PROVIDER`            | No                | Default `deepseek`                     |
+| `DEEPSEEK_API_KEY`       | Yes (default)     | DeepSeek API key                       |
+| `RESEND_API_KEY`         | For OTP email     | Resend API key                         |
+| `EMAIL_FROM`             | For email         | e.g. `Tripora <onboarding@resend.dev>` |
+| `PAYMENT_MODE`           | No                | Default `mock`                         |
+| `MAKCORPS_API_KEY`       | Prod chat hotels  | Makcorps hotel search                  |
+| `GEOAPIFY_API_KEY`       | Prod chat places  | Geoapify activities / geocoding        |
+| `AVIATION_STACK_API_KEY` | Prod chat flights | Aviation Stack routes                  |
+| `ADMIN_EMAILS`           | For admin UI      | Comma-separated allowlist              |
+| `FRONTEND_URL`           | Prod              | Payment return URL base                |
+| `CORS_ORIGIN`            | Prod              | Must match frontend origin             |
 
 Full list: `backend/.env.example`.
 
@@ -111,6 +114,15 @@ Full list: `backend/.env.example`.
 | `NEXT_PUBLIC_MAPBOX_TOKEN`             | Optional | Trip map; placeholder if unset             |
 
 OTP-only — no `NEXT_PUBLIC_GOOGLE_CLIENT_ID` required.
+
+### Admin UI (local)
+
+Set `ADMIN_EMAILS` in `backend/.env` to your login email, then visit:
+
+- `/admin/ops` — booking/payment queues + fulfillments
+- `/admin/listings` — curated inventory CRUD
+- `/admin/pricing` — margin rules
+- `/travel-visa/admin` — visa data admin
 
 ### Gateway (`gateway/.dev.vars`)
 

@@ -79,6 +79,7 @@ interface PackageItemWithPrice {
   currency: string;
   capacity: number;
   metadata: Record<string, unknown>;
+  broker_snapshot: Record<string, unknown>;
 }
 
 /**
@@ -97,7 +98,8 @@ async function getPackageItemsWithPricing(packageId: string): Promise<PackageIte
        COALESCE(sp.price, 0) AS price,
        COALESCE(sp.currency, 'INR') AS currency,
        so.capacity,
-       COALESCE(so.metadata, '{}') AS metadata
+       COALESCE(so.metadata, '{}') AS metadata,
+       COALESCE(pi.broker_snapshot, '{}') AS broker_snapshot
      FROM package_items pi
      JOIN service_options so ON so.id = pi.option_id
      JOIN services s ON s.id = so.service_id
@@ -123,7 +125,8 @@ function calculatePricing(items: PackageItemWithPrice[]): {
   currency: string;
 } {
   const base_amount = items.reduce((sum, item) => {
-    const sellFromMeta = item.metadata?.sell_amount;
+    const meta = { ...item.metadata, ...item.broker_snapshot };
+    const sellFromMeta = meta.sell_amount;
     const unitPrice = sellFromMeta != null ? Number(sellFromMeta) : Number(item.price);
     return sum + unitPrice * item.quantity;
   }, 0);
@@ -187,7 +190,7 @@ export function createQuoteService(): QuoteService {
 
         // Insert quote_items with JSONB snapshots of service options
         for (const item of items) {
-          const meta = item.metadata ?? {};
+          const meta = { ...item.metadata, ...item.broker_snapshot };
           const sellAmount = meta.sell_amount != null ? Number(meta.sell_amount) : Number(item.price);
           const costAmount = meta.cost_amount != null ? Number(meta.cost_amount) : sellAmount;
           const snapshot = {

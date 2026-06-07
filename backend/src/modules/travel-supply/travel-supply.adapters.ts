@@ -1,4 +1,5 @@
 import type { MakcorpsService } from '../makcorps/makcorps.service.js';
+import { parsePrice } from '../trip-plan/trip-plan.utils.js';
 import type { GeoapifyService } from '../geoapify/geoapify.service.js';
 import type { AviationStackService } from '../aviation-stack/aviation-stack.service.js';
 import type { CuratedListingsService } from '../curated-listings/curated-listings.service.js';
@@ -25,7 +26,7 @@ export function createMakcorpsAdapter(makcorps: MakcorpsService): TravelSupplyAd
         pagination: 0,
       });
       return result.hotels.slice(0, input.limit ?? 12).map((h, i) => {
-        const price = parseFloat((h.price1 || h.price2 || '0').replace(/[^0-9.]/g, '')) || 0;
+        const price = parsePrice(h.price1 || h.price2);
         return {
           offerRef: `makcorps:hotel:${h.hotelId ?? i}`,
           provider: 'makcorps',

@@ -1,6 +1,6 @@
 import type { TripPlan } from '../trip-plan/trip-plan.types.js';
 import { detectFollowUpIntent, parseTripIntent, parseTripIntentFromHistory } from './trip-intent.js';
-import type { ChatMessage } from './ai-gateway.service.js';
+import type { ChatMessage } from '../conversation/chat.types.js';
 
 export type BrokerFlowAction =
   | { type: 'followup_cards'; followUp: ReturnType<typeof detectFollowUpIntent> }

@@ -1,6 +1,6 @@
 import { queryOne, queryRows } from '../../db/index.js';
 import { NotFoundError, ForbiddenError } from '../../infra/index.js';
-import type { ChatMessage } from '../ai-gateway/ai-gateway.service.js';
+import type { ChatMessage } from '../conversation/chat.types.js';
 import type { TripPlan } from '../trip-plan/trip-plan.types.js';
 
 export interface UserTravelProfile {
