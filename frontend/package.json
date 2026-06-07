@@ -12,6 +12,8 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.6.1",
     "@sentry/nextjs": "^10.56.0",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.107.0",
@@ -22,7 +24,9 @@
     "react-dom": "19.0.0",
     "react-icons": "^5.6.0",
     "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "three": "^0.184.0",
+    "three-globe": "^2.45.2"
   },
   "devDependencies": {
     "@cloudflare/next-on-pages": "^1.13.16",

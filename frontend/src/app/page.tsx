@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { FeaturesGlobeSection } from "@/components/FeaturesGlobeSection";
 import {
   PiCaretDownBold,
   PiGlobeFill,
@@ -9,9 +10,7 @@ import {
   PiCalendarBlankFill,
   PiUsersFill,
   PiMapPinFill,
-  PiShieldCheckFill,
   PiWalletFill,
-  PiHeadsetFill,
   PiChatCircleDotsFill,
   PiCreditCardFill,
   PiBriefcaseFill,
@@ -27,13 +26,6 @@ const destinations = [
   { name: "Maldives", code: "MV", price: "₹49,999", image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80" },
   { name: "Dubai, UAE", code: "AE", price: "₹33,999", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=80" },
   { name: "Switzerland", code: "CH", price: "₹79,999", image: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=900&q=80" },
-];
-
-const features = [
-  { icon: <PiLightningFill className="h-6 w-6" />, title: "AI-Powered Itineraries", body: "Smart recommendations tailored just for you", bg: "bg-violet-100", color: "text-violet-600" },
-  { icon: <PiShieldCheckFill className="h-6 w-6" />, title: "Best Price Guarantee", body: "We ensure you get the best value always", bg: "bg-emerald-100", color: "text-emerald-600" },
-  { icon: <PiWalletFill className="h-6 w-6" />, title: "Secure Payments", body: "100% secure payment and booking", bg: "bg-orange-100", color: "text-orange-500" },
-  { icon: <PiHeadsetFill className="h-6 w-6" />, title: "24/7 Support", body: "We're here for you, anytime, anywhere", bg: "bg-blue-100", color: "text-blue-600" },
 ];
 
 const steps = [
@@ -496,7 +488,7 @@ export default function Home() {
             src="/images/hero-section-floater-left-side-plane.png"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute left-[30%] top-[24%] w-[90px] animate-float hidden lg:block"
+            className="pointer-events-none absolute left-[38%] top-[16%] w-[126px] animate-float hidden lg:block"
           />
 
           <div className="relative mx-auto max-w-7xl px-6 pb-36 pt-20 lg:px-10 lg:pt-49">
@@ -513,37 +505,9 @@ export default function Home() {
             {/* Interactive Trip Creation Form */}
             <TripForm />
           </div>
-
-          {/* Decorative floaters — desktop only */}
-          {/* Floater 1: large destination card, upper right */}
-          <img
-            src="/images/hero-section-right-side-floater-1.png"
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute right-[3%] top-[6%] w-72 rotate-[5deg] animate-slide-up stagger-2 hidden lg:block"
-          />
-          {/* Floater 2: smaller card, lower right, bleeds off edge */}
-          <img
-            src="/images/hero-section-right-side-floater-2.png"
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-[2%] bottom-[4%] w-60 rotate-[3deg] animate-slide-up stagger-4 hidden lg:block"
-          />
         </section>
 
-         <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-24 md:grid-cols-2 lg:grid-cols-4 lg:px-10">
-          {features.map((item, idx) => (
-            <div key={item.title} className="flex items-center gap-5 animate-slide-up" style={{ animationDelay: `${idx * 100}ms` }}>
-              <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${item.bg} ${item.color} transition-transform duration-300 hover:scale-110`}>
-                {item.icon}
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-950">{item.title}</h3>
-                <p className="mt-1 text-sm leading-6 text-slate-500">{item.body}</p>
-              </div>
-            </div>
-          ))}
-        </section>
+        <FeaturesGlobeSection />
 
          <section id="destinations" className="mx-auto max-w-7xl px-6 py-[168px] lg:px-10">
             <div className="mb-9 flex items-end justify-between">
