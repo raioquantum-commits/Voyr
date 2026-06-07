@@ -8,20 +8,13 @@ import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createBookingService } from './booking.service.js';
 import { createDocumentService } from '../documents/document.service.js';
-import { ValidationError } from '../../infra/error-handler.js';
+import { requireString } from '../../infra/index.js';
 
 const router = Router();
 const documentService = createDocumentService();
 const bookingService = createBookingService((bookingId, idempotencyKey) =>
   documentService.enqueueGeneration(bookingId, idempotencyKey),
 );
-
-function requireString(value: unknown, field: string): string {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new ValidationError(`${field} is required and must be a non-empty string`);
-  }
-  return value.trim();
-}
 
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {

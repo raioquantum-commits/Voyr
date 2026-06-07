@@ -2,17 +2,10 @@ import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createGeoapifyService } from './geoapify.service.js';
 import { ValidationError } from '../../infra/error-handler.js';
+import { requireNumber } from '../../infra/index.js';
 
 const router = Router();
 const geoapifyService = createGeoapifyService();
-
-function requireNumber(value: unknown, field: string): number {
-  const num = Number(value);
-  if (isNaN(num)) {
-    throw new ValidationError(`${field} is required and must be a number`);
-  }
-  return num;
-}
 
 router.get('/places/search', async (req: Request, res: Response, next: NextFunction) => {
   try {

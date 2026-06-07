@@ -8,19 +8,10 @@
 import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createQuoteService } from './quote.service.js';
-import { ValidationError } from '../../infra/error-handler.js';
+import { requireString } from '../../infra/index.js';
 
 const router = Router();
 const quoteService = createQuoteService();
-
-
-function requireString(value: unknown, field: string): string {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new ValidationError(`${field} is required and must be a non-empty string`);
-  }
-  return value.trim();
-}
-
 
 /**
  * POST /quote/generate

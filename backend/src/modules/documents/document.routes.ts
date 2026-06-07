@@ -9,19 +9,10 @@
 import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createDocumentService } from './document.service.js';
-import { ValidationError } from '../../infra/error-handler.js';
+import { requireString } from '../../infra/index.js';
 
 const router = Router();
 const documentService = createDocumentService();
-
-
-function requireString(value: unknown, field: string): string {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new ValidationError(`${field} is required and must be a non-empty string`);
-  }
-  return value.trim();
-}
-
 
 /**
  * GET /documents/:bookingId

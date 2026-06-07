@@ -16,19 +16,11 @@ import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createConversationService } from './conversation.service.js';
 import { ValidationError } from '../../infra/error-handler.js';
+import { requireString } from '../../infra/index.js';
 import { tripPlanRoutes } from '../trip-plan/trip-plan.routes.js';
 
 const router = Router();
 const conversationService = createConversationService();
-
-
-function requireString(value: unknown, field: string): string {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new ValidationError(`${field} is required and must be a non-empty string`);
-  }
-  return value.trim();
-}
-
 
 /**
  * POST /conversations

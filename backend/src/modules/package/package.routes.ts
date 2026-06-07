@@ -11,35 +11,10 @@
 import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createPackageService } from './package.service.js';
-import { ValidationError } from '../../infra/error-handler.js';
+import { requireDate, requirePositiveInt, requireString } from '../../infra/index.js';
 
 const router = Router();
 const packageService = createPackageService();
-
-
-function requireString(value: unknown, field: string): string {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new ValidationError(`${field} is required and must be a non-empty string`);
-  }
-  return value.trim();
-}
-
-function requirePositiveInt(value: unknown, field: string): number {
-  const num = Number(value);
-  if (isNaN(num) || !Number.isInteger(num) || num <= 0) {
-    throw new ValidationError(`${field} must be a positive integer`);
-  }
-  return num;
-}
-
-function requireDate(value: unknown, field: string): string {
-  const str = requireString(value, field);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-    throw new ValidationError(`${field} must be a valid date in YYYY-MM-DD format`);
-  }
-  return str;
-}
-
 
 /**
  * POST /package
