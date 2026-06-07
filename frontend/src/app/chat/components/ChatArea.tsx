@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
-  PiMagicWandFill,
+  PiLightningFill,
   PiPaperPlaneRightFill,
   PiStopFill,
   PiImageFill,
@@ -176,7 +176,7 @@ export default function ChatArea({
               {msg.role === "assistant" ? (
                 <div className="group mb-6 flex gap-4 animate-slide-up-sm">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-violet-200 bg-violet-50 text-violet-600">
-                    <PiMagicWandFill className="h-4 w-4" />
+                    <PiLightningFill className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 max-w-[680px]">
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -276,7 +276,7 @@ export default function ChatArea({
                   className="btn-press flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-violet-600 shadow-sm transition-all duration-200 hover:border-violet-200 hover:bg-violet-50 hover:shadow-md hover:-translate-y-0.5 animate-slide-up-sm"
                   style={{ animationDelay: `${idx * 60}ms` }}
                 >
-                  <PiMagicWandFill className="h-3.5 w-3.5" /> {btn}
+                  <PiLightningFill className="h-3.5 w-3.5" /> {btn}
                 </button>
               ))}
             </div>

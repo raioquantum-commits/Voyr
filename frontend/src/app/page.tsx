@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   PiCaretDownBold,
   PiGlobeFill,
-  PiMagicWandFill,
+  PiLightningFill,
   PiCalendarBlankFill,
   PiUsersFill,
   PiMapPinFill,
@@ -30,7 +30,7 @@ const destinations = [
 ];
 
 const features = [
-  { icon: <PiMagicWandFill className="h-6 w-6" />, title: "AI-Powered Itineraries", body: "Smart recommendations tailored just for you", bg: "bg-violet-100", color: "text-violet-600" },
+  { icon: <PiLightningFill className="h-6 w-6" />, title: "AI-Powered Itineraries", body: "Smart recommendations tailored just for you", bg: "bg-violet-100", color: "text-violet-600" },
   { icon: <PiShieldCheckFill className="h-6 w-6" />, title: "Best Price Guarantee", body: "We ensure you get the best value always", bg: "bg-emerald-100", color: "text-emerald-600" },
   { icon: <PiWalletFill className="h-6 w-6" />, title: "Secure Payments", body: "100% secure payment and booking", bg: "bg-orange-100", color: "text-orange-500" },
   { icon: <PiHeadsetFill className="h-6 w-6" />, title: "24/7 Support", body: "We're here for you, anytime, anywhere", bg: "bg-blue-100", color: "text-blue-600" },
@@ -38,7 +38,7 @@ const features = [
 
 const steps = [
   { icon: <PiChatCircleDotsFill className="h-8 w-8" />, iconClass: "text-slate-600", title: "Tell Us Your Preferences", body: "Share your destination, dates, budget and travel style." },
-  { icon: <PiMagicWandFill className="h-8 w-8" />, iconClass: "text-amber-500", title: "AI Builds Your Itinerary", body: "Our AI creates a personalized itinerary just for you." },
+  { icon: <PiLightningFill className="h-8 w-8" />, iconClass: "text-amber-500", title: "AI Builds Your Itinerary", body: "Our AI creates a personalized itinerary just for you." },
   { icon: <PiCreditCardFill className="h-8 w-8" />, iconClass: "text-orange-500", title: "Review & Book", body: "Customize if needed and secure your booking." },
   { icon: <PiBriefcaseFill className="h-8 w-8" />, iconClass: "text-slate-700", title: "Pack Your Bags", body: "Get your vouchers and enjoy a hassle-free trip." },
 ];
@@ -366,7 +366,7 @@ function TripForm() {
       <div className="mt-10 max-w-6xl rounded-2xl border border-slate-200 bg-white/95 shadow-2xl shadow-slate-300/40 backdrop-blur-xl animate-slide-up stagger-8">
         <div className="flex border-b border-slate-200 px-6">
           <button className="flex items-center gap-2 border-b-2 border-violet-600 px-4 py-5 text-sm font-bold text-violet-600">
-            <PiMagicWandFill className="h-4 w-4" /> Create with AI
+            <PiLightningFill className="h-4 w-4" /> Create with AI
           </button>
           <a href="/chat" className="px-8 py-5 text-sm font-semibold text-slate-600 hover:text-slate-950 transition-colors">Build Your Own</a>
         </div>
@@ -421,7 +421,7 @@ function TripForm() {
                 </span>
               ) : (
                 <>
-                  <PiMagicWandFill className="h-4 w-4" /> Create My Trip
+                  <PiLightningFill className="h-4 w-4" /> Create My Trip
                 </>
               )}
             </button>
@@ -588,7 +588,7 @@ export default function Home() {
             <div className="absolute bottom-0 left-1/2 hidden -translate-x-1/2 opacity-10 md:block">
               <div className="flex items-center gap-5 text-7xl text-white">
                  <img src="/images/Voyr-logo.png" alt="Voyr" className="h-17 w-auto" />
-                <PiMagicWandFill className="h-12 w-12" />
+                <PiLightningFill className="h-12 w-12" />
                 <PiMapPinFill className="h-10 w-10" />
               </div>
             </div>
@@ -602,7 +602,7 @@ export default function Home() {
               </div>
               <div className="flex flex-col gap-4 md:items-end">
                 <a href="/chat" className="btn-press flex w-full max-w-xs items-center justify-center gap-2 rounded-xl bg-white px-7 py-4 text-sm font-bold text-violet-600 shadow-lg transition-all duration-200 hover:bg-violet-50 hover:shadow-xl hover:scale-[1.02]">
-                  Start Planning with AI <PiMagicWandFill className="h-4 w-4" />
+                  Start Planning with AI <PiLightningFill className="h-4 w-4" />
                 </a>
                 <a href="/chat" className="btn-press w-full max-w-xs rounded-xl border border-white/60 px-7 py-4 text-center text-sm font-bold text-white transition-all duration-200 hover:bg-white/10 hover:border-white">Explore Packages</a>
               </div>

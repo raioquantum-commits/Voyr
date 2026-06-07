@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-  PiMagicWandFill,
+  PiLightningFill,
   PiPaperPlaneRightFill,
   PiMapPinFill,
   PiShareFatFill,
@@ -67,7 +67,7 @@ function SharedConversationContent() {
       <div className="flex h-screen items-center justify-center bg-slate-50">
         <div className="text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-violet-100">
-            <PiMagicWandFill className="h-6 w-6 animate-pulse text-violet-500" />
+            <PiLightningFill className="h-6 w-6 animate-pulse text-violet-500" />
           </div>
           <p className="mt-4 text-sm text-slate-500">Loading shared trip...</p>
         </div>
@@ -145,7 +145,7 @@ function SharedConversationContent() {
               {msg.role === "assistant" ? (
                 <div className="mb-6 flex gap-4">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-violet-200 bg-violet-50 text-violet-600">
-                    <PiMagicWandFill className="h-4 w-4" />
+                    <PiLightningFill className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 max-w-[680px]">
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -203,7 +203,7 @@ export default function SharedConversationPage() {
       <div className="flex h-screen items-center justify-center bg-slate-50">
         <div className="text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-violet-100">
-            <PiMagicWandFill className="h-6 w-6 animate-pulse text-violet-500" />
+            <PiLightningFill className="h-6 w-6 animate-pulse text-violet-500" />
           </div>
           <p className="mt-4 text-sm text-slate-500">Loading...</p>
         </div>

@@ -3,7 +3,7 @@ import './globals.css';
 import { AuthProvider } from './auth/context';
 
 export const metadata: Metadata = {
-  title: 'Voyr — AI Travel Platform',
+  title: 'Voyr',
   description: 'Your Dream Trip, Designed by AI',
 };
 
