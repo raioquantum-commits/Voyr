@@ -6,3 +6,6 @@
  */
 
 export * from './types/visa.js';
+export * from './types/pricing.js';
+export * from './types/stream.js';
+export * from './types/conversation.js';

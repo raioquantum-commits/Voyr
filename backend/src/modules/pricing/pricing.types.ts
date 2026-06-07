@@ -1,16 +1,20 @@
-import type { CustomerSegment, ListingType, SupplySource } from '../curated-listings/curated-listings.types.js';
+/**
+ * Pricing types — shared API contracts re-exported from @tripora/shared.
+ * Backend-only input/output types remain here.
+ */
 
-export interface MarginRule {
-  id: string;
-  provider: string;
-  listing_type: string | null;
-  destination_slug: string | null;
-  customer_segment: CustomerSegment;
-  margin_type: 'percent' | 'flat';
-  margin_value: number;
-  min_margin_amount: number | null;
-  is_active: boolean;
-}
+import type { ListingType, SupplySource } from '../curated-listings/curated-listings.types.js';
+
+export type {
+  CustomerSegment,
+  MarginType,
+  MarginRule,
+  ApplyMarginResult,
+  CreateMarginRuleDto,
+  UpdateMarginRuleDto,
+} from '@tripora/shared';
+
+import type { CustomerSegment } from '@tripora/shared';
 
 export interface ApplyMarginInput {
   provider: SupplySource | string;
@@ -19,26 +23,6 @@ export interface ApplyMarginInput {
   customerSegment?: CustomerSegment;
   basePrice: number;
 }
-
-export interface ApplyMarginResult {
-  displayPrice: number;
-  marginAmount: number;
-  ruleId: string | null;
-  costPrice: number;
-}
-
-export interface CreateMarginRuleDto {
-  provider: string;
-  listing_type?: string;
-  destination_slug?: string;
-  customer_segment?: CustomerSegment;
-  margin_type?: 'percent' | 'flat';
-  margin_value: number;
-  min_margin_amount?: number;
-  is_active?: boolean;
-}
-
-export type UpdateMarginRuleDto = Partial<CreateMarginRuleDto>;
 
 export interface SupplyLineSnapshot {
   supply_source: string;

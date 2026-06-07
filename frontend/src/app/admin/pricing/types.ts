@@ -1,21 +1,19 @@
-export interface MarginRuleRow {
-  id: string;
-  provider: string;
-  listing_type: string | null;
-  destination_slug: string | null;
-  customer_segment: "b2c" | "b2b" | "all";
-  margin_type: "percent" | "flat";
-  margin_value: number;
-  min_margin_amount: number | null;
-  is_active: boolean;
-}
+/**
+ * Admin pricing types — re-exported from @tripora/shared for API contract parity.
+ */
+export type {
+  MarginRule,
+  ApplyMarginResult,
+  CreateMarginRuleDto,
+  CustomerSegment,
+  MarginType,
+} from '@tripora/shared';
 
-export interface MarginPreviewResult {
-  displayPrice: number;
-  marginAmount: number;
-  ruleId: string | null;
-  costPrice: number;
-}
+/** @deprecated Use MarginRule — kept for existing admin UI imports */
+export type { MarginRule as MarginRuleRow } from '@tripora/shared';
+
+/** @deprecated Use ApplyMarginResult — kept for existing admin UI imports */
+export type { ApplyMarginResult as MarginPreviewResult } from '@tripora/shared';
 
 export const EMPTY_RULE = {
   provider: "all",

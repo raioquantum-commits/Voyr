@@ -21,7 +21,7 @@ export type SupplySource =
   | 'inventory'
   | 'all';
 
-export type CustomerSegment = 'b2c' | 'b2b' | 'all';
+export type { CustomerSegment } from '@tripora/shared';
 
 export interface CuratedListing {
   id: string;
