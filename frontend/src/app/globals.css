@@ -38,7 +38,7 @@
 
   /* Card lift on hover */
   .card-hover {
-    @apply transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg;
+    @apply transition-all duration-150 hover:-translate-y-px hover:shadow-md;
   }
 
   /* Scale in with slight bounce */
@@ -53,7 +53,7 @@
 
   /* Hover lift effect */
   .hover-lift {
-    @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-xl;
+    @apply transition-all duration-150 hover:-translate-y-0.5 hover:shadow-lg;
   }
 
   /* Smooth transition for all interactive elements */
@@ -105,7 +105,7 @@
   }
   *::-webkit-scrollbar-thumb {
     background-color: theme('colors.slate.200');
-    border-radius: 3px;
+    border-radius: 0;
   }
   *::-webkit-scrollbar-thumb:hover {
     background-color: theme('colors.slate.300');

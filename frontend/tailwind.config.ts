@@ -7,6 +7,17 @@ const config: Config = {
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
+    borderRadius: {
+      none: '0',
+      sm: '1px',
+      DEFAULT: '2px',
+      md: '3px',
+      lg: '3px',
+      xl: '4px',
+      '2xl': '5px',
+      '3xl': '6px',
+      full: '9999px',
+    },
     extend: {
       colors: {
         violet: {
