@@ -1,17 +1,11 @@
 /**
- * AI Stream Service — Unified streaming endpoint with tool calling.
- *
- * Replaces the two-step parseIntent → generateItinerary flow with a single
- * streaming AI call that uses function/tool calling. The AI responds
- * conversationally AND calls tools like show_itinerary, show_hotel_options,
- * show_budget_breakdown, create_package in one pass.
- *
- * Streams tokens via SSE to the frontend for real-time rendering.
+ * AI Stream Service — Streaming chat with tool calling over SSE.
  */
 
 import { createLogger } from '../../infra/index.js';
 import { iterSSEDataLines } from '../../infra/sse-utils.js';
 import type { ChatMessage } from '../conversation/chat.types.js';
+import type { StreamEvent } from '@tripora/shared';
 import { TOOL_DEFINITIONS } from './tool-definitions.js';
 import { UNIFIED_SYSTEM_PROMPT } from './system-prompt.js';
 import { getAIConfig } from './ai-provider-config.js';
@@ -19,22 +13,7 @@ import type { AIProviderConfig } from './ai-provider-config.js';
 
 const logger = createLogger('ai-stream-service');
 
-
-export interface StreamEvent {
-  type: 'text_delta' | 'tool_call' | 'tool_result' | 'error' | 'done' | 'suggestions';
-  data: unknown;
-}
-
-export interface ToolCall {
-  id: string;
-  name: string;
-  arguments: Record<string, unknown>;
-}
-
-// Tool definitions and system prompt are imported from separate files.
-// tool-definitions.ts — all tool definitions for AI function calling
-// system-prompt.ts — the UNIFIED_SYSTEM_PROMPT string
-
+export type { StreamEvent, ToolCall, ToolResultData } from '@tripora/shared';
 
 function toOpenAITools() {
   return TOOL_DEFINITIONS.map((tool) => ({
@@ -304,7 +283,6 @@ async function streamAnthropic(
 }
 
 
-// ─── Data-driven suggestions map ────────────────────────────────────────
 const SUGGESTIONS_BY_TOOL: Record<string, string[]> = {
   show_itinerary: [
     'Show me the budget breakdown',

@@ -6,7 +6,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useAuth } from "../auth/context";
-import type { ToolCallData, ChatMessage, ConversationListItem } from "@/types/chat";
+import type { ToolCallData, ChatMessage, ConversationListItem, ConversationMessageDto } from "@/types/chat";
 import { WELCOME_INITIAL_CONTENT } from "./components/chat-types";
 
 export interface UseConversationsReturn {
@@ -92,20 +92,18 @@ export function useConversations(): UseConversationsReturn {
         if (!res.ok) return null;
 
         const dbMessages = await res.json();
-        const loaded: ChatMessage[] = dbMessages.map(
-          (m: { id: string; role: string; content: string; tool_calls: unknown[]; created_at: string }) => ({
-            id: m.id,
-            role: m.role as "user" | "assistant",
-            content: m.content,
-            timestamp: new Date(m.created_at).toLocaleTimeString("en-US", {
-              hour: "numeric",
-              minute: "2-digit",
-              hour12: true,
-            }),
-            toolCalls: (m.tool_calls || []) as ToolCallData[],
-            isStreaming: false,
+        const loaded: ChatMessage[] = (dbMessages as ConversationMessageDto[]).map((m) => ({
+          id: m.id,
+          role: m.role as "user" | "assistant",
+          content: m.content,
+          timestamp: new Date(m.created_at).toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
           }),
-        );
+          toolCalls: m.tool_calls ?? [],
+          isStreaming: false,
+        }));
 
         conversationHistoryRef.current = loaded.map((m) => ({
           role: m.role,

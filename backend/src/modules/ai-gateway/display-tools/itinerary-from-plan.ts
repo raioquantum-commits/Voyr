@@ -1,13 +1,23 @@
 import type { TripPlan } from '../../trip-plan/trip-plan.types.js';
 import { capitalize, curatedByType, parsePrice, placeCategory } from './plan-helpers.js';
 
+interface CuratedItineraryDay {
+  title: string;
+  day_number?: number;
+  description?: string;
+}
+
+interface CuratedItineraryPayload {
+  days?: CuratedItineraryDay[];
+}
+
 export function buildItineraryFromPlan(plan: TripPlan): Record<string, unknown> | null {
   if (!plan.destination) return null;
 
   const curatedItinerary = curatedByType(plan, 'itinerary')[0];
   if (curatedItinerary) {
-    const payload = curatedItinerary.payload as Record<string, unknown>;
-    const daysPlan = payload.days as unknown[] | undefined;
+    const payload = curatedItinerary.payload as CuratedItineraryPayload;
+    const daysPlan = payload.days;
     if (Array.isArray(daysPlan) && daysPlan.length > 0) {
       return {
         destination: capitalize(plan.destination),
@@ -16,7 +26,7 @@ export function buildItineraryFromPlan(plan: TripPlan): Record<string, unknown> 
         travelers: plan.travelers,
         estimated_budget: Math.round(curatedItinerary.sell_price),
         trip_type: ['Recommended by Tripora'],
-        highlights: daysPlan.slice(0, 4).map((d) => (d as Record<string, unknown>).title as string),
+        highlights: daysPlan.slice(0, 4).map((d) => d.title),
         days_plan: daysPlan,
         curated: true,
         listing_id: curatedItinerary.listing_id,

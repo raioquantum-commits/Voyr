@@ -1,6 +1,7 @@
 import type { PricingService } from '../pricing/pricing.service.js';
 import type { TripPlan } from '../trip-plan/trip-plan.types.js';
 import { buildDisplayToolsFromPlan } from './display-tools-builder.js';
+import type { ToolCall } from './ai-stream.service.js';
 import type { DisplayToolCall } from './display-tools/types.js';
 import { DISPLAY_TOOL_NAMES } from './display-tools/types.js';
 import { createLogger } from '../../infra/index.js';
@@ -43,7 +44,7 @@ function validateInformationalDisplayTool(
  * Drops calls that cannot be grounded in live inventory or curated listings.
  */
 export function sanitizeDisplayToolCall(
-  toolData: { id: string; name: string; arguments: Record<string, unknown> },
+  toolData: ToolCall,
   plan: TripPlan,
   pricing?: PricingService,
 ): DisplayToolCall | null {

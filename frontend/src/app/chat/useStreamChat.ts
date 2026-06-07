@@ -1,22 +1,12 @@
 "use client";
 
 /**
- * useStreamChat — Orchestrator hook for SSE-based AI chat with generative UI and booking flow.
- *
- * Wires together three focused hooks:
- * - useConversations: conversation CRUD, persistence
- * - useStreamSSE: SSE streaming connection
- * - useBooking: booking state machine
- *
- * Manages:
- * - Messages state (user + assistant messages)
- * - Suggestion state (context-aware follow-ups)
- * - Message regeneration
- * - Chat reset
+ * useStreamChat — SSE chat orchestrator (conversations, streaming, booking).
  */
 
 import { useState, useCallback, useEffect } from "react";
 import type { ToolCallData, ChatMessage, BookingState, ConversationListItem } from "@/types/chat";
+import type { PlanSelectionItem, PlanSelectionType } from "@/types/plan-selection";
 import { useAuth } from "../auth/context";
 import { useConversations } from "./useConversations";
 import { useStreamSSE, type SSEStreamCallbacks } from "./useStreamSSE";
@@ -108,10 +98,7 @@ interface UseStreamChatReturn {
   refreshConversations: () => Promise<void>;
   startBooking: () => void;
   regenerateMessage: (messageId: string) => void;
-  selectPlanItem: (
-    type: "hotel" | "activity" | "flight" | "ticket",
-    item: Record<string, unknown>,
-  ) => Promise<void>;
+  selectPlanItem: (type: PlanSelectionType, item: PlanSelectionItem) => Promise<void>;
   planSelections: PlanSelections;
   selectedPlanIds: SelectedPlanIds;
   selectingPlanId: string | null;
@@ -125,7 +112,6 @@ export function useStreamChat(): UseStreamChatReturn {
   const { isAuthenticated, apiFetch } = useAuth();
   const [authRequired, setAuthRequired] = useState(false);
 
-  // ─── Messages & Suggestions state ───
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
   const [planSelections, setPlanSelections] = useState<PlanSelections>(EMPTY_PLAN_SELECTIONS);
@@ -141,12 +127,10 @@ export function useStreamChat(): UseStreamChatReturn {
     return () => clearTimeout(timer);
   }, [planToast]);
 
-  // ─── Sub-hooks ───
   const conv = useConversations();
   const sse = useStreamSSE();
   const booking = useBooking();
 
-  // ─── SSE callbacks builder ───
   const buildSSECallbacks = useCallback(
     (assistantId: string): SSEStreamCallbacks => {
       let fullText = "";
@@ -192,16 +176,13 @@ export function useStreamChat(): UseStreamChatReturn {
                 : msg,
             ),
           );
-          // Persist assistant message
           conv.persistMessage(conv.activeConversationId || "", "assistant", fullText, toolCalls);
 
-          // Update conversation history
           conv.updateConversationHistory((prev) => [
             ...prev,
             { role: "assistant", content: fullText || "(tool calls only)" },
           ]);
 
-          // Refresh sidebar
           conv.refreshConversations();
         },
       };
@@ -209,7 +190,6 @@ export function useStreamChat(): UseStreamChatReturn {
     [conv, booking],
   );
 
-  // ─── Core actions ───
   const sendMessage = useCallback(
     async (message: string, imageUrl?: string) => {
       if (!message.trim() || sse.isStreaming) return;
@@ -242,10 +222,8 @@ export function useStreamChat(): UseStreamChatReturn {
         { role: "user", content: fullContent },
       ]);
 
-      // Persist user message (best-effort)
       conv.persistMessage(convId, "user", fullContent);
 
-      // Create assistant placeholder
       const assistantId = `ai-${Date.now()}`;
       const assistantMsg: ChatMessage = {
         id: assistantId,
@@ -358,15 +336,15 @@ export function useStreamChat(): UseStreamChatReturn {
   );
 
   const selectPlanItem = useCallback(
-    async (type: "hotel" | "activity" | "flight" | "ticket", item: Record<string, unknown>) => {
+    async (type: PlanSelectionType, item: PlanSelectionItem) => {
       if (!isAuthenticated) {
         setAuthRequired(true);
         return;
       }
       const itemId = optionKey({
-        listing_id: item.listing_id as string | undefined,
-        route_id: item.route_id as string | undefined,
-        name: item.name as string | undefined,
+        listing_id: "listing_id" in item ? item.listing_id : undefined,
+        route_id: "route_id" in item ? item.route_id : undefined,
+        name: "name" in item ? item.name : undefined,
       });
       setSelectingPlanId(itemId);
 
@@ -397,10 +375,15 @@ export function useStreamChat(): UseStreamChatReturn {
         });
 
         setPlanSelections((prev) => {
-          const name = String(item.name || item.label || "Selected");
+          const name =
+            type === "flight" && "label" in item
+              ? item.label
+              : "name" in item
+                ? item.name
+                : "Selected";
           if (type === "hotel") return { ...prev, hotel: { id: itemId, name } };
           if (type === "flight") {
-            return { ...prev, flight: { id: itemId, label: String(item.label || name) } };
+            return { ...prev, flight: { id: itemId, label: name } };
           }
           if (type === "ticket") return { ...prev, ticket: { id: itemId, name } };
           if (type === "activity") {

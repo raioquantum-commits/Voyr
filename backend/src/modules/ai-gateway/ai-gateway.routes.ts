@@ -16,7 +16,6 @@ import type { ChatMessage } from '../conversation/chat.types.js';
 import { createConversationService } from '../conversation/conversation.service.js';
 import { createContextBuilderService } from '../conversation/context-builder.service.js';
 import { createDefaultTripPlanModule } from '../trip-plan/trip-plan.factory.js';
-import { parseTripPlan } from '../trip-plan/trip-plan.parse.js';
 import { emptyTripPlan } from '../trip-plan/trip-plan.types.js';
 import { StreamingResponseGuard } from './streaming-response-guard.js';
 
@@ -61,8 +60,7 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
 
     let conversationHistory: ChatMessage[] = [];
     if (conversationId) {
-      const rawPlanForCtx = await conversationService.getPlanData(conversationId);
-      const planForCtx = parseTripPlan(rawPlanForCtx);
+      const planForCtx = await conversationService.getPlanData(conversationId);
       const brokerCtx = await contextBuilder.buildBrokerContext({
         userId,
         userEmail: req.headers['x-user-email'] as string,
@@ -84,7 +82,7 @@ router.post('/stream', async (req: Request, res: Response, _next: NextFunction) 
     let activePlan = emptyTripPlan();
 
     if (conversationId) {
-      activePlan = parseTripPlan(await conversationService.getPlanData(conversationId));
+      activePlan = await conversationService.getPlanData(conversationId);
     }
 
     if (tripIntent) {

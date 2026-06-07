@@ -8,11 +8,11 @@
  */
 
 import { useState, useCallback } from "react";
-import type { ToolResultData, BookingState } from "@/types/chat";
+import type { ToolCallData, ToolResultData, BookingState } from "@/types/chat";
 
 export interface UseBookingReturn {
   bookingState: BookingState;
-  handleToolResult: (result: ToolResultData, toolCalls: { name: string; arguments: Record<string, unknown> }[], assistantId: string, onUpdateToolCalls: (tc: typeof toolCalls) => void) => void;
+  handleToolResult: (result: ToolResultData, toolCalls: ToolCallData[], assistantId: string, onUpdateToolCalls: (tc: ToolCallData[]) => void) => void;
   startBooking: (sendMessage: (msg: string) => void) => void;
   resetBooking: () => void;
 }
@@ -32,7 +32,7 @@ export function useBooking(): UseBookingReturn {
   const [bookingState, setBookingState] = useState<BookingState>(INITIAL_BOOKING_STATE);
 
   const handleToolResult = useCallback(
-    (result: ToolResultData, toolCalls: { name: string; arguments: Record<string, unknown> }[], _assistantId: string, onUpdateToolCalls: (tc: typeof toolCalls) => void) => {
+    (result: ToolResultData, toolCalls: ToolCallData[], _assistantId: string, onUpdateToolCalls: (tc: ToolCallData[]) => void) => {
       if (!result.success) {
         setBookingState((prev) => ({
           ...prev,

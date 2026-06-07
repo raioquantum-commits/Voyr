@@ -1,6 +1,7 @@
 "use client";
 
 import type { ToolCallData } from "@/types/chat";
+import type { PlanSelectionItem, PlanSelectionType } from "@/types/plan-selection";
 import type { SelectedPlanIds } from "./chat-types";
 import ItineraryCard from "./ItineraryCard";
 import BudgetCard from "./BudgetCard";
@@ -18,12 +19,12 @@ export interface ToolRenderContext {
   conversationId?: string | null;
 }
 
-export type PlanSelectionType = "hotel" | "activity" | "flight" | "ticket";
+export type { PlanSelectionType } from "@/types/plan-selection";
 
 interface ToolCallRendererProps {
   toolCall: ToolCallData;
   conversationId?: string | null;
-  onPlanSelect?: (type: PlanSelectionType, item: Record<string, unknown>) => void;
+  onPlanSelect?: (type: PlanSelectionType, item: PlanSelectionItem) => void;
   selectedPlanIds?: SelectedPlanIds;
   selectingPlanId?: string | null;
 }
@@ -171,6 +172,7 @@ export default function ToolCallRenderer({
       event_date?: string;
       seat_class?: string;
       price: number;
+      cost_amount?: number;
       currency: string;
       listing_id?: string;
       description?: string;
@@ -186,7 +188,8 @@ export default function ToolCallRenderer({
         selectingId={selectingPlanId}
         onSelect={
           onPlanSelect
-            ? (ticket) =>
+            ? (ticket) => {
+                if (!ticket.listing_id) return;
                 onPlanSelect("ticket", {
                   name: ticket.name,
                   venue: ticket.venue,
@@ -194,11 +197,12 @@ export default function ToolCallRenderer({
                   seat_class: ticket.seat_class,
                   listing_id: ticket.listing_id,
                   sell_amount: ticket.price,
-                  cost_amount: (ticket as unknown as Record<string, unknown>).cost_amount,
+                  cost_amount: ticket.price,
                   currency: ticket.currency,
                   source: ticket.source,
                   featured: ticket.featured,
-                })
+                });
+              }
             : undefined
         }
       />

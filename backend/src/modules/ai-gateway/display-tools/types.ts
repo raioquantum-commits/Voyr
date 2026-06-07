@@ -1,11 +1,8 @@
+import type { ToolCall } from '../ai-stream.service.js';
 import type { TripPlan } from '../../trip-plan/trip-plan.types.js';
 import { capitalize, curatedByType } from './plan-helpers.js';
 
-export interface DisplayToolCall {
-  id: string;
-  name: string;
-  arguments: Record<string, unknown>;
-}
+export type DisplayToolCall = ToolCall;
 
 export const DISPLAY_TOOL_NAMES = new Set([
   'show_itinerary',

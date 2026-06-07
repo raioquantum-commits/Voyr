@@ -1,23 +1,14 @@
 /**
- * Conversation Service — Persistent chat storage.
- *
- * Stores conversations and messages in the database so chat history
- * survives page reloads. Each conversation is scoped to a user and
+ * Conversation Service — Persistent chat storage scoped to a user,
  * optionally linked to a package for the booking flow.
- *
- * Key behaviors:
- * - Create/list/get conversations per user
- * - Append messages with role, content, and tool call data
- * - Auto-update conversation title/destination from tool calls
- * - Generate share tokens for collaborative planning
- * - Load conversation history for AI context
  */
 
 import crypto from 'node:crypto';
 import { queryRows, queryOne, query } from '../../db/index.js';
 import { createLogger, NotFoundError } from '../../infra/index.js';
+import type { StoredToolCall } from './chat.types.js';
 import type { TripPlan } from '../trip-plan/trip-plan.types.js';
-import { serializeTripPlan } from '../trip-plan/trip-plan.parse.js';
+import { parseTripPlan, serializeTripPlan } from '../trip-plan/trip-plan.parse.js';
 
 const logger = createLogger('conversation-service');
 
@@ -40,7 +31,7 @@ export interface ConversationMessage {
   conversation_id: string;
   role: string;
   content: string;
-  tool_calls: unknown[];
+  tool_calls: StoredToolCall[];
   created_at: string;
 }
 
@@ -51,18 +42,12 @@ export interface CreateConversationRequest {
 export interface AppendMessageRequest {
   role: 'user' | 'assistant';
   content: string;
-  tool_calls?: unknown[];
+  tool_calls?: StoredToolCall[];
 }
 
-export interface ConversationListItem {
-  id: string;
-  title: string;
-  destination: string | null;
-  status: string;
-  updated_at: string;
-  last_message: string | null;
-  message_count: number;
-}
+import type { ConversationListItem } from '@tripora/shared';
+
+export type { ConversationListItem };
 
 export interface ConversationService {
   createConversation(userId: string, data?: CreateConversationRequest): Promise<Conversation>;
@@ -78,7 +63,7 @@ export interface ConversationService {
   generateShareToken(conversationId: string): Promise<string>;
   getConversationByShareToken(token: string): Promise<Conversation>;
   deleteConversation(conversationId: string): Promise<void>;
-  getPlanData(conversationId: string): Promise<Record<string, unknown>>;
+  getPlanData(conversationId: string): Promise<TripPlan>;
   savePlanData(conversationId: string, plan: TripPlan): Promise<void>;
   compactRollingSummary(conversationId: string): Promise<void>;
 }
@@ -148,7 +133,7 @@ export function createConversationService(): ConversationService {
 
     async getMessageCount(conversationId: string, role?: string): Promise<number> {
       let queryStr = `SELECT COUNT(*)::int as count FROM conversation_messages WHERE conversation_id = $1`;
-      const params: any[] = [conversationId];
+      const params: (string | number)[] = [conversationId];
       if (role) {
         queryStr += ` AND role = $2`;
         params.push(role);
@@ -169,9 +154,8 @@ export function createConversationService(): ConversationService {
 
       // Auto-update destination from tool calls
       for (const tc of toolCalls) {
-        const toolCall = tc as { name?: string; arguments?: Record<string, unknown> };
-        if (toolCall.name === 'show_itinerary' && toolCall.arguments?.destination) {
-          const dest = toolCall.arguments.destination as string;
+        if (tc.name === 'show_itinerary' && typeof tc.arguments?.destination === 'string') {
+          const dest = tc.arguments.destination;
           await query(
             `UPDATE conversations SET destination = $1, title = $2 WHERE id = $3`,
             [dest, `${dest} Trip`, conversationId],
@@ -239,12 +223,12 @@ export function createConversationService(): ConversationService {
       logger.info('Conversation deleted', { conversationId });
     },
 
-    async getPlanData(conversationId: string): Promise<Record<string, unknown>> {
+    async getPlanData(conversationId: string): Promise<TripPlan> {
       const row = await queryOne<{ plan_data: Record<string, unknown> | null }>(
         `SELECT plan_data FROM conversations WHERE id = $1`,
         [conversationId],
       );
-      return row?.plan_data ?? {};
+      return parseTripPlan(row?.plan_data ?? {});
     },
 
     async savePlanData(conversationId: string, plan: TripPlan): Promise<void> {

@@ -6,7 +6,7 @@ import type { PricingService } from '../pricing/pricing.service.js';
 import type { TripPlanService } from '../trip-plan/trip-plan.service.js';
 import type { TripPlan } from '../trip-plan/trip-plan.types.js';
 import { streamChat } from './ai-stream.service.js';
-import type { StreamEvent } from './ai-stream.service.js';
+import type { StreamEvent, ToolCall } from './ai-stream.service.js';
 import { BOOKING_TOOLS, executeBookingTool } from './booking-tool-executor.js';
 import {
   emitPlanCards,
@@ -38,9 +38,7 @@ const DATA_REFRESH_CONTINUATION =
 
 function hasDisplayToolsInEvents(events: StreamEvent[]): boolean {
   return events.some(
-    (event) =>
-      event.type === 'tool_call'
-      && DISPLAY_TOOL_NAMES.has((event.data as { name: string }).name),
+    (event) => event.type === 'tool_call' && DISPLAY_TOOL_NAMES.has(event.data.name),
   );
 }
 
@@ -69,7 +67,7 @@ export interface StreamRoundtripResult {
 }
 
 interface StreamRoundState {
-  pendingDataTools: Array<{ id: string; name: string; arguments: Record<string, unknown> }>;
+  pendingDataTools: ToolCall[];
   streamComplete: boolean;
   events: StreamEvent[];
   hasBookingTools: boolean;
@@ -94,13 +92,12 @@ async function executeStreamRound(
 
   function interceptSSE(event: StreamEvent) {
     if (event.type === 'tool_call') {
-      const toolName = (event.data as { name: string }).name;
-      if (BOOKING_TOOLS.has(toolName)) hasBookingTools = true;
-      if (DISPLAY_TOOL_NAMES.has(toolName)) hasDisplayTools = true;
+      if (BOOKING_TOOLS.has(event.data.name)) hasBookingTools = true;
+      if (DISPLAY_TOOL_NAMES.has(event.data.name)) hasDisplayTools = true;
     }
 
     if (event.type === 'text_delta') {
-      const chunk = (event.data as { text: string }).text;
+      const chunk = event.data.text;
       const guardedChunk = params.responseGuard.append(chunk);
       if (!guardedChunk) return;
       const guardedEvent: StreamEvent = { type: 'text_delta', data: { text: guardedChunk } };
@@ -117,7 +114,7 @@ async function executeStreamRound(
     if (params.clientDisconnected()) return;
 
     if (event.type === 'tool_call') {
-      const toolData = event.data as { id: string; name: string; arguments: Record<string, unknown> };
+      const toolData = event.data;
 
       if (DATA_TOOLS.has(toolData.name)) {
         pendingDataTools.push(toolData);
@@ -144,8 +141,13 @@ async function executeStreamRound(
         );
         interceptSSE({
           type: 'tool_result',
-          data: { tool_call_id: toolData.id, tool_name: toolData.name, ...result },
-        } as unknown as StreamEvent);
+          data: {
+            tool_call_id: toolData.id,
+            tool_name: toolData.name,
+            success: result.success,
+            data: result.data,
+          },
+        });
         return;
       }
     }

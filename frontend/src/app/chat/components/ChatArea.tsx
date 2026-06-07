@@ -17,6 +17,7 @@ import StreamingCursor from "./StreamingCursor";
 import ImagePreview from "./ImagePreview";
 import ChatGuestBanner from "../../components/ChatGuestBanner";
 import type { TripState, SelectedPlanIds } from "./chat-types";
+import type { PlanSelectionItem, PlanSelectionType } from "@/types/plan-selection";
 
 interface ChatAreaProps {
   messages: ChatMessage[];
@@ -28,10 +29,7 @@ interface ChatAreaProps {
   onShare: () => void;
   onBook: () => void;
   onRegenerate: (messageId: string) => void;
-  onPlanSelect?: (
-    type: "hotel" | "activity" | "flight" | "ticket",
-    item: Record<string, unknown>,
-  ) => void;
+  onPlanSelect?: (type: PlanSelectionType, item: PlanSelectionItem) => void;
   selectedPlanIds?: SelectedPlanIds;
   selectingPlanId?: string | null;
   planToast?: { message: string; type: "success" | "error" } | null;
