@@ -1,6 +1,6 @@
 ﻿# Voyr Deployment — Handoff Document
 
-Last updated: June 6, 2026.
+Last updated: June 7, 2026.
 
 ## Production topology
 
@@ -23,8 +23,10 @@ Last updated: June 6, 2026.
 - Supabase: **17 migrations**, **37 tables**, visa + inventory seeded
 - Migrations **014–017**: curated listings, margin rules, fulfillments, travel
   profiles
-- Railway project `voyr-backend` linked; env synced from `backend/.env`
+- Railway project `voyr-backend`, service `voyr-backend` linked; env synced from
+  `backend/.env`
 - CI deploys gateway + Pages on push to `main`
+- Brand color: custom deep blue `#0e23e3` (`violet` Tailwind palette override)
 
 ### Product
 

@@ -13,8 +13,8 @@
 ## Quick Start
 
 ```bash
-git clone https://github.com/AryanSaxenaa/Voyr-Travel-Ops.git
-cd Voyr-Travel-Ops
+git clone https://github.com/AryanSaxenaa/Voyr.git
+cd Voyr
 npm install
 
 cp backend/.env.example backend/.env

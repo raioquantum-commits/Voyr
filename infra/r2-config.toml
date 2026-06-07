@@ -30,7 +30,7 @@
 # ─── CORS Configuration (apply via dashboard or API) ─────────────────────────
 # [
 #   {
-#     "AllowedOrigins": ["https://voyr.com", "https://staging.voyr.com"],
+#     "AllowedOrigins": ["https://voyr-frontend.pages.dev"],
 #     "AllowedMethods": ["GET"],
 #     "AllowedHeaders": ["*"],
 #     "MaxAgeSeconds": 3600

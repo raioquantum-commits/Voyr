@@ -175,8 +175,8 @@ Authenticated requests use **`useApi()`** from `AuthProvider` (`apiFetch`,
 ### Setup
 
 ```bash
-git clone https://github.com/AryanSaxenaa/Voyr-Travel-Ops.git
-cd Voyr-Travel-Ops
+git clone https://github.com/AryanSaxenaa/Voyr.git
+cd Voyr
 npm install
 
 cp backend/.env.example backend/.env
@@ -217,7 +217,7 @@ npm run test --workspace=gateway
 ## Project structure
 
 ```
-Voyr-Travel-Ops/
+voyr/
 ├── frontend/              # Next.js → static export (out/) for Pages
 ├── backend/               # Express API + scripts/migrate-up.mjs
 ├── gateway/               # Cloudflare Worker (voyr-travel-ops)
