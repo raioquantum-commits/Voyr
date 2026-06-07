@@ -1,12 +1,4 @@
-/**
- * Tool Definitions — All AI function/tool definitions for the streaming chat.
- *
- * Each tool maps to a display or booking action that the AI can invoke.
- * Data search tools (search_hotels, search_places, etc.) fetch live data
- * from external APIs. Display tools (show_itinerary, etc.) render UI cards.
- * Booking tools (create_package, generate_quote, start_checkout) drive the
- * booking lifecycle.
- */
+/** AI function/tool definitions for streaming chat. */
 
 export interface ToolDefinition {
   name: string;
@@ -16,7 +8,6 @@ export interface ToolDefinition {
 
 
 export const TOOL_DEFINITIONS: ToolDefinition[] = [
-  // ─── Data Search Tools (fetch real data from live APIs) ────────────────────
   {
     name: 'search_hotels',
     description: 'Search for REAL hotel prices and availability. Use this to get live hotel data with actual prices from 200+ OTAs like Expedia, Booking.com, Hotels.com. Call this whenever the user asks about hotels, accommodation, or places to stay.',

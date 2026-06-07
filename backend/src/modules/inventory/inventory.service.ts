@@ -11,8 +11,6 @@ import { createLogger, NotFoundError } from '../../infra/index.js';
 
 const logger = createLogger('inventory-service');
 
-// ─── Dynamic WHERE clause builder ────────────────────────────────────────
-// Collapses the repeated filter → conditions → params pattern across list methods.
 function buildWhereClause<T>(
   filters: T,
   columnMap: Record<string, string>,

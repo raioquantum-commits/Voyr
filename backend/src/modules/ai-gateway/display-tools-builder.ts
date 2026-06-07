@@ -84,16 +84,3 @@ export function buildFollowUpToolsFromPlan(
 
   return tools;
 }
-
-/** @deprecated Use buildDisplayToolsFromPlan */
-export function buildDisplayToolsFromData(): DisplayToolCall[] {
-  return [];
-}
-
-export function buildFollowUpDisplayTools(): DisplayToolCall[] {
-  return [];
-}
-
-export function enrichTripData(): { hotels: []; places: [] } {
-  return { hotels: [], places: [] };
-}

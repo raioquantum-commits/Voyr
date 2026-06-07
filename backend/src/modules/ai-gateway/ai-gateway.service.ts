@@ -1,13 +1,7 @@
 /**
  * AI Gateway Service — Content enrichment and recommendations.
- *
- * Key behaviors:
- * - AI is assistive only — never used for pricing, availability, or booking confirmation
- * - Calls AI provider (OpenAI/Anthropic) for natural language understanding
- * - Enriches destination content with descriptions and images
- * - Provides personalized recommendations based on preferences
- *
- * Note: Streaming chat with tool calling is handled by ai-stream.service.ts
+ * Assistive only — not used for pricing, availability, or booking confirmation.
+ * Streaming chat with tool calling lives in ai-stream.service.ts.
  */
 
 import { createLogger, ValidationError, withRetryOrThrow, RETRY_EXTERNAL_API, isHttpRetryable } from '../../infra/index.js';

@@ -1,17 +1,6 @@
 /**
  * Payment Service — Session creation, webhook processing, signature validation.
- *
- * Implements the PaymentService interface from the design document.
- *
- * Key behaviors:
- * - Creates payment sessions with idempotency protection
- * - Validates quote is active and not expired before creating a session
- * - Calls payment provider API (Razorpay) to generate checkout URL
- * - Processes webhooks as the sole source of truth for payment status
- * - Validates webhook HMAC signatures before processing
- * - Records payment events with full provider payload
- * - Triggers state machine transitions (PAYMENT_PENDING, PAYMENT_PAID, PAYMENT_FAILED)
- * - All critical operations are idempotent
+ * Webhooks are the sole source of truth for payment status.
  */
 
 import crypto from 'node:crypto';

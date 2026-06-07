@@ -1,15 +1,5 @@
 /**
  * Document Service — Queue-based document generation and R2 upload.
- *
- * Implements the DocumentService interface from the design document.
- *
- * Key behaviors:
- * - Enqueues document generation jobs with idempotency protection
- * - Generates invoice PDF, itinerary PDF, and voucher documents
- * - Uploads generated files to Cloudflare R2
- * - Queue consumer processes jobs with retry (up to 5 attempts, exponential backoff)
- * - Transitions booking to DOCUMENTS_GENERATED on success
- * - Moves to dead-letter queue and transitions to FAILED on max retries
  */
 
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';

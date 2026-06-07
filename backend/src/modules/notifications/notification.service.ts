@@ -1,15 +1,6 @@
 /**
  * Notification Service — Email delivery for booking documents.
- *
- * Implements the NotificationService interface from the design document.
- *
- * Key behaviors:
- * - Checks idempotency to prevent duplicate email sends
- * - Fetches document URLs for the booking
- * - Sends email via Resend with document links
- * - Retries up to 3 attempts with exponential backoff
- * - Transitions booking to CUSTOMER_NOTIFIED on success
- * - Triggered when a booking reaches DOCUMENTS_GENERATED state
+ * Triggered when a booking reaches DOCUMENTS_GENERATED.
  */
 
 import { queryOne, queryRows } from '../../db/index.js';
@@ -29,9 +20,6 @@ import { logAudit } from '../../infra/audit.service.js';
 const logger = createLogger('notification-service');
 const idempotencyService = createIdempotencyService();
 const stateMachine = createStateMachineEngine();
-
-
-// Retry configuration is now handled by the centralized RETRY_EXTERNAL_API preset
 
 
 export interface NotificationService {

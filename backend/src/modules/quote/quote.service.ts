@@ -1,17 +1,6 @@
 /**
  * Quote Service — Immutable priced snapshots of packages.
- *
- * Implements the QuoteService interface from the design document.
- * Quotes are immutable once created — no update methods exist.
- * The database trigger on the quotes table provides defense-in-depth.
- *
- * Key behaviors:
- * - Validates package has items before generating a quote
- * - Calculates base/tax/markup/fee/discount/final amounts
- * - Snapshots service options as JSONB in quote_items
- * - Records quote events for every creation
- * - Triggers state machine transition to QUOTE_GENERATED
- * - Enforces expiry by transitioning to EXPIRED when valid_until passes
+ * Quotes cannot be updated after creation; expiry is enforced via valid_until.
  */
 
 import { queryRows, queryOne, transaction } from '../../db/index.js';
@@ -59,7 +48,6 @@ export interface QuoteService {
 }
 
 
-// ─── Configurable pricing constants ─────────────────────────────────────
 const TAX_RATE = Number(process.env.QUOTE_TAX_RATE) || 0.18;
 const MARKUP_RATE = Number(process.env.QUOTE_MARKUP_RATE) || 0.10;
 const FEE_FLAT = Number(process.env.QUOTE_FEE_FLAT) || 500;
@@ -243,10 +231,7 @@ export function createQuoteService(): QuoteService {
         return newQuoteId;
       });
 
-      // Trigger state machine transition: DRAFT_PACKAGE → QUOTE_GENERATED
-      // Note: The booking may not exist yet at this point. The state machine
-      // transition is conceptual here — the actual booking is created after payment.
-      // We log the audit event for traceability.
+      // Audit only — booking is created after payment, not at quote time.
       await logAudit(
         'system',
         'quote.generated',
