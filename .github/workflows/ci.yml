@@ -83,6 +83,9 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/voyr_test
 
+      - name: Build shared package
+        run: npm run build --workspace=@voyr/shared
+
       - name: TypeScript check
         run: npx tsc --noEmit
         working-directory: backend

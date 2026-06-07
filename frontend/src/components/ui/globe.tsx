@@ -186,22 +186,22 @@ export function Globe({ globeConfig, data }: WorldProps) {
 
     globe
       .arcsData(validArcs)
-      .arcStartLat((d) => (d as Position).startLat)
-      .arcStartLng((d) => (d as Position).startLng)
-      .arcEndLat((d) => (d as Position).endLat)
-      .arcEndLng((d) => (d as Position).endLng)
-      .arcColor((d) => (d as Position).color)
-      .arcAltitude((d) => (d as Position).arcAlt)
+      .arcStartLat((d: object) => (d as Position).startLat)
+      .arcStartLng((d: object) => (d as Position).startLng)
+      .arcEndLat((d: object) => (d as Position).endLat)
+      .arcEndLng((d: object) => (d as Position).endLng)
+      .arcColor((d: object) => (d as Position).color)
+      .arcAltitude((d: object) => (d as Position).arcAlt)
       .arcStroke(() => 0.28)
       .arcDashLength(defaultProps.arcLength)
-      .arcDashInitialGap((d) => (d as Position).order)
+      .arcDashInitialGap((d: object) => (d as Position).order)
       .arcDashGap(15)
       .arcDashAnimateTime(() => defaultProps.arcTime);
 
     if (validPoints.length > 0) {
       globe
         .pointsData(validPoints)
-        .pointColor((d) => (d as { color: string }).color)
+        .pointColor((d: object) => (d as { color: string }).color)
         .pointsMerge(true)
         .pointAltitude(0)
         .pointRadius(1.5);
@@ -214,7 +214,7 @@ export function Globe({ globeConfig, data }: WorldProps) {
 
     globe
       .ringsData([])
-      .ringColor((d: { color: (t: number) => string }) => (t: number) => d.color(t))
+      .ringColor((d: object) => (d as GlobePoint).color)
       .ringMaxRadius(defaultProps.maxRings)
       .ringPropagationSpeed(RING_PROPAGATION_SPEED)
       .ringRepeatPeriod(ringPeriod);
