@@ -37,6 +37,7 @@ import { aviationStackRoutes } from './modules/aviation-stack/index.js';
 import { tinyfishRoutes } from './modules/tinyfish/index.js';
 import { curatedListingsAdminRoutes } from './modules/curated-listings/index.js';
 import { pricingAdminRoutes } from './modules/pricing/index.js';
+import { partnerRoutes, partnerAdminRoutes } from './modules/partner/index.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -97,6 +98,8 @@ app.use('/travel-visa', visaCorrectionsRoutes);
 app.use('/admin', visaAdminRoutes);
 app.use('/admin', curatedListingsAdminRoutes);
 app.use('/admin', pricingAdminRoutes);
+app.use('/admin', partnerAdminRoutes);
+app.use('/partner', partnerRoutes);
 
 // Data source API routes
 app.use('/places', cacheMiddleware(86400), geoapifyRoutes);

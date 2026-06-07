@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "lint": "eslint src/",
     "migrate:up": "node scripts/migrate-up.mjs",
+    "migrate": "npm run migrate:up",
     "migrate:down": "node-pg-migrate down --migrations-dir src/db/migrations --migration-file-language ts --tsx",
     "db:verify": "node scripts/verify-db.mjs",
     "migrate:create": "node-pg-migrate create --migrations-dir src/db/migrations --migration-file-language ts"

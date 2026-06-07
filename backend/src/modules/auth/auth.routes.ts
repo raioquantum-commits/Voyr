@@ -10,9 +10,11 @@ import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createAuthService } from './auth.service.js';
 import { ValidationError } from '../../infra/error-handler.js';
+import { createPartnerService } from '../partner/partner.service.js';
 
 const router = Router();
 const authService = createAuthService();
+const partnerService = createPartnerService();
 
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -103,6 +105,31 @@ router.post('/google', async (req: Request, res: Response, next: NextFunction) =
     }
     const result = await authService.loginWithGoogle(credential.trim());
     res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * GET /auth/me — current user profile including B2B segment and partner info.
+ */
+router.get('/me', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const userId = (req.headers['x-user-id'] as string) || '';
+    const email = ((req.headers['x-user-email'] as string) || '').trim().toLowerCase() || null;
+    if (!userId) {
+      res.status(401).json({
+        error: { code: 'UNAUTHORIZED', message: 'Authentication required', statusCode: 401 },
+      });
+      return;
+    }
+    const access = await partnerService.getPartnerAccess(userId, email);
+    res.status(200).json({
+      user: { id: userId, email },
+      customer_segment: access.customer_segment,
+      partner: access.partner,
+      has_b2b_access: access.has_access,
+    });
   } catch (err) {
     next(err);
   }

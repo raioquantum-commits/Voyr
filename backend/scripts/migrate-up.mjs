@@ -5,11 +5,11 @@ import { config } from 'dotenv';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { resolveDatabaseUrl } from './resolve-database-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 config({ path: join(root, '.env') });
 
-// Supabase direct host is IPv6-only; Windows often needs this for db.*.supabase.co
 if (!process.env.NODE_OPTIONS?.includes('ipv6first')) {
   process.env.NODE_OPTIONS = [process.env.NODE_OPTIONS, '--dns-result-order=ipv6first']
     .filter(Boolean)
@@ -18,6 +18,18 @@ if (!process.env.NODE_OPTIONS?.includes('ipv6first')) {
 
 if (!process.env.DATABASE_URL) {
   console.error('DATABASE_URL is required in backend/.env');
+  process.exit(1);
+}
+
+try {
+  const resolved = resolveDatabaseUrl(process.env.DATABASE_URL);
+  if (resolved !== process.env.DATABASE_URL) {
+    const masked = resolved.replace(/:([^:@/]+)@/, ':***@');
+    console.log(`Using Supabase session pooler: ${masked}`);
+    process.env.DATABASE_URL = resolved;
+  }
+} catch (err) {
+  console.error(err.message);
   process.exit(1);
 }
 

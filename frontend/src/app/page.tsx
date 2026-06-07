@@ -460,6 +460,7 @@ export default function Home() {
             <a className="hover:text-violet-600" href="#packages">Packages</a>
             <a className="hover:text-violet-600" href="#about">About Us</a>
             <a className="hover:text-violet-600" href="#support">Support</a>
+            <a className="hover:text-violet-600" href="/partner">B2B Partners</a>
           </nav>
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-1.5 text-sm font-medium text-slate-500 md:flex">
@@ -488,7 +489,7 @@ export default function Home() {
             src="/images/hero-section-floater-left-side-plane.png"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute left-[38%] top-[16%] w-[126px] animate-float hidden lg:block"
+            className="pointer-events-none absolute left-[40%] top-[16%] w-[126px] animate-float hidden lg:block"
           />
 
           <div className="relative mx-auto max-w-7xl px-6 pb-36 pt-20 lg:px-10 lg:pt-49">
@@ -616,7 +617,7 @@ export default function Home() {
                 <li><a href="/chat" className="hover:text-violet-600 transition-colors">AI Planner</a></li>
                 <li><a href="#destinations" className="hover:text-violet-600 transition-colors">Destinations</a></li>
                 <li><a href="#" className="hover:text-violet-600 transition-colors">Pricing</a></li>
-                <li><a href="#" className="hover:text-violet-600 transition-colors">For Business</a></li>
+                <li><a href="/partner" className="hover:text-violet-600 transition-colors">B2B Partner Portal</a></li>
               </ul>
             </div>
             <div>

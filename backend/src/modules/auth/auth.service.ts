@@ -15,8 +15,10 @@ import { createLogger } from '../../infra/index.js';
 import { UnauthorizedError } from '../../infra/error-handler.js';
 import { getResendFromAddress, logResendFailure } from '../../infra/resend.js';
 import { OAuth2Client } from 'google-auth-library';
+import { createPartnerService } from '../partner/partner.service.js';
 
 const logger = createLogger('auth-service');
+const partnerService = createPartnerService();
 
 export interface LoginResponse {
   success: boolean;
@@ -214,6 +216,8 @@ export function createAuthService(): AuthService {
 
         await tx.query(`DELETE FROM otp_codes WHERE email = $1`, [email]);
 
+        await partnerService.syncUserSegment(user.id, user.email);
+
         const accessToken = signAccessToken(user.id, user.email);
         const refreshToken = signRefreshToken(user.id, user.email);
 
@@ -317,6 +321,8 @@ export function createAuthService(): AuthService {
         if (!user) {
           throw new UnauthorizedError('Failed to create or fetch user');
         }
+
+        await partnerService.syncUserSegment(user.id, user.email);
 
         const accessToken = signAccessToken(user.id, user.email);
         const refreshToken = signRefreshToken(user.id, user.email);

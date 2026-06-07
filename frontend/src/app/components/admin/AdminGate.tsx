@@ -33,12 +33,12 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
   return (
     <ProtectedRoute>
       {state === "loading" && (
-        <main className="flex min-h-screen items-center justify-center text-sm text-slate-600">
+        <main className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
           Checking admin access…
         </main>
       )}
       {state === "denied" && (
-        <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 px-4 text-center">
           <h1 className="text-xl font-bold text-slate-900">Admin access required</h1>
           <p className="max-w-md text-sm text-slate-600">
             Your account is not on the admin allowlist. Set{" "}
