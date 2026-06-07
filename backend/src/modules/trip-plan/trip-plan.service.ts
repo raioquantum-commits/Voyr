@@ -224,9 +224,12 @@ export function createTripPlanService(deps: TripPlanServiceDeps) {
         const { name, listing_id: listingId } = selection.item;
         return {
           ...plan,
-          selected_activities: plan.selected_activities.filter(
-            (a) => (listingId ? a.listing_id !== listingId : a.name !== name),
-          ),
+          selected_activities: plan.selected_activities.filter((a) => {
+            if (listingId && a.listing_id === listingId) return false;
+            if (listingId && !a.listing_id && a.name === name) return false;
+            if (!listingId && a.name === name) return false;
+            return true;
+          }),
         };
       }
       case 'flight':

@@ -18,6 +18,7 @@ export default function MarginRuleForm({
 }: MarginRuleFormProps) {
   return (
     <form
+      key={editingRule?.id ?? "new"}
       className="mb-4 rounded-lg border border-violet-100 bg-violet-50/40 p-4"
       onSubmit={async (e) => {
         e.preventDefault();

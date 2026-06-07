@@ -1,5 +1,6 @@
 import { createLogger } from '../../infra/index.js';
 import type { CuratedListingsService } from '../curated-listings/curated-listings.service.js';
+import { createBookingService } from '../booking/booking.service.js';
 import { createConversationService } from '../conversation/conversation.service.js';
 import { createPackageService } from '../package/package.service.js';
 import { createPaymentService } from '../payment/payment.service.js';
@@ -14,7 +15,11 @@ import {
 const logger = createLogger('booking-tool-executor');
 const packageService = createPackageService();
 const quoteService = createQuoteService();
-const paymentService = createPaymentService();
+const bookingService = createBookingService();
+const paymentService = createPaymentService(
+  bookingService.createBooking,
+  bookingService.createPaymentTrackingBooking,
+);
 const conversationService = createConversationService();
 
 export async function executeBookingTool(
@@ -30,7 +35,18 @@ export async function executeBookingTool(
       case 'create_package': {
         const packageResult = await planToPackageItems(plan, { curatedListings });
 
-        if (planHasSelections(plan) && packageResult.lines.length === 0) {
+        if (!planHasSelections(plan)) {
+          return {
+            success: false,
+            data: {
+              error: 'no_selections',
+              message:
+                'Please select at least one hotel, activity, flight, or ticket before creating a package.',
+            },
+          };
+        }
+
+        if (packageResult.lines.length === 0) {
           return {
             success: false,
             data: {

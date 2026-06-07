@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { ValidationError } from '../../infra/index.js';
 import {
   type Country,
   type VisaRequirement,
@@ -69,7 +70,7 @@ export function createTravelVisaService(pool: Pool): TravelVisaService {
       ]);
 
       if (!passportCountry || !destinationCountry) {
-        throw new Error('Invalid country code');
+        throw new ValidationError('Invalid country code');
       }
 
       // Get visa requirement
@@ -115,7 +116,7 @@ export function createTravelVisaService(pool: Pool): TravelVisaService {
       
       const passportCountry = await this.getCountry(passport_country);
       if (!passportCountry) {
-        throw new Error('Invalid passport country code');
+        throw new ValidationError('Invalid passport country code');
       }
 
       // Get all requirements in one query
@@ -170,6 +171,7 @@ export function createTravelVisaService(pool: Pool): TravelVisaService {
         visa_free_count: results.filter(r => r.visa_status === 'visa_free').length,
         visa_required_count: results.filter(r => r.visa_status === 'visa_required').length,
         eta_required_count: results.filter(r => r.visa_status === 'eta_required').length,
+        evisa_available_count: results.filter(r => r.visa_status === 'evisa_available').length,
         visa_on_arrival_count: results.filter(r => r.visa_status === 'visa_on_arrival').length,
         action_needed: results
           .filter(r => r.requires_action)

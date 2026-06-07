@@ -110,11 +110,18 @@ export interface Route {
   arrival_airport_icao: string;
 }
 
+export interface GetRoutesOptions {
+  limit?: number;
+  offset?: number;
+  arrivalIata?: string;
+  departureIata?: string;
+}
+
 export interface AviationStackService {
   getFlights(flightDate?: string, limit?: number, offset?: number): Promise<AviationStackResponse<Flight>>;
   getAirports(limit?: number, offset?: number): Promise<AviationStackResponse<Airport>>;
   getAirlines(limit?: number, offset?: number): Promise<AviationStackResponse<Airline>>;
-  getRoutes(limit?: number, offset?: number): Promise<AviationStackResponse<Route>>;
+  getRoutes(options?: GetRoutesOptions): Promise<AviationStackResponse<Route>>;
 }
 
 async function callAviationStack<T>(
@@ -158,8 +165,12 @@ export function createAviationStackService(): AviationStackService {
       return callAviationStack<Airline>('/airlines', { limit, offset });
     },
 
-    async getRoutes(limit = 100, offset = 0): Promise<AviationStackResponse<Route>> {
-      return callAviationStack<Route>('/routes', { limit, offset });
+    async getRoutes(options: GetRoutesOptions = {}): Promise<AviationStackResponse<Route>> {
+      const { limit = 100, offset = 0, arrivalIata, departureIata } = options;
+      const params: Record<string, string | number> = { limit, offset };
+      if (arrivalIata) params.arr_iata = arrivalIata;
+      if (departureIata) params.dep_iata = departureIata;
+      return callAviationStack<Route>('/routes', params);
     },
   };
 }

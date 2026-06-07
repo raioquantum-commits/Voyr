@@ -47,7 +47,8 @@ export function buildItineraryFromPlan(plan: TripPlan): Record<string, unknown> 
 
   const highlights = activityPool.slice(0, 4).map((a) => a.name);
 
-  const daysPlan = Array.from({ length: plan.days }, (_, index) => {
+  const dayCount = Math.max(1, plan.days);
+  const daysPlan = Array.from({ length: dayCount }, (_, index) => {
     const dayNumber = index + 1;
     const activity = activityPool[index % activityPool.length];
 

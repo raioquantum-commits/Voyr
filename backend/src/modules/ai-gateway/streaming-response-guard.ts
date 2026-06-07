@@ -18,6 +18,8 @@ export class StreamingResponseGuard {
   }
 
   finalText(): string {
-    return this.sent || this.raw;
+    if (this.sent) return this.sent;
+    if (!this.raw) return '';
+    return guardAssistantResponse(this.raw, this.plan).text;
   }
 }

@@ -96,6 +96,15 @@ function computeHmacSignature(payload: unknown, secret: string): string {
   return crypto.createHmac('sha256', secret).update(body).digest('hex');
 }
 
+function buildCheckoutUrlForPayment(paymentId: string, providerRef: string | null): string {
+  if (isPaymentMockMode()) {
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
+    return `${frontendBase}/payment/mock?payment_id=${encodeURIComponent(paymentId)}`;
+  }
+  const ref = providerRef || `${PAYMENT_PROVIDER}_${paymentId}`;
+  return `${PAYMENT_CHECKOUT_BASE_URL}/${ref}`;
+}
+
 /**
  * Call the payment provider API to create a checkout session.
  * In production, this would make an HTTP call to Razorpay.
@@ -122,7 +131,7 @@ async function callPaymentProviderAPI(params: {
       }
 
       // live: integrate Razorpay Orders API here
-      const checkout_url = `${PAYMENT_CHECKOUT_BASE_URL}/${provider_ref}`;
+      const checkout_url = buildCheckoutUrlForPayment(params.payment_id, provider_ref);
       logger.info('Payment provider session created', {
         provider: PAYMENT_PROVIDER,
         provider_ref,
@@ -210,6 +219,31 @@ export function createPaymentService(
         const validUntil = new Date(quote.valid_until);
         if (now > validUntil) {
           throw new ValidationError(`Quote ${quote_id} has expired`);
+        }
+
+        const existingPayment = await queryOne<{
+          id: string;
+          provider_ref: string | null;
+          status: string;
+        }>(
+          `SELECT id, provider_ref, status FROM payments
+           WHERE quote_id = $1 AND status = 'PENDING'
+           ORDER BY created_at DESC LIMIT 1`,
+          [quote_id],
+        );
+
+        if (existingPayment) {
+          const response: CreatePaymentSessionResponse = {
+            checkout_url: buildCheckoutUrlForPayment(existingPayment.id, existingPayment.provider_ref),
+            payment_id: existingPayment.id,
+            return_url: buildPaymentReturnUrl(existingPayment.id),
+          };
+          await idempotencyService.complete(idempotencyKey, response);
+          logger.info('Reusing existing pending payment session', {
+            payment_id: existingPayment.id,
+            quote_id,
+          });
+          return response;
         }
 
         // 3. Create payment record in a transaction
@@ -341,6 +375,15 @@ export function createPaymentService(
 
         if (!payment) {
           throw new NotFoundError(`Payment ${payment_id} not found`);
+        }
+
+        if (payment.status === 'PAID' || payment.status === 'FAILED') {
+          logger.info('Payment already settled, skipping duplicate webhook', {
+            payment_id,
+            status: payment.status,
+          });
+          await idempotencyService.complete(idempotencyKey, { status: payment.status });
+          return;
         }
 
         // 4. Determine new payment status

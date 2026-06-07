@@ -14,10 +14,11 @@ import {
   planNeedsSupplyRefresh,
   writeSSE,
 } from './broker-action.handler.js';
+import { sanitizeDisplayToolCall } from './display-tool-guard.js';
 import { DISPLAY_TOOL_NAMES, planDataGapMessage } from './display-tools-builder.js';
 import { buildBrokerSystemBlock } from './system-prompt.js';
 import type { TripIntent } from './trip-intent.js';
-import { routeBrokerFlow } from './broker-flow.router.js';
+import type { BrokerFlowAction } from './broker-flow.router.js';
 import { StreamingResponseGuard } from './streaming-response-guard.js';
 import { createLogger } from '../../infra/index.js';
 
@@ -30,6 +31,10 @@ export const DATA_TOOLS = new Set([
   'search_flights',
   'search_airports',
 ]);
+
+const DATA_REFRESH_CONTINUATION =
+  'Continue helping the traveler using the refreshed inventory above. '
+  + 'Use display tools only when appropriate; do not invent prices or hotel names.';
 
 function hasDisplayToolsInEvents(events: StreamEvent[]): boolean {
   return events.some(
@@ -63,27 +68,29 @@ export interface StreamRoundtripResult {
   assistantText: string;
 }
 
-export async function runStreamRoundtrip(
-  params: StreamRoundtripParams,
-  maxRounds = 2,
-): Promise<StreamRoundtripResult> {
-  if (maxRounds <= 0) {
-    return {
-      events: [],
-      hasBookingTools: false,
-      hasDisplayTools: false,
-      plan: params.activePlan,
-      assistantText: '',
-    };
-  }
+interface StreamRoundState {
+  pendingDataTools: Array<{ id: string; name: string; arguments: Record<string, unknown> }>;
+  streamComplete: boolean;
+  events: StreamEvent[];
+  hasBookingTools: boolean;
+  hasDisplayTools: boolean;
+  pendingDone: StreamEvent | null;
+  roundAssistantText: string;
+}
 
-  const pendingDataTools: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [];
+async function executeStreamRound(
+  params: StreamRoundtripParams,
+  workingPlan: TripPlan,
+  message: string,
+  conversationHistory: ChatMessage[],
+): Promise<StreamRoundState> {
+  const pendingDataTools: StreamRoundState['pendingDataTools'] = [];
+  const events: StreamEvent[] = [];
   let streamComplete = false;
-  const emittedEvents: StreamEvent[] = [];
   let hasBookingTools = false;
   let hasDisplayTools = false;
-  let workingPlan = params.activePlan;
   let pendingDone: StreamEvent | null = null;
+  const roundTextStart = params.responseGuard.finalText();
 
   function interceptSSE(event: StreamEvent) {
     if (event.type === 'tool_call') {
@@ -97,16 +104,16 @@ export async function runStreamRoundtrip(
       const guardedChunk = params.responseGuard.append(chunk);
       if (!guardedChunk) return;
       const guardedEvent: StreamEvent = { type: 'text_delta', data: { text: guardedChunk } };
-      emittedEvents.push(guardedEvent);
+      events.push(guardedEvent);
       writeSSE(params.res, guardedEvent);
       return;
     }
 
-    emittedEvents.push(event);
+    events.push(event);
     writeSSE(params.res, event);
   }
 
-  await streamChat(params.message, params.conversationHistory, async (event: StreamEvent) => {
+  await streamChat(message, conversationHistory, async (event: StreamEvent) => {
     if (params.clientDisconnected()) return;
 
     if (event.type === 'tool_call') {
@@ -115,6 +122,13 @@ export async function runStreamRoundtrip(
       if (DATA_TOOLS.has(toolData.name)) {
         pendingDataTools.push(toolData);
         logger.info('Data tool requested, will refresh plan via supply registry', { tool: toolData.name });
+        return;
+      }
+
+      if (DISPLAY_TOOL_NAMES.has(toolData.name)) {
+        const sanitized = sanitizeDisplayToolCall(toolData, workingPlan, params.pricingService);
+        if (!sanitized) return;
+        interceptSSE({ type: 'tool_call', data: sanitized });
         return;
       }
 
@@ -145,33 +159,111 @@ export async function runStreamRoundtrip(
     interceptSSE(event);
   });
 
-  if (params.clientDisconnected()) {
+  const roundAssistantText = params.responseGuard.finalText().slice(roundTextStart.length);
+
+  return {
+    pendingDataTools,
+    streamComplete,
+    events,
+    hasBookingTools,
+    hasDisplayTools,
+    pendingDone,
+    roundAssistantText,
+  };
+}
+
+export async function runStreamRoundtrip(
+  params: StreamRoundtripParams,
+  maxRounds = 2,
+): Promise<StreamRoundtripResult> {
+  if (maxRounds <= 0) {
     return {
-      events: emittedEvents,
-      hasBookingTools,
-      hasDisplayTools,
-      plan: workingPlan,
-      assistantText: params.responseGuard.finalText(),
+      events: [],
+      hasBookingTools: false,
+      hasDisplayTools: false,
+      plan: params.activePlan,
+      assistantText: '',
     };
   }
 
-  if (pendingDataTools.length > 0 && streamComplete && workingPlan.destination) {
-    const toolNames = pendingDataTools.map((t) => t.name);
-    if (planNeedsSupplyRefresh(toolNames)) {
+  let workingPlan = params.activePlan;
+  let conversationHistory = params.conversationHistory;
+  let userMessage = params.message;
+
+  const emittedEvents: StreamEvent[] = [];
+  let hasBookingTools = false;
+  let hasDisplayTools = false;
+  let pendingDone: StreamEvent | null = null;
+
+  for (let round = 0; round < maxRounds; round += 1) {
+    const isLastRound = round === maxRounds - 1;
+    const roundResult = await executeStreamRound(params, workingPlan, userMessage, conversationHistory);
+
+    emittedEvents.push(...roundResult.events);
+    hasBookingTools = hasBookingTools || roundResult.hasBookingTools;
+    hasDisplayTools = hasDisplayTools || roundResult.hasDisplayTools;
+    pendingDone = roundResult.pendingDone ?? pendingDone;
+
+    if (params.clientDisconnected()) {
+      return {
+        events: emittedEvents,
+        hasBookingTools,
+        hasDisplayTools,
+        plan: workingPlan,
+        assistantText: params.responseGuard.finalText(),
+      };
+    }
+
+    const needsSupplyRefresh = roundResult.pendingDataTools.length > 0
+      && roundResult.streamComplete
+      && workingPlan.destination
+      && planNeedsSupplyRefresh(roundResult.pendingDataTools.map((t) => t.name));
+
+    const willContinue = !isLastRound && needsSupplyRefresh;
+
+    if (willContinue) {
+      workingPlan = await params.tripPlanService.fetchLiveData(workingPlan);
+      const toolNames = roundResult.pendingDataTools.map((t) => t.name).join(', ');
+      conversationHistory = [
+        ...conversationHistory,
+        ...(roundResult.roundAssistantText
+          ? [{ role: 'assistant' as const, content: roundResult.roundAssistantText }]
+          : []),
+        {
+          role: 'system',
+          content:
+            `Live supply refreshed (${toolNames}). Use this inventory only — do not invent prices or names.\n\n`
+            + params.tripPlanService.buildPlanSummary(workingPlan),
+        },
+      ];
+      userMessage = DATA_REFRESH_CONTINUATION;
+      pendingDone = null;
+      continue;
+    }
+
+    if (needsSupplyRefresh) {
       workingPlan = await params.tripPlanService.fetchLiveData(workingPlan);
     }
+    break;
   }
 
-  if (params.tripIntent && streamComplete && !hasDisplayTools && !hasDisplayToolsInEvents(emittedEvents)) {
-    hasDisplayTools = emitPlanCards(workingPlan, interceptSSE, params.pricingService, 'full');
+  if (params.tripIntent && !hasDisplayTools && !hasDisplayToolsInEvents(emittedEvents)) {
+    hasDisplayTools = emitPlanCards(workingPlan, (event) => {
+      emittedEvents.push(event);
+      writeSSE(params.res, event);
+    }, params.pricingService, 'full');
     const gap = planDataGapMessage(workingPlan);
     if (gap) {
-      interceptSSE({ type: 'text_delta', data: { text: gap } });
+      const gapEvent: StreamEvent = { type: 'text_delta', data: { text: gap } };
+      emittedEvents.push(gapEvent);
+      writeSSE(params.res, gapEvent);
+      params.responseGuard.append(gap);
     }
   }
 
   if (pendingDone) {
-    interceptSSE(pendingDone);
+    emittedEvents.push(pendingDone);
+    writeSSE(params.res, pendingDone);
   }
 
   if (params.conversationId) {
@@ -190,7 +282,7 @@ export async function runStreamRoundtrip(
 export async function handleBrokerCardShortcut(params: {
   res: Response;
   message: string;
-  brokerAction: ReturnType<typeof routeBrokerFlow>;
+  brokerAction: BrokerFlowAction;
   plan: TripPlan;
   pricingService: PricingService;
   conversationId?: string;

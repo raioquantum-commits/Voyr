@@ -87,9 +87,11 @@ export function createAviationStackAdapter(aviation: AviationStackService): Trav
     id: 'aviation_stack',
     async search(input: SupplySearchRequest): Promise<SupplyOffer[]> {
       if (!input.arrivalIata) return [];
-      const routes = await aviation.getRoutes(100, 0);
+      const routes = await aviation.getRoutes({
+        limit: input.limit ?? 8,
+        arrivalIata: input.arrivalIata,
+      });
       return routes.data
-        .filter((r) => r.arrival_airport_iata === input.arrivalIata)
         .slice(0, input.limit ?? 8)
         .map((r, i) => ({
           offerRef: `aviation:route:${r.route_id ?? i}`,

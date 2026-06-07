@@ -62,6 +62,18 @@ export interface EnqueueDocumentGenerationCallback {
   (bookingId: string, idempotencyKey: string): Promise<void>;
 }
 
+async function createFulfillmentsForBooking(bookingId: string, quoteId: string): Promise<void> {
+  try {
+    const { createFulfillmentService } = await import('../fulfillment/fulfillment.service.js');
+    await createFulfillmentService().createFromQuoteItems(bookingId, quoteId);
+  } catch (fulErr) {
+    logger.error('Failed to create booking fulfillments', {
+      booking_id: bookingId,
+      error: (fulErr as Error).message,
+    });
+  }
+}
+
 async function startDocumentGeneration(
   bookingId: string,
   enqueueDocumentGeneration?: EnqueueDocumentGenerationCallback,
@@ -118,17 +130,7 @@ async function confirmBookingAfterPayment(
   }
 
   await snapshotQuoteItems(bookingId, quoteId);
-
-  try {
-    const { createFulfillmentService } = await import('../fulfillment/fulfillment.service.js');
-    const fulfillmentService = createFulfillmentService();
-    await fulfillmentService.createFromQuoteItems(bookingId, quoteId);
-  } catch (fulErr) {
-    logger.error('Failed to create booking fulfillments', {
-      booking_id: bookingId,
-      error: (fulErr as Error).message,
-    });
-  }
+  await createFulfillmentsForBooking(bookingId, quoteId);
 
   await logAudit('system', 'booking.confirmed', 'booking', bookingId, {
     previous_status: currentStatus,
@@ -218,12 +220,12 @@ export function createBookingService(
           );
           const newBookingId = bookingResult.rows[0].id;
 
-          const quoteItems = await queryRows<{ service_snapshot: Record<string, unknown> }>(
+          const quoteItemsResult = await client.query<{ service_snapshot: Record<string, unknown> }>(
             `SELECT service_snapshot FROM quote_items WHERE quote_id = $1`,
             [quoteId],
           );
 
-          for (const item of quoteItems) {
+          for (const item of quoteItemsResult.rows) {
             await client.query(
               `INSERT INTO booking_items (booking_id, snapshot) VALUES ($1, $2)`,
               [newBookingId, JSON.stringify(item.service_snapshot)],
@@ -245,6 +247,8 @@ export function createBookingService(
 
           return newBookingId;
         });
+
+        await createFulfillmentsForBooking(bookingId, quoteId);
 
         try {
           await startDocumentGeneration(bookingId, enqueueDocumentGeneration);

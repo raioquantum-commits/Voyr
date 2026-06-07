@@ -308,6 +308,24 @@ describe('Payment Service — Unit Tests', () => {
 
       expect(mockIdempotencyFail).toHaveBeenCalledWith(TEST_IDEMPOTENCY_KEY);
     });
+
+    it('should reuse an existing pending payment for the same quote', async () => {
+      mockIdempotencyStart.mockResolvedValueOnce({ alreadyCompleted: false });
+      mockQueryOne.mockResolvedValueOnce(validQuote());
+      mockQueryOne.mockResolvedValueOnce({
+        id: TEST_PAYMENT_ID,
+        provider_ref: 'razorpay_ref_pending',
+        status: 'PENDING',
+      });
+      mockIdempotencyComplete.mockResolvedValueOnce(undefined);
+
+      const result = await service.createSession({ quote_id: TEST_QUOTE_ID }, TEST_IDEMPOTENCY_KEY);
+
+      expect(result.payment_id).toBe(TEST_PAYMENT_ID);
+      expect(result.return_url).toContain(TEST_PAYMENT_ID);
+      expect(mockTransaction).not.toHaveBeenCalled();
+      expect(mockIdempotencyComplete).toHaveBeenCalled();
+    });
   });
 
 
@@ -343,6 +361,29 @@ describe('Payment Service — Unit Tests', () => {
 
 
   describe('processWebhook — duplicate webhook handling via idempotency', () => {
+    it('should skip side effects when payment is already settled', async () => {
+      mockIdempotencyStart.mockResolvedValueOnce({ alreadyCompleted: false });
+      mockQueryOne.mockResolvedValueOnce({
+        id: TEST_PAYMENT_ID,
+        quote_id: TEST_QUOTE_ID,
+        provider: 'razorpay',
+        provider_ref: 'razorpay_ref_123',
+        amount: 1500,
+        status: 'PAID',
+        created_at: new Date().toISOString(),
+      });
+      mockIdempotencyComplete.mockResolvedValueOnce(undefined);
+
+      const payload = webhookPayload({ status: 'paid' });
+      const sig = computeSignature(payload, WEBHOOK_SECRET);
+
+      await service.processWebhook(sig, payload, TEST_IDEMPOTENCY_KEY);
+
+      expect(mockTransaction).not.toHaveBeenCalled();
+      expect(mockStateMachineTransition).not.toHaveBeenCalled();
+      expect(mockIdempotencyComplete).toHaveBeenCalledWith(TEST_IDEMPOTENCY_KEY, { status: 'PAID' });
+    });
+
     it('should return without re-processing for a duplicate webhook with same idempotency key', async () => {
       // Idempotency: already completed
       mockIdempotencyStart.mockResolvedValueOnce({ alreadyCompleted: true });

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  createAviationStackAdapter,
   createMakcorpsAdapter,
   createRiyaConnectAdapter,
 } from './travel-supply.adapters.js';
@@ -32,6 +33,29 @@ describe('travel-supply adapters', () => {
     expect(offers).toHaveLength(1);
     expect(offers[0].provider).toBe('makcorps');
     expect((offers[0].raw as { name: string }).name).toBe('Test Hotel');
+  });
+
+  it('aviation_stack adapter filters routes by arrival airport', async () => {
+    const aviation = {
+      getRoutes: vi.fn().mockResolvedValue({
+        data: [
+          {
+            route_id: 'r1',
+            airline_iata: 'SQ',
+            airline_icao: 'SIA',
+            departure_airport_iata: 'SIN',
+            departure_airport_icao: 'WSSS',
+            arrival_airport_iata: 'DPS',
+            arrival_airport_icao: 'WADD',
+          },
+        ],
+      }),
+    };
+    const adapter = createAviationStackAdapter(aviation as never);
+    const offers = await adapter.search({ product: 'flight', arrivalIata: 'DPS', limit: 8 });
+    expect(aviation.getRoutes).toHaveBeenCalledWith({ limit: 8, arrivalIata: 'DPS' });
+    expect(offers).toHaveLength(1);
+    expect(offers[0].provider).toBe('aviation_stack');
   });
 
   it('riya_connect book throws NotImplementedSupplyError', async () => {

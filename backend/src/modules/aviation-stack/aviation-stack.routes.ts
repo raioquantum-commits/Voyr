@@ -43,7 +43,9 @@ router.get('/flights/routes', async (req: Request, res: Response, next: NextFunc
   try {
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 100;
     const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : 0;
-    const result = await aviationStackService.getRoutes(limit, offset);
+    const arrivalIata = req.query.arr_iata as string | undefined;
+    const departureIata = req.query.dep_iata as string | undefined;
+    const result = await aviationStackService.getRoutes({ limit, offset, arrivalIata, departureIata });
     res.json(result);
   } catch (err) {
     next(err);
