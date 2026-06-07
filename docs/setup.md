@@ -20,7 +20,7 @@ frontend, optional gateway, admin UI, and B2B partner portal.
 ## Quick start
 
 ```bash
-git clone https://github.com/AryanSaxenaa/Voyr.git
+git clone https://github.com/raioquantum-commits/Voyr.git
 cd Voyr
 npm install
 

@@ -151,7 +151,7 @@ Admin access requires `ADMIN_EMAILS` or `ADMIN_USER_IDS` on the backend plus
 ### Setup
 
 ```bash
-git clone https://github.com/AryanSaxenaa/Voyr.git
+git clone https://github.com/raioquantum-commits/Voyr.git
 cd Voyr
 npm install
 
