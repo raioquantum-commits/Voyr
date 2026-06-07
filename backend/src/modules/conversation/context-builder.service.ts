@@ -1,6 +1,6 @@
 import { queryOne, queryRows } from '../../db/index.js';
 import { NotFoundError, ForbiddenError } from '../../infra/index.js';
-import type { ChatMessage } from '../conversation/chat.types.js';
+import type { ChatMessage, ConversationMessageRow, StoredToolCall } from '../conversation/chat.types.js';
 import type { TripPlan } from '../trip-plan/trip-plan.types.js';
 
 export interface UserTravelProfile {
@@ -50,11 +50,11 @@ function toolSummaryFromPlan(plan: TripPlan): string {
   return parts.length ? `[Plan selections: ${parts.join('; ')}]` : '';
 }
 
-function formatTurn(msg: { role: string; content: string; tool_calls?: unknown[] }): ChatMessage {
+function formatTurn(msg: Pick<ConversationMessageRow, 'role' | 'content' | 'tool_calls'>): ChatMessage {
   let content = msg.content;
   if (msg.role === 'assistant' && (!content || content === '(tool calls only)')) {
     const tools = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
-    const names = tools.map((t) => (t as { name?: string }).name).filter(Boolean);
+    const names = tools.map((t: StoredToolCall) => t.name).filter(Boolean);
     content = names.length ? `[Showed cards: ${names.join(', ')}]` : '[Responded with interactive cards]';
   }
   return { role: msg.role as ChatMessage['role'], content };
@@ -72,23 +72,17 @@ export function createContextBuilderService() {
     },
 
     async getTravelProfile(userId: string): Promise<UserTravelProfile | null> {
-      const row = await queryOne<Record<string, unknown>>(
+      const row = await queryOne<UserTravelProfile>(
         `SELECT * FROM user_travel_profiles WHERE user_id = $1`,
         [userId],
       );
       if (!row) return null;
       return {
-        user_id: row.user_id as string,
-        customer_segment: (row.customer_segment as 'b2c' | 'b2b') || 'b2c',
-        home_airport: (row.home_airport as string) ?? null,
-        passport_country: (row.passport_country as string) ?? null,
-        default_currency: (row.default_currency as string) ?? null,
-        travel_style: (row.travel_style as string) ?? null,
-        dietary_notes: (row.dietary_notes as string) ?? null,
-        mobility_notes: (row.mobility_notes as string) ?? null,
-        party_default: (row.party_default as UserTravelProfile['party_default']) ?? { adults: 2, children: 0 },
-        learned_preferences: (row.learned_preferences as Record<string, unknown>) ?? {},
-        last_destinations: (row.last_destinations as string[]) ?? [],
+        ...row,
+        customer_segment: row.customer_segment || 'b2c',
+        party_default: row.party_default ?? { adults: 2, children: 0 },
+        learned_preferences: row.learned_preferences ?? {},
+        last_destinations: row.last_destinations ?? [],
       };
     },
 
@@ -111,9 +105,7 @@ export function createContextBuilderService() {
            updated_at = NOW()
          RETURNING user_id`,
         [userId, JSON.stringify([slug]), slug],
-      ).catch(() => {
-        /* profile table may not exist yet during migration */
-      });
+      );
     },
 
     async buildBrokerContext(params: {
@@ -136,7 +128,7 @@ export function createContextBuilderService() {
       if (!conv) throw new NotFoundError('Conversation not found');
 
       const profile = await this.getTravelProfile(params.userId);
-      const messages = await queryRows<{ role: string; content: string; tool_calls: unknown[] }>(
+      const messages = await queryRows<Pick<ConversationMessageRow, 'role' | 'content' | 'tool_calls'>>(
         `SELECT role, content, tool_calls FROM conversation_messages
          WHERE conversation_id = $1 ORDER BY created_at DESC LIMIT $2`,
         [params.conversationId, MAX_RECENT_TURNS],

@@ -57,7 +57,7 @@ export async function logResendFailure(
     const body = (await response.json()) as ResendErrorBody;
     resendMessage = body.message;
   } catch {
-    // ignore
+    // Resend may return a non-JSON error body; status is still logged below.
   }
 
   logger.error('Resend API error', {

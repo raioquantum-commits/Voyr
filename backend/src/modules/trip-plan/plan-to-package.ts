@@ -1,3 +1,4 @@
+import { NotFoundError } from '../../infra/index.js';
 import type { CuratedListingsService } from '../curated-listings/curated-listings.service.js';
 import type { CustomerSegment } from '../curated-listings/curated-listings.types.js';
 import type { SupplyLineSnapshot } from '../pricing/pricing.types.js';
@@ -31,9 +32,10 @@ async function resolveInventoryOptionId(
   if (!listingId) return null;
   try {
     const listing = await curatedListings.getById(listingId);
-    return listing.inventory_option_id;
-  } catch {
-    return null;
+    return listing.inventory_option_id ?? null;
+  } catch (error) {
+    if (error instanceof NotFoundError) return null;
+    throw error;
   }
 }
 

@@ -16,11 +16,8 @@ import {
 } from './broker-flow.router.js';
 
 export function writeSSE(res: Response, event: StreamEvent): void {
-  try {
-    res.write(`data: ${JSON.stringify(event)}\n\n`);
-  } catch {
-    /* client disconnected */
-  }
+  if (res.writableEnded || res.destroyed) return;
+  res.write(`data: ${JSON.stringify(event)}\n\n`);
 }
 
 export function emitPlanCards(
