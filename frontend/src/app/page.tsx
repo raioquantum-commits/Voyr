@@ -491,6 +491,14 @@ export default function Home() {
             <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-white to-transparent" />
           </div>
 
+          {/* Plane — before content div so text naturally stacks on top */}
+          <img
+            src="/images/hero-section-floater-left-side-plane.png"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[30%] top-[24%] w-[90px] animate-float hidden lg:block"
+          />
+
           <div className="relative mx-auto max-w-7xl px-6 pb-36 pt-20 lg:px-10 lg:pt-49">
             <div className="max-w-2xl">
               <h1 className="text-6xl font-semibold leading-relaxed tracking-tight text-slate-950 md:text-7xl animate-slide-up">
@@ -507,13 +515,6 @@ export default function Home() {
           </div>
 
           {/* Decorative floaters — desktop only */}
-          {/* Plane: sits between heading and right cards */}
-          <img
-            src="/images/hero-section-floater-left-side-plane.png"
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute left-[47%] top-[16%] w-16 animate-float hidden lg:block"
-          />
           {/* Floater 1: large destination card, upper right */}
           <img
             src="/images/hero-section-right-side-floater-1.png"
