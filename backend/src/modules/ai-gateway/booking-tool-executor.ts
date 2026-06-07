@@ -1,9 +1,8 @@
 import { createLogger } from '../../infra/index.js';
 import type { CuratedListingsService } from '../curated-listings/curated-listings.service.js';
-import { createBookingService } from '../booking/booking.service.js';
 import { createConversationService } from '../conversation/conversation.service.js';
 import { createPackageService } from '../package/package.service.js';
-import { createPaymentService } from '../payment/payment.service.js';
+import { createDefaultPaymentService } from '../payment/payment.factory.js';
 import { createQuoteService } from '../quote/quote.service.js';
 import type { TripPlan } from '../trip-plan/trip-plan.types.js';
 import {
@@ -15,12 +14,13 @@ import {
 const logger = createLogger('booking-tool-executor');
 const packageService = createPackageService();
 const quoteService = createQuoteService();
-const bookingService = createBookingService();
-const paymentService = createPaymentService(
-  bookingService.createBooking,
-  bookingService.createPaymentTrackingBooking,
-);
+const paymentService = createDefaultPaymentService();
 const conversationService = createConversationService();
+
+export interface BookingToolResult {
+  success: boolean;
+  data: Record<string, unknown>;
+}
 
 export async function executeBookingTool(
   userId: string,
@@ -29,7 +29,7 @@ export async function executeBookingTool(
   args: Record<string, unknown>,
   plan: TripPlan,
   curatedListings: CuratedListingsService,
-): Promise<{ success: boolean; data: Record<string, unknown> }> {
+): Promise<BookingToolResult> {
   try {
     switch (toolName) {
       case 'create_package': {
