@@ -507,23 +507,26 @@ export default function Home() {
           </div>
 
           {/* Decorative floaters — desktop only */}
+          {/* Plane: sits between heading and right cards */}
           <img
             src="/images/hero-section-floater-left-side-plane.png"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute left-[30%] top-[22%] w-20 animate-float hidden lg:block"
+            className="pointer-events-none absolute left-[47%] top-[16%] w-16 animate-float hidden lg:block"
           />
+          {/* Floater 1: large destination card, upper right */}
           <img
             src="/images/hero-section-right-side-floater-1.png"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute right-[18%] top-[8%] w-72 rotate-[6deg] animate-slide-up stagger-2 hidden lg:block"
+            className="pointer-events-none absolute right-[3%] top-[6%] w-72 rotate-[5deg] animate-slide-up stagger-2 hidden lg:block"
           />
+          {/* Floater 2: smaller card, lower right, bleeds off edge */}
           <img
             src="/images/hero-section-right-side-floater-2.png"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute right-[6%] bottom-[14%] w-56 -rotate-[4deg] animate-slide-up stagger-4 hidden lg:block"
+            className="pointer-events-none absolute -right-[2%] bottom-[4%] w-60 rotate-[3deg] animate-slide-up stagger-4 hidden lg:block"
           />
         </section>
 
