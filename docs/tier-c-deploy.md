@@ -52,7 +52,7 @@ After deploy, confirm schema:
 
 ```bash
 cd backend && npm run db:verify
-# Expect: 19 migrations, 39 tables (includes b2b_partners, b2b_partner_members)
+# Expect: 19 migrations, 38 app tables (39 rows in db:verify incl. pgmigrations)
 ```
 
 Key broker tables: `curated_listings`, `provider_margin_rules`,
@@ -163,7 +163,7 @@ Do not mix `voyr-gateway` and `voyr-travel-ops` in different env vars.
 - [ ] Admin pages work only for allowlisted email
 - [ ] B2B partner grant → `/partner/chat` accessible
 - [ ] B2B revoke → partner routes blocked after re-login
-- [ ] `npm run db:verify` shows 19 migrations / 39 tables
+- [ ] `npm run db:verify` shows 19 migrations and 38+ tables
 
 ---
 

@@ -1,7 +1,9 @@
 ﻿# Development Setup
 
-This guide walks through running Voyr locally: database, Redis, backend,
-frontend, optional gateway, admin UI, and B2B partner portal.
+Step-by-step guide to run Voyr locally. For feature status, pending work, and a
+full dependency matrix, see **[STATUS.md](./STATUS.md)**.
+
+**Repository:** https://github.com/raioquantum-commits/Voyr
 
 ## Prerequisites
 
@@ -45,15 +47,16 @@ Then migrate and seed:
 
 ```bash
 cd backend
-npm run migrate:up             # 19 migrations → 39 tables
+npm run migrate:up             # 19 migrations → 38 app tables
 npx tsx src/db/run-seed.ts
 npm run db:verify
 cd ..
 ```
 
-Run services:
+Run services (build shared types first):
 
 ```bash
+npm run build --workspace=@voyr/shared
 npm run dev:backend    # http://localhost:3001
 npm run dev:frontend   # http://localhost:3000
 ```
@@ -84,9 +87,18 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
    - Encode `@` in the password as `%40`.
 4. Set `DB_SSL=true`.
 
-**Schema:** 19 migrations create 39 tables (broker, visa, B2B partners, etc.).
+**Schema:** 19 migrations create 38 application tables. `npm run db:verify`
+reports 39 rows in `public` (includes `pgmigrations`).
 
 ### Option B: Local PostgreSQL (Docker)
+
+From repo root:
+
+```bash
+docker-compose up postgres -d
+```
+
+Or standalone container:
 
 ```bash
 docker run -d \
@@ -175,26 +187,28 @@ DATABASE_POOLER_URL=postgresql://postgres.<ref>:...@aws-1-ap-southeast-2.pooler.
 
 ### Backend (`backend/.env`)
 
-| Variable                 | Required      | Description                            |
-| ------------------------ | ------------- | -------------------------------------- |
-| `DATABASE_URL`           | Yes           | Postgres connection string             |
-| `DB_SSL`                 | Supabase      | `true` for Supabase                    |
-| `SUPABASE_POOLER_REGION` | Windows dev   | Pooler region from Supabase dashboard  |
-| `SUPABASE_POOLER_PREFIX` | Sometimes     | `aws-0` or `aws-1` (see detect script) |
-| `JWT_SECRET`             | Yes           | Must match gateway                     |
-| `REDIS_URL`              | Yes           | Redis connection string                |
-| `AI_PROVIDER`            | No            | Default `deepseek`                     |
-| `DEEPSEEK_API_KEY`       | Yes (default) | DeepSeek API key                       |
-| `RESEND_API_KEY`         | OTP email     | Resend API key                         |
-| `EMAIL_FROM`             | Email         | e.g. `Voyr <onboarding@resend.dev>`    |
-| `PAYMENT_MODE`           | No            | Default `mock`                         |
-| `MAKCORPS_API_KEY`       | Live hotels   | Makcorps hotel search                  |
-| `GEOAPIFY_API_KEY`       | Live places   | Geoapify activities / geocoding        |
-| `AVIATION_STACK_API_KEY` | Live flights  | Aviation Stack routes                  |
-| `ADMIN_EMAILS`           | Admin UI      | Comma-separated allowlist              |
-| `ADMIN_USER_IDS`         | Admin UI      | Optional UUID allowlist                |
-| `FRONTEND_URL`           | Prod          | Payment return URL base                |
-| `CORS_ORIGIN`            | Prod          | Must match frontend origin             |
+| Variable                 | Required      | Description                                        |
+| ------------------------ | ------------- | -------------------------------------------------- |
+| `DATABASE_URL`           | Yes           | Postgres connection string                         |
+| `DB_SSL`                 | Supabase      | `true` for Supabase                                |
+| `SUPABASE_POOLER_REGION` | Windows dev   | Pooler region from Supabase dashboard              |
+| `SUPABASE_POOLER_PREFIX` | Sometimes     | `aws-0` or `aws-1` (see detect script)             |
+| `JWT_SECRET`             | Yes           | Must match gateway                                 |
+| `REDIS_URL`              | Recommended   | Required in production; OTP/cache degraded without |
+| `DEV_LOG_OTP`            | Local OTP     | `true` — log OTP to console when Resend unset      |
+| `METRICS_TOKEN`          | Production    | Bearer token for `GET /metrics`                    |
+| `AI_PROVIDER`            | No            | Default `deepseek`                                 |
+| `DEEPSEEK_API_KEY`       | Yes (default) | DeepSeek API key                                   |
+| `RESEND_API_KEY`         | OTP email     | Resend API key                                     |
+| `EMAIL_FROM`             | Email         | e.g. `Voyr <onboarding@resend.dev>`                |
+| `PAYMENT_MODE`           | No            | Default `mock`                                     |
+| `MAKCORPS_API_KEY`       | Live hotels   | Makcorps hotel search                              |
+| `GEOAPIFY_API_KEY`       | Live places   | Geoapify activities / geocoding                    |
+| `AVIATION_STACK_API_KEY` | Live flights  | Aviation Stack routes                              |
+| `ADMIN_EMAILS`           | Admin UI      | Comma-separated allowlist                          |
+| `ADMIN_USER_IDS`         | Admin UI      | Optional UUID allowlist                            |
+| `FRONTEND_URL`           | Prod          | Payment return URL base                            |
+| `CORS_ORIGIN`            | Prod          | Must match frontend origin                         |
 
 Full list: `backend/.env.example`.
 
@@ -218,6 +232,12 @@ Auth is **email OTP only** — no Google client ID required in the frontend.
 | `BACKEND_ORIGIN` | `http://localhost:3001` for local dev |
 
 Production `BACKEND_ORIGIN` is in `gateway/wrangler.toml` (Railway URL).
+
+### Docker Compose
+
+`docker-compose.yml` at repo root starts **Postgres only** (or Postgres +
+backend image). It does **not** include Redis — run Redis separately or use
+Redis Cloud.
 
 ---
 
@@ -372,6 +392,35 @@ Set `CORS_ORIGIN=http://localhost:3000` in `backend/.env`.
 
 Confirm the user's email is granted on an **active** partner at
 `/admin/partners`, then log out and sign in again so segment sync runs.
+
+### Visa or chat returns 401
+
+Most API routes require login when using the gateway. Sign in at `/login` first.
+See [STATUS.md](./STATUS.md#authentication-model-read-this-first).
+
+### OTP email not received
+
+Set `DEV_LOG_OTP=true` in `backend/.env` and check the backend console, or
+configure `RESEND_API_KEY`. Resend test sender only delivers to your Resend
+account email.
+
+### Redis connection errors
+
+Install and start local Redis, or set `REDIS_URL` to Redis Cloud. In development
+Redis is optional unless `REDIS_REQUIRED=true`; in production it is mandatory.
+
+### `Cannot find module '@voyr/shared'`
+
+```bash
+npm run build --workspace=@voyr/shared
+```
+
+Run before `npx tsc` in backend or `next build` in frontend.
+
+### Share link shows error
+
+`GET /conversations/shared/:token` is blocked without JWT — known gap documented
+in [STATUS.md](./STATUS.md). Fix requires gateway + auth middleware whitelist.
 
 ### Wrangler deploy auth error
 

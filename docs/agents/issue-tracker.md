@@ -4,7 +4,7 @@
 
 **CLI:** `gh` (GitHub CLI)
 
-**Repo:** `AryanSaxenaa/Voyr`
+**Repo:** `raioquantum-commits/Voyr`
 
 ---
 

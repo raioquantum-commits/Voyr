@@ -26,17 +26,27 @@ See [Authentication](#authentication).
 | `x-idempotency-key` | Payment, booking, documents | Prevents duplicate operations           |
 | `x-signature`       | Webhook                     | HMAC signature for webhook verification |
 
-**Public endpoints** (no `x-user-id` on backend middleware):
+**Public endpoints** (no JWT at gateway; no `x-user-id` on backend):
 
-- `GET /health`
-- `GET /metrics`
-- `POST /auth/login`
-- `POST /auth/verify`
-- Any path starting with `/webhook/`
+| Endpoint                | Notes                                               |
+| ----------------------- | --------------------------------------------------- |
+| `POST /auth/login`      | Send OTP                                            |
+| `POST /auth/verify`     | Exchange OTP for tokens                             |
+| `POST /auth/refresh`    | Refresh access token                                |
+| `POST /auth/google`     | Google ID token (no UI)                             |
+| `POST /auth/logout`     | Revoke refresh token                                |
+| `POST /webhook/payment` | Live Razorpay webhook                               |
+| `GET /health`           | Backend only — not proxied as public via gateway    |
+| `GET /metrics`          | Backend only — Bearer `METRICS_TOKEN` in production |
 
-Other routes (e.g. `POST /auth/google`, `POST /auth/refresh`, cached
-`/travel-visa/*` reads) may be reachable without `x-user-id` depending on
-gateway rules; the frontend always sends auth headers when logged in.
+**All other routes require JWT** when using the gateway, including:
+
+- `/ai/stream`, `/conversations/*`, `/travel-visa/*`, `/package`, `/quote`,
+  `/payment/session`, `/partner/*`, `/admin/*`
+
+`GET /conversations/shared/:token` is documented for public sharing but is
+**currently blocked** by gateway JWT and backend `requireAuth` — see
+[STATUS.md](./STATUS.md).
 
 ---
 
@@ -262,7 +272,14 @@ Get a conversation by ID.
 
 ### `GET /conversations/shared/:token`
 
-Get a conversation by share token (public sharing).
+Get a conversation by share token for read-only display at
+`/chat/shared?token=`.
+
+**Intended:** public (no auth).
+
+**Current limitation:** gateway and backend `requireAuth` block unauthenticated
+requests — share links return 401 in production until public route is
+whitelisted. See [STATUS.md](./STATUS.md).
 
 ### `GET /conversations/:id/messages`
 
@@ -890,7 +907,7 @@ on their next login via `syncUserSegment()`.
 | Document records  | 216 (39 countries)                                             |
 | Fee records       | 40 (all 40 countries)                                          |
 | DB migrations     | 19                                                             |
-| DB tables         | 39                                                             |
+| DB tables         | 38 application (+ `pgmigrations`)                              |
 | API endpoints     | 75+ (broker, B2B partners, travel supply, visa, booking, chat) |
 
 ---

@@ -30,7 +30,7 @@ Run **once from your machine** (not on Railway):
 
 ```powershell
 cd backend
-npm run migrate:up          # 19 migrations → 39 tables
+npm run migrate:up          # 19 migrations → 38 app tables
 npx tsx src/db/run-seed.ts
 npm run db:verify
 ```
@@ -121,7 +121,7 @@ APIs.
 | Issue                            | Fix                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------ |
 | `ENOTFOUND db.*.supabase.co`     | Set `SUPABASE_POOLER_REGION` + prefix; run `detect-pooler-region.mjs`; retry migrate |
-| Migration count mismatch         | Run `npm run db:verify` — expect 19 migrations, 39 tables                            |
+| Migration count mismatch         | Run `npm run db:verify` — expect 19 migrations, 38 app tables                        |
 | Railway upload 500               | Retry later; use GitHub autodeploy: `railway service source connect`                 |
 | Next.js CVE blocks build         | Keep `next@15.1.11+` in `frontend/package.json`                                      |
 | Gateway auth error with token    | `Remove-Item Env:CLOUDFLARE_API_TOKEN` then `wrangler login`                         |

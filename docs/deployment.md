@@ -28,7 +28,7 @@ This document covers the full production deploy. For Railway-specific steps see
                    ┌──────▼──────┐  ┌─────────────┐  ┌────────────▼────────┐
                    │  Supabase   │  │ Redis Cloud │  │ Cloudflare R2       │
                    │  PostgreSQL │  │             │  │ (+ public r2.dev)   │
-                   │  39 tables  │  │             │  │                     │
+                   │  38 app tables  │  │             │  │                     │
                    └─────────────┘  └─────────────┘  └─────────────────────┘
 ```
 
@@ -287,6 +287,7 @@ Backend deploy is **manual via Railway CLI** (or Railway GitHub integration).
 
 | Document                                 | Description                      |
 | ---------------------------------------- | -------------------------------- |
+| [STATUS.md](./STATUS.md)                 | Feature status and limitations   |
 | [setup.md](./setup.md)                   | Local development                |
 | [railway-deploy.md](./railway-deploy.md) | Railway-specific troubleshooting |
 | [tier-c-deploy.md](./tier-c-deploy.md)   | Mock payment launch checklist    |

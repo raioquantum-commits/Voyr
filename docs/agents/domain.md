@@ -9,6 +9,7 @@ consumer and B2B surfaces on the same frontend.
 
 | Path                                                               | Purpose                                                         |
 | ------------------------------------------------------------------ | --------------------------------------------------------------- |
+| [docs/STATUS.md](../STATUS.md)                                     | Implemented / pending / limitations / dependencies              |
 | [docs/architecture.md](../architecture.md)                         | System architecture, broker model, B2B segmentation, data flows |
 | [docs/api.md](../api.md)                                           | Complete REST API reference                                     |
 | [docs/setup.md](../setup.md)                                       | Local dev, Supabase pooler, migrations, B2B setup               |
@@ -67,9 +68,10 @@ document states → `CUSTOMER_NOTIFIED`.
 
 ## Contributor rules
 
-1. **docs/architecture.md** — read before editing unfamiliar modules. Contains
-   broker model, B2B flows, system layout, and design intent.
-2. **docs/api.md** — update when adding or modifying API endpoints.
-3. New domain concepts → update this file and `docs/architecture.md`.
-4. Never commit secrets — use `.env` files (gitignored) and env examples with
+1. **docs/STATUS.md** — read first for what is shipped vs pending and known
+   issues.
+2. **docs/architecture.md** — read before editing unfamiliar modules.
+3. **docs/api.md** — update when adding or modifying API endpoints.
+4. New domain concepts → update this file and `docs/architecture.md`.
+5. Never commit secrets — use `.env` files (gitignored) and env examples with
    placeholders only.

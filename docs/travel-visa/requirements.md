@@ -10,6 +10,8 @@ quickly determine visa status, required documents, fees, and processing times.
 
 - [design.md](./design.md) — data model, routes, seed coverage, refresh script
 - [../api.md](../api.md) — sections 14–16 (visa, corrections, admin CRUD)
+- [../STATUS.md](../STATUS.md) — auth requirements (visa checker needs login via
+  gateway)
 
 The feature is integrated with the main Voyr chat: the AI can call
 `show_visa_info` during trip planning and render a `VisaInfoCard`. Admin data

@@ -1,5 +1,8 @@
 ﻿# Architecture
 
+System design for Voyr. For feature status, auth requirements, and schema
+details, see **[STATUS.md](./STATUS.md)**.
+
 ## Overview
 
 Voyr is a three-tier monorepo: a Next.js frontend, a Cloudflare Worker gateway,
@@ -71,7 +74,7 @@ all sharing a single PostgreSQL database.
                                         │
                               ┌─────────▼─────────┐
                               │    PostgreSQL      │
-                              │    39 tables       │
+                              │    38 app tables   │
                               │    19 migrations   │
                               └───────────────────┘
 ```
